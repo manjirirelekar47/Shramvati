@@ -1,0 +1,1040 @@
+import type { Locale } from "./i18n";
+import type {
+  MemberQualityInspectionItem,
+  Order,
+  OrderMemberQualityResponse,
+  QualityCheck,
+} from "../types/api";
+
+export type CheckpointStage =
+  | "before_production"
+  | "during_production"
+  | "before_dispatch";
+
+export type DefectSeverity = "minor" | "major" | "critical";
+
+export type QualityGateStatus = "passed" | "blocked" | "incomplete";
+
+export interface DefectCategoryTag {
+  id: string;
+  defaultSeverity: DefectSeverity;
+  labels: Record<Locale, string>;
+}
+
+export const DEFECT_CATEGORY_TAGS: DefectCategoryTag[] = [
+  {
+    id: "seal_leak",
+    defaultSeverity: "major",
+    labels: {
+      en: "Loose / Leaking Seal",
+      mr: "झाकण सैल / गळती",
+      hi: "ढीला ढक्कन / रिसाव",
+    },
+  },
+  {
+    id: "label_missing",
+    defaultSeverity: "minor",
+    labels: {
+      en: "Missing / Blurred Label",
+      mr: "लेबल गहाळ / अस्पष्ट",
+      hi: "लेबल गायब / धुंधला",
+    },
+  },
+  {
+    id: "stitch_defect",
+    defaultSeverity: "major",
+    labels: {
+      en: "Uneven Seam / Stitch",
+      mr: "शिलाई सैल / वाकडी",
+      hi: "सिलाई ढीली / टेढ़ी",
+    },
+  },
+  {
+    id: "weight_mismatch",
+    defaultSeverity: "critical",
+    labels: {
+      en: "Net Weight Shortfall",
+      mr: "वजन कमी आहे",
+      hi: "वजन कम है",
+    },
+  },
+  {
+    id: "surface_crack",
+    defaultSeverity: "major",
+    labels: {
+      en: "Surface Chip / Crack",
+      mr: "तडा / पृष्ठभाग खराब",
+      hi: "दरार / सतह खराब",
+    },
+  },
+  {
+    id: "packaging_damage",
+    defaultSeverity: "minor",
+    labels: {
+      en: "Outer Packing Tear",
+      mr: "पॅकिंग फाटलेले",
+      hi: "बाहरी पैकिंग फटी",
+    },
+  },
+];
+
+export interface BatchReconciliation {
+  batchQuantity: number;
+  accepted: number;
+  rework: number;
+  rejected: number;
+  inspected: number;
+  remaining: number;
+  isOverAllocated: boolean;
+  isZeroInspected: boolean;
+  isFullyReconciled: boolean;
+  isValid: boolean;
+  acceptedPct: number;
+  inspectedPct: number;
+  reworkRatePct: number;
+}
+
+export interface QualityGateEvaluation {
+  gateStatus: QualityGateStatus;
+  dispatchReady: boolean;
+  payoutStageUnlocked: boolean;
+  requiredTotal: number;
+  requiredPassed: number;
+  reconciliation: BatchReconciliation;
+  blockReasons: string[];
+}
+
+export function reconcileBatchQuantities(params: {
+  batchQuantity: number;
+  accepted: number;
+  rework: number;
+  rejected: number;
+}): BatchReconciliation {
+  const batchQuantity = Math.max(0, Math.round(params.batchQuantity));
+  const accepted = Math.max(0, Math.round(params.accepted));
+  const rework = Math.max(0, Math.round(params.rework));
+  const rejected = Math.max(0, Math.round(params.rejected));
+
+  const inspected = accepted + rework + rejected;
+  const remaining = Math.max(0, batchQuantity - inspected);
+  const isOverAllocated = inspected > batchQuantity;
+  const isZeroInspected = inspected === 0;
+  const isFullyReconciled = batchQuantity > 0 && inspected === batchQuantity;
+  const isValid = !isOverAllocated && !isZeroInspected;
+
+  const denom = Math.max(1, batchQuantity);
+  const acceptedPct = Math.min(100, Math.round((accepted / denom) * 100));
+  const inspectedPct = Math.min(100, Math.round((inspected / denom) * 100));
+  const reworkRatePct =
+    inspected > 0 ? Math.round((rework / inspected) * 1000) / 10 : 0;
+
+  return {
+    batchQuantity,
+    accepted,
+    rework,
+    rejected,
+    inspected,
+    remaining,
+    isOverAllocated,
+    isZeroInspected,
+    isFullyReconciled,
+    isValid,
+    acceptedPct,
+    inspectedPct,
+    reworkRatePct,
+  };
+}
+
+export function evaluateQualityGate(params: {
+  batchQuantity: number;
+  accepted: number;
+  rework: number;
+  rejected: number;
+  checklist: QualityCheck[];
+  locale?: Locale;
+}): QualityGateEvaluation {
+  const locale = params.locale ?? "en";
+  const reconciliation = reconcileBatchQuantities(params);
+  const requiredItems = params.checklist.filter((c) => c.required);
+  const requiredPassed = requiredItems.filter((c) => c.passed === true).length;
+  const requiredTotal = requiredItems.length;
+  const allRequiredPassed = requiredPassed === requiredTotal;
+
+  const blockReasons: string[] = [];
+
+  if (reconciliation.isOverAllocated) {
+    const excess = reconciliation.inspected - reconciliation.batchQuantity;
+    blockReasons.push(
+      locale === "mr"
+        ? `तपासलेले नग (${reconciliation.inspected}) बॅचपेक्षा ${excess} ने जास्त आहेत.`
+        : locale === "hi"
+        ? `जांची गई इकाइयां (${reconciliation.inspected}) बैच से ${excess} अधिक हैं।`
+        : `Inspected units (${reconciliation.inspected}) exceed batch quantity by ${excess} units.`
+    );
+  }
+
+  if (reconciliation.remaining > 0) {
+    blockReasons.push(
+      locale === "mr"
+        ? `अजून ${reconciliation.remaining} नगांची तपासणी बाकी आहे.`
+        : locale === "hi"
+        ? `अभी ${reconciliation.remaining} इकाइयों की जांच बाकी है।`
+        : `${reconciliation.remaining} units still pending inspection before dispatch.`
+    );
+  }
+
+  if (reconciliation.rework > 0) {
+    blockReasons.push(
+      locale === "mr"
+        ? `${reconciliation.rework} नग दुरुस्तीसाठी (Rework) आहेत — दुरुस्तीनंतर पुन्हा तपासणी आवश्यक आहे.`
+        : locale === "hi"
+        ? `${reconciliation.rework} इकाइयां सुधार (Rework) में हैं — दोबारा जांच जरूरी है।`
+        : `${reconciliation.rework} units marked for rework — rework units never count toward payout until fixed.`
+    );
+  }
+
+  if (reconciliation.rejected > 0) {
+    blockReasons.push(
+      locale === "mr"
+        ? `${reconciliation.rejected} नग नाकारले आहेत; पूर्ण ऑर्डर संख्या पूर्ण करण्यासाठी पर्यायी नग हवेत.`
+        : locale === "hi"
+        ? `${reconciliation.rejected} इकाइयां अस्वीकृत हैं; पूर्ण ऑर्डर मात्रा पूरी होनी चाहिए।`
+        : `${reconciliation.rejected} units rejected — accepted units (${reconciliation.accepted}/${reconciliation.batchQuantity}) do not cover the full order.`
+    );
+  }
+
+  if (!allRequiredPassed) {
+    const missing = requiredTotal - requiredPassed;
+    blockReasons.push(
+      locale === "mr"
+        ? `गुणवत्ता यादीतील ${missing} आवश्यक मुद्दे अद्याप पास झालेले नाहीत.`
+        : locale === "hi"
+        ? `जांच सूची के ${missing} अनिवार्य बिंदु अभी पूरे नहीं हुए हैं।`
+        : `${missing} required quality checklist item(s) are not marked passed.`
+    );
+  }
+
+  const dispatchReady =
+    !reconciliation.isOverAllocated &&
+    !reconciliation.isZeroInspected &&
+    reconciliation.accepted >= reconciliation.batchQuantity &&
+    reconciliation.rework === 0 &&
+    reconciliation.rejected === 0 &&
+    allRequiredPassed;
+
+  const gateStatus: QualityGateStatus = dispatchReady
+    ? "passed"
+    : reconciliation.rework > 0 ||
+      reconciliation.rejected > 0 ||
+      reconciliation.isOverAllocated
+    ? "blocked"
+    : "incomplete";
+
+  return {
+    gateStatus,
+    dispatchReady,
+    payoutStageUnlocked: dispatchReady,
+    requiredTotal,
+    requiredPassed,
+    reconciliation,
+    blockReasons,
+  };
+}
+
+export function buildQualityVerdictReadback(params: {
+  orderTitle: string;
+  unitLabel: string;
+  evaluation: QualityGateEvaluation;
+  locale: Locale;
+}): string {
+  const { orderTitle, unitLabel, evaluation, locale } = params;
+  const { accepted, rework, rejected, batchQuantity } = evaluation.reconciliation;
+
+  if (locale === "mr") {
+    const verdict = evaluation.dispatchReady
+      ? "गुणवत्ता तपासणी यशस्वी झाली आहे. माल पाठवण्यासाठी आणि पेमेंट टप्पा दोनसाठी तयार आहे."
+      : `माल पाठवणे आणि पेमेंट सध्या थांबवले आहे. ${evaluation.blockReasons[0] ?? ""}`;
+    return `ऑर्डर ${orderTitle}: ${batchQuantity} ${unitLabel} पैकी ${accepted} मंजूर, ${rework} दुरुस्तीसाठी आणि ${rejected} नाकारले आहेत. ${verdict}`;
+  }
+
+  if (locale === "hi") {
+    const verdict = evaluation.dispatchReady
+      ? "गुणवत्ता जांच सफल रही। ऑर्डर डिस्पैच और भुगतान चरण दो के लिए तैयार है।"
+      : `डिस्पैच और भुगतान अभी रुका हुआ है। ${evaluation.blockReasons[0] ?? ""}`;
+    return `ऑर्डर ${orderTitle}: ${batchQuantity} ${unitLabel} में से ${accepted} स्वीकृत, ${rework} सुधार के लिए और ${rejected} अस्वीकृत हैं। ${verdict}`;
+  }
+
+  const verdict = evaluation.dispatchReady
+    ? "Inspection passed. Dispatch readiness and Payout Stage 2 are unlocked."
+    : `Dispatch and payout release are blocked. ${evaluation.blockReasons[0] ?? ""}`;
+  return `Order ${orderTitle}: Out of ${batchQuantity} ${unitLabel}, ${accepted} accepted, ${rework} marked for rework, and ${rejected} rejected. ${verdict}`;
+}
+
+const SEEDED_CHECKLIST_TRANSLATIONS: Record<
+  string,
+  Record<"mr" | "hi", string>
+> = {
+  "size & measurements match order sheet": {
+    mr: "आकार आणि मोजमाप ऑर्डर पत्रकानुसार अचूक आहेत",
+    hi: "आकार और माप ऑर्डर शीट के अनुसार सटीक हैं",
+  },
+  "clean seams and pressed finish": {
+    mr: "स्वच्छ शिलाई आणि नीटनेटके फिनिशिंग पूर्ण",
+    hi: "साफ सिलाई और प्रेस की हुई फिनिश पूरी",
+  },
+  "folded and labelled per bundle": {
+    mr: "प्रत्येक बंडलची घडी व लेबलिंग पूर्ण",
+    hi: "हर बंडल की तह और लेबलिंग पूरी",
+  },
+  "airtight seal and tamper check passed": {
+    mr: "हवाबंद सील आणि सुरक्षा तपासणी पास",
+    hi: "एयरटाइट सील और सुरक्षा जांच पास",
+  },
+  "net weight matches label": {
+    mr: "निव्वळ वजन लेबलप्रमाणे अचूक आहे",
+    hi: "शुद्ध वजन लेबल के अनुसार सही है",
+  },
+  "batch & best-before date stamped clearly": {
+    mr: "बॅच आणि अंतिम वापर तारीख स्पष्ट छापलेली आहे",
+    hi: "बैच और उपयोग अवधि तारीख स्पष्ट छपी है",
+  },
+  "surface finish even and crack-free": {
+    mr: "पृष्ठभाग गुळगुळीत व तडे नसलेला आहे",
+    hi: "सतह चिकनी और दरार-रहित है",
+  },
+  "protective wrapping ready for transit": {
+    mr: "वाहतुकीसाठी संरक्षक पॅकिंग तयार आहे",
+    hi: "परिवहन के लिए सुरक्षित पैकिंग तैयार है",
+  },
+  "handle load & reinforced seam check": {
+    mr: "हँडलची ताकद आणि मजबूत शिलाई तपासणी",
+    hi: "हैंडल क्षमता और मजबूत सिलाई जांच",
+  },
+  "dimensions and dye consistency verified": {
+    mr: "माप आणि रंगाची एकसारखपणा तपासली",
+    hi: "आकार और रंग की एकरूपता सत्यापित",
+  },
+  "airtight jar seal and zero oil leakage": {
+    mr: "हवाबंद बरणी सील आणि तेल गळती शून्य",
+    hi: "एयरटाइट जार सील और शून्य तेल रिसाव",
+  },
+  "net weight 500g and batch date label verified": {
+    mr: "५०० ग्रॅम वजन आणि बॅच तारीख लेबल तपासले",
+    hi: "500 ग्राम शुद्ध वजन और बैच तारीख लेबल जांच",
+  },
+  "kiln surface even and crack-free": {
+    mr: "भट्टीतील पृष्ठभाग एकसमान आणि तडे-रहित",
+    hi: "भट्टी की सतह समतल और दरार-रहित",
+  },
+  "protective paper-pulp sleeve wrapped": {
+    mr: "संरक्षक कागदी पल्प आवरण लावले आहे",
+    hi: "सुरक्षात्मक पेपर-पल्प आवरण लपेटा गया",
+  },
+  "moisture-proof pouch heat seal intact": {
+    mr: "ओलावा-प्रतिरोधक पाऊच हीट सील अबाधित आहे",
+    hi: "नमी-रोधी पाउच हीट सील सुरक्षित है",
+  },
+  "visual quality & quantity count verified": {
+    mr: "दिसणारी गुणवत्ता आणि नग संख्या तपासली",
+    hi: "दृश्य गुणवत्ता और गिनती सत्यापित",
+  },
+};
+
+export function findStaticChecklistTranslation(
+  label: string,
+  locale: Locale
+): string | null {
+  if (locale === "en") return label;
+  const hit = SEEDED_CHECKLIST_TRANSLATIONS[label.trim().toLowerCase()];
+  return hit ? hit[locale] : null;
+}
+
+export function localizeChecklistItemLabel(label: string, locale: Locale): string {
+  return findStaticChecklistTranslation(label, locale) ?? label;
+}
+
+export interface QualityPageCopy {
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  rules: Array<{ title: string; subtitle: string }>;
+  orderPickerLabel: string;
+  stageLabel: string;
+  stages: Record<CheckpointStage, string>;
+  gatePassedBadge: string;
+  gateBlockedBadge: string;
+  gateIncompleteBadge: string;
+  gateBannerPassedTitle: string;
+  gateBannerBlockedTitle: string;
+  checklistTitle: string;
+  checklistSubtitle: string;
+  markAllRequired: string;
+  requiredLabel: string;
+  optionalLabel: string;
+  passedLabel: string;
+  needsFixLabel: string;
+  countersTitle: string;
+  countersSubtitle: string;
+  acceptedLabel: string;
+  reworkLabel: string;
+  rejectedLabel: string;
+  reconciledLabel: string;
+  overAllocatedError: string;
+  fillRemainingAccepted: string;
+  defectsTitle: string;
+  defectsSubtitle: string;
+  severityLabel: string;
+  severities: Record<DefectSeverity, string>;
+  notesLabel: string;
+  notesPlaceholder: string;
+  verdictReadbackTitle: string;
+  listenButton: string;
+  stopListeningButton: string;
+  ttsUnavailable: string;
+  submitOnline: string;
+  submitOffline: string;
+  submittingLabel: string;
+  historyTitle: string;
+  emptyHistory: string;
+  savedOnlineMsg: string;
+  savedOfflineMsg: string;
+  invalidBatchMsg: string;
+}
+
+export const QUALITY_COPY: Record<Locale, QualityPageCopy> = {
+  en: {
+    eyebrow: "Pre-Dispatch Inspection",
+    title: "Per-Order Quality Checker",
+    subtitle:
+      "Checker grades batches (Grade A / Rework) → only Grade A units count toward payouts.",
+    rules: [
+      {
+        title: "Order-Specific Checklist",
+        subtitle: "Every product uses its own seal, weight, stitch, or finish checks.",
+      },
+      {
+        title: "Rework Never Counts as Paid",
+        subtitle: "Grade B rework and rejected units stay excluded until fixed and re-checked.",
+      },
+      {
+        title: "Gates Dispatch & Payouts",
+        subtitle: "Dispatch & Payout Stage 2 unlock only when all required checks pass.",
+      },
+    ],
+    orderPickerLabel: "Order Under Inspection",
+    stageLabel: "Checkpoint Stage",
+    stages: {
+      before_production: "Before Production",
+      during_production: "During Production",
+      before_dispatch: "Before Dispatch",
+    },
+    gatePassedBadge: "Dispatch & Payout Gate: PASSED",
+    gateBlockedBadge: "Dispatch & Payout Gate: BLOCKED",
+    gateIncompleteBadge: "Inspection Incomplete",
+    gateBannerPassedTitle: "Quality Passed — Dispatch & Payout Stage 2 Unlocked",
+    gateBannerBlockedTitle: "Dispatch & Payout Release Blocked Until Resolved",
+    checklistTitle: "Per-Order Quality Checklist",
+    checklistSubtitle: "Tap each item to mark Passed or Needs Fix",
+    markAllRequired: "Mark All Required Passed",
+    requiredLabel: "Required",
+    optionalLabel: "Optional",
+    passedLabel: "Passed",
+    needsFixLabel: "Needs Fix",
+    countersTitle: "Batch Unit Counters & Reconciliation",
+    countersSubtitle: "Accepted + Rework + Rejected must reconcile with batch quantity",
+    acceptedLabel: "Accepted (Grade A)",
+    reworkLabel: "Rework (Grade B)",
+    rejectedLabel: "Rejected",
+    reconciledLabel: "Reconciled",
+    overAllocatedError: "Total inspected units exceed batch quantity! Reduce counts to reconcile.",
+    fillRemainingAccepted: "Mark Remaining as Accepted",
+    defectsTitle: "Defect Category Tags & Notes",
+    defectsSubtitle: "Tag issues in plain words so members know exactly what to fix",
+    severityLabel: "Severity",
+    severities: {
+      minor: "Minor",
+      major: "Major",
+      critical: "Critical",
+    },
+    notesLabel: "Plain-Language Defect / Rework Notes",
+    notesPlaceholder: "e.g. 6 jars have smudged batch date stickers; re-stick labels and recheck.",
+    verdictReadbackTitle: "Inspection Verdict Read-Back (Text-to-Speech)",
+    listenButton: "Listen (Read Verdict Aloud)",
+    stopListeningButton: "Stop Reading",
+    ttsUnavailable: "Browser speech synthesis is unavailable here — read the summary above.",
+    submitOnline: "Save Quality Inspection",
+    submitOffline: "Save Inspection Offline",
+    submittingLabel: "Saving Inspection…",
+    historyTitle: "Recorded Inspection Checks",
+    emptyHistory: "No inspections recorded in this session yet. Verify quantities and save above.",
+    savedOnlineMsg: "Inspection saved and readiness gate updated!",
+    savedOfflineMsg: "Inspection saved offline — it will sync automatically when back online.",
+    invalidBatchMsg: "Inspected units must be > 0 and cannot exceed batch quantity.",
+  },
+  mr: {
+    eyebrow: "पाठवण्यापूर्वी तपासणी",
+    title: "प्रत्येक ऑर्डरसाठी गुणवत्ता तपासणी",
+    subtitle:
+      "तपासनीस बॅचची तपासणी करतात (दर्जा A / दुरुस्ती) → फक्त दर्जा A नग मोबदल्यात मोजले जातात.",
+    rules: [
+      {
+        title: "ऑर्डरनुसार तपासणी यादी",
+        subtitle: "प्रत्येक उत्पादनासाठी सील, वजन, शिलाई किंवा फिनिशचे स्वतःचे निकष असतात.",
+      },
+      {
+        title: "दुरुस्तीच्या मालावर पेमेंट नाही",
+        subtitle: "दुरुस्ती आणि नाकारलेले नग दुरुस्त होईपर्यंत मोबदल्यात मोजले जात नाहीत.",
+      },
+      {
+        title: "माल पाठवणे व पेमेंट गेट",
+        subtitle: "सर्व आवश्यक मुद्दे पास झाल्यावरच डिस्पॅच व पेमेंट टप्पा २ उघडतो.",
+      },
+    ],
+    orderPickerLabel: "तपासणीसाठी ऑर्डर निवडा",
+    stageLabel: "तपासणी टप्पा",
+    stages: {
+      before_production: "कामापूर्वी",
+      during_production: "कामादरम्यान",
+      before_dispatch: "पाठवण्यापूर्वी",
+    },
+    gatePassedBadge: "डिस्पॅच व पेमेंट गेट: पास",
+    gateBlockedBadge: "डिस्पॅच व पेमेंट गेट: थांबवले",
+    gateIncompleteBadge: "तपासणी अपूर्ण",
+    gateBannerPassedTitle: "गुणवत्ता पास — डिस्पॅच आणि पेमेंट टप्पा २ खुला झाला",
+    gateBannerBlockedTitle: "अडचणी सुटेपर्यंत डिस्पॅच आणि पेमेंट थांबवले आहे",
+    checklistTitle: "ऑर्डर गुणवत्ता तपासणी यादी",
+    checklistSubtitle: "पास किंवा दुरुस्ती हवी हे निवडण्यासाठी टॅप करा",
+    markAllRequired: "सर्व आवश्यक पास करा",
+    requiredLabel: "आवश्यक",
+    optionalLabel: "ऐच्छिक",
+    passedLabel: "पास",
+    needsFixLabel: "दुरुस्ती हवी",
+    countersTitle: "बॅच नग मोजणी व ताळमेळ",
+    countersSubtitle: "मंजूर + दुरुस्ती + नाकारलेले यांची बेरीज बॅच संख्येइतकी असावी",
+    acceptedLabel: "मंजूर (Grade A)",
+    reworkLabel: "दुरुस्ती (Grade B)",
+    rejectedLabel: "नाकारलेले",
+    reconciledLabel: "जुळलेले नग",
+    overAllocatedError: "तपासलेले नग बॅच संख्येपेक्षा जास्त आहेत! कृपया संख्या कमी करा.",
+    fillRemainingAccepted: "उरलेले सर्व मंजूर करा",
+    defectsTitle: "दोषांचे प्रकार आणि सोप्या नोंदी",
+    defectsSubtitle: "काय दुरुस्त करायचे ते सदस्यांना सोप्या शब्दांत कळवा",
+    severityLabel: "तीव्रता",
+    severities: {
+      minor: "किरकोळ",
+      major: "मोठा",
+      critical: "गंभीर",
+    },
+    notesLabel: "दोष / दुरुस्तीबद्दल सोपी टीप",
+    notesPlaceholder: "उदा. ६ बरण्यांवर तारखेचे लेबल पुसट आहे; नवीन लेबल लावून पुन्हा तपासा.",
+    verdictReadbackTitle: "तपासणी निकाल ऐका (Text-to-Speech)",
+    listenButton: "ऐका (निकाल वाचून दाखवा)",
+    stopListeningButton: "वाचणे थांबवा",
+    ttsUnavailable: "या ब्राउझरमध्ये आवाज वाचन उपलब्ध नाही — वरील मजकूर वाचा.",
+    submitOnline: "गुणवत्ता तपासणी जतन करा",
+    submitOffline: "ऑफलाइन रांगेत जतन करा",
+    submittingLabel: "जतन होत आहे…",
+    historyTitle: "नोंदवलेल्या तपासण्या",
+    emptyHistory: "या सत्रात अद्याप तपासणी जतन केलेली नाही.",
+    savedOnlineMsg: "तपासणी जतन झाली आणि डिस्पॅच स्थिती अद्ययावत झाली!",
+    savedOfflineMsg: "ऑफलाइन जतन झाले — इंटरनेट आल्यावर सिंक होईल.",
+    invalidBatchMsg: "तपासलेले नग ० पेक्षा जास्त आणि बॅच संख्येपेक्षा कमी किंवा समान असावेत.",
+  },
+  hi: {
+    eyebrow: "डिस्पैच-पूर्व जांच",
+    title: "ऑर्डर गुणवत्ता जांच",
+    subtitle:
+      "जांचकर्ता बैच की जांच करते हैं (ग्रेड A / सुधार) → केवल ग्रेड A इकाइयां भुगतान में गिनी जाती हैं।",
+    rules: [
+      {
+        title: "ऑर्डर के अनुसार जांच सूची",
+        subtitle: "हर उत्पाद की अपनी सील, वजन, सिलाई या फिनिश जांच होती है।",
+      },
+      {
+        title: "सुधार माल पर भुगतान नहीं",
+        subtitle: "सुधार (Rework) और अस्वीकृत इकाइयां ठीक होने तक कमाई में नहीं गिनी जातीं।",
+      },
+      {
+        title: "डिस्पैच और भुगतान गेट",
+        subtitle: "सभी अनिवार्य जांच पास होने पर ही डिस्पैच व भुगतान चरण 2 खुलता है।",
+      },
+    ],
+    orderPickerLabel: "जांच के लिए ऑर्डर चुनें",
+    stageLabel: "जांच चरण",
+    stages: {
+      before_production: "उत्पादन से पहले",
+      during_production: "उत्पादन के दौरान",
+      before_dispatch: "डिस्पैच से पहले",
+    },
+    gatePassedBadge: "डिस्पैच व भुगतान गेट: पास",
+    gateBlockedBadge: "डिस्पैच व भुगतान गेट: रुका हुआ",
+    gateIncompleteBadge: "जांच अधूरी",
+    gateBannerPassedTitle: "गुणवत्ता पास — डिस्पैच और भुगतान चरण 2 खुला",
+    gateBannerBlockedTitle: "कमियां दूर होने तक डिस्पैच और भुगतान रुका है",
+    checklistTitle: "ऑर्डर गुणवत्ता जांच सूची",
+    checklistSubtitle: "पास या सुधार आवश्यक चुनने के लिए टैप करें",
+    markAllRequired: "सभी अनिवार्य पास करें",
+    requiredLabel: "अनिवार्य",
+    optionalLabel: "वैकल्पिक",
+    passedLabel: "पास",
+    needsFixLabel: "सुधार जरूरी",
+    countersTitle: "बैच इकाई गणना और मिलान",
+    countersSubtitle: "स्वीकृत + सुधार + अस्वीकृत का जोड़ बैच मात्रा के बराबर होना चाहिए",
+    acceptedLabel: "स्वीकृत (Grade A)",
+    reworkLabel: "सुधार (Grade B)",
+    rejectedLabel: "अस्वीकृत",
+    reconciledLabel: "मिलान इकाइयां",
+    overAllocatedError: "जांची गई इकाइयां बैच मात्रा से अधिक हैं! कृपया संख्या कम करें।",
+    fillRemainingAccepted: "शेष इकाइयां स्वीकृत करें",
+    defectsTitle: "दोष श्रेणी टैग और टिप्पणियां",
+    defectsSubtitle: "सरल शब्दों में बताएं कि किस हिस्से में सुधार चाहिए",
+    severityLabel: "गंभीरता",
+    severities: {
+      minor: "मामूली",
+      major: "बड़ा",
+      critical: "गंभीर",
+    },
+    notesLabel: "सरल भाषा में दोष / सुधार टिप्पणी",
+    notesPlaceholder: "जैसे 6 जार पर तारीख का लेबल धुंधला है; नया लेबल लगाकर दोबारा जांचें।",
+    verdictReadbackTitle: "जांच परिणाम सुनें (Text-to-Speech)",
+    listenButton: "सुनें (परिणाम पढ़कर सुनाएं)",
+    stopListeningButton: "पढ़ना रोकें",
+    ttsUnavailable: "इस ब्राउज़र में स्पीच सिंथेसिस उपलब्ध नहीं है — ऊपर लिखा सारांश पढ़ें।",
+    submitOnline: "गुणवत्ता जांच सहेजें",
+    submitOffline: "ऑफ़लाइन कतार में सहेजें",
+    submittingLabel: "सहेजा जा रहा है…",
+    historyTitle: "दर्ज की गई गुणवत्ता जांच",
+    emptyHistory: "इस सत्र में अभी कोई जांच सहेजी नहीं गई है।",
+    savedOnlineMsg: "जांच सहेजी गई और डिस्पैच गेट अपडेट हुआ!",
+    savedOfflineMsg: "ऑफ़लाइन सहेजा गया — ऑनलाइन होने पर सिंक हो जाएगा।",
+    invalidBatchMsg: "जांची गई इकाइयां 0 से अधिक और बैच मात्रा से कम या बराबर होनी चाहिए।",
+  },
+};
+
+export function getOrderDefectNotesPlaceholder(
+  order: Pick<Order, "code" | "title" | "categoryLabel"> | undefined,
+  locale: Locale
+): string {
+  if (!order) return QUALITY_COPY[locale].notesPlaceholder;
+  const text = `${order.code} ${order.title} ${order.categoryLabel}`.toLowerCase();
+
+  if (
+    order.code === "ORD-2026-101" ||
+    /tote|cotton|bag|garment/.test(text)
+  ) {
+    if (locale === "mr") {
+      return "उदा. ५ कापडी पिशव्यांची हँडल शिलाई सैल आहे; मजबूत शिलाई करून पुन्हा तपासा.";
+    }
+    if (locale === "hi") {
+      return "जैसे 5 थैलों के हैंडल की सिलाई ढीली है; सिलाई मजबूत करके दोबारा जांचें।";
+    }
+    return "e.g. 5 tote bags have loose handle stitching; reinforce handles and recheck.";
+  }
+
+  if (
+    order.code === "ORD-2026-103" ||
+    /terracotta|planter|clay|pottery|craft/.test(text)
+  ) {
+    if (locale === "mr") {
+      return "उदा. ४ कुंड्यांवर रंग असमान आहे किंवा बारीक तडा दिसतो; दुरुस्त करून पुन्हा तपासा.";
+    }
+    if (locale === "hi") {
+      return "जैसे 4 गमलों पर रंग असमान है या हल्की दरार दिख रही है; ठीक करके दोबारा जांचें।";
+    }
+    return "e.g. 4 planters show uneven paint glaze or hairline kiln marks; touch up and recheck.";
+  }
+
+  if (
+    order.code === "ORD-2026-102" ||
+    /pickle|spice|jar|food/.test(text)
+  ) {
+    if (locale === "mr") {
+      return "उदा. ६ बरण्यांवर तारखेचे लेबल पुसट आहे किंवा झाकण सैल आहे; पुन्हा तपासा.";
+    }
+    if (locale === "hi") {
+      return "जैसे 6 जार पर तारीख का लेबल धुंधला है या ढक्कन ढीला है; ठीक करके दोबारा जांचें।";
+    }
+    return "e.g. 6 jars have smudged batch date stickers or loose lids; re-seal and recheck.";
+  }
+
+  return QUALITY_COPY[locale].notesPlaceholder;
+}
+
+export interface QualityMemberUiCopy {
+  overallSummaryTab: string;
+  emptyLinkedMembersTitle: string;
+  emptyLinkedMembersDesc: string;
+  goToAllocationBtn: string;
+  totalAssignedLabel: string;
+  gradeAAcceptedLabel: string;
+  reworkHeldLabel: string;
+  rejectedLabel: string;
+  batchQualityPassLabel: string;
+  memberPayoutDueLabel: string;
+  rollupTitle: string;
+  rollupSubtitle: string;
+  qcRollupSubtitle: string;
+  memberCol: string;
+  taskCol: string;
+  assignedCol: string;
+  gradeACol: string;
+  reworkCol: string;
+  rejectedCol: string;
+  statusCol: string;
+  statusPassed: string;
+  statusNeedsRework: string;
+  statusPending: string;
+  payableNowCol: string;
+  actionCol: string;
+  inspectBtn: string;
+  totalsRowLabel: string;
+  viewPayoutMarginLink: string;
+  qcPureHint: string;
+  qcGradeABadge: string;
+  qcGradeASub: string;
+  qcReworkBadge: string;
+  qcReworkSub: string;
+  qcRejectedBadge: (cap: number) => string;
+  qcRejectedSub: (cap: number) => string;
+  qcUnitsFormulaTitle: string;
+  qcUnitsFormulaLine: (inspected: number, assigned: number, uninspected: number, unit: string) => string;
+  profitProtectionTitle: string;
+  profitProtectionHealthy: string;
+  profitProtectionAlert: string;
+  projectedOrderProfit: string;
+  rejectedMaterialLoss: string;
+  rejectedEffortStipend: string;
+  revisedGroupProfit: string;
+  rejectionRateLabel: string;
+  taskLabel: string;
+  assignedQtyLabel: string;
+  pieceRateLabel: string;
+  rejectionCapBadge: (cap: number) => string;
+  gradeATitle: string;
+  gradeABadge: string;
+  gradeASub: string;
+  reworkTitle: string;
+  reworkBadge: string;
+  reworkSub: string;
+  rejectedTitle: string;
+  rejectedBadge: string;
+  rejectedSub: (cap: number, stipendRate: string) => string;
+  capOverflowWarning: (cap: number, excess: number) => string;
+  livePayoutFormulaTitle: string;
+  gradeACalcLabel: string;
+  reworkHeldCalcLabel: string;
+  rejectedStipendCalcLabel: string;
+  excessZeroNote: (excess: number) => string;
+  totalPayableNowLabel: string;
+  remainingUninspected: (remaining: number, unit: string) => string;
+  notesForMemberLabel: (memberName: string) => string;
+  notesForMemberPlaceholder: (memberName: string) => string;
+  saveForMemberBtn: (memberName: string) => string;
+  sendReworkSmsToMemberBtn: (memberName: string) => string;
+  memberSavedOnline: (memberName: string) => string;
+  noNotesProvided: string;
+}
+
+export const QUALITY_MEMBER_UI_COPY: Record<Locale, QualityMemberUiCopy> = {
+  en: {
+    overallSummaryTab: "Overall Summary",
+    emptyLinkedMembersTitle: "No Members Assigned to This Order Yet",
+    emptyLinkedMembersDesc:
+      "Assign tasks in Divide Work or wait for members to log work before grading individual batches.",
+    goToAllocationBtn: "Go to Divide Work",
+    totalAssignedLabel: "Total Assigned",
+    gradeAAcceptedLabel: "Accepted (Grade A)",
+    reworkHeldLabel: "Needs Fix (Grade B)",
+    rejectedLabel: "Rejected",
+    batchQualityPassLabel: "Batch Quality Pass %",
+    memberPayoutDueLabel: "Total Member Payout Due",
+    rollupTitle: "Member-Wise Inspection Rollup",
+    rollupSubtitle:
+      "Click Inspect on any member tab to enter Grade A, Needs Fix, or Rejected counts.",
+    qcRollupSubtitle:
+      "Grade each member's batch accurately. Payouts and margins stay restricted to the Leader.",
+    memberCol: "Member",
+    taskCol: "Assigned Skill / Task",
+    assignedCol: "Assigned Qty",
+    gradeACol: "Grade A",
+    reworkCol: "Needs Fix",
+    rejectedCol: "Rejected",
+    statusCol: "Status",
+    statusPassed: "Passed",
+    statusNeedsRework: "Needs Fix",
+    statusPending: "Pending",
+    payableNowCol: "Payable Now",
+    actionCol: "Inspect",
+    inspectBtn: "Inspect →",
+    totalsRowLabel: "Order Total",
+    viewPayoutMarginLink: "View Payout & Margin Impact →",
+    qcPureHint: "Unbiased inspection mode: focus strictly on units and quality checks.",
+    qcGradeABadge: "Grade A — Full Credit",
+    qcGradeASub: "Meets all order quality specifications.",
+    qcReworkBadge: "Needs Fix — Repair & Recheck",
+    qcReworkSub: "Hold for repair and move to Grade A once fixed.",
+    qcRejectedBadge: (cap) => `Rejected — Allowance Cap: ${cap} pcs`,
+    qcRejectedSub: (cap) =>
+      `Damaged beyond repair; 5% wastage allowance cap is ${cap} pcs.`,
+    qcUnitsFormulaTitle: "Member Unit Inspection Reconciliation",
+    qcUnitsFormulaLine: (inspected, assigned, uninspected, unit) =>
+      `${inspected} of ${assigned} ${unit} inspected (${uninspected} remaining).`,
+    profitProtectionTitle: "Group Profit Protection Strip",
+    profitProtectionHealthy: "Material wastage is within safe limits.",
+    profitProtectionAlert: "Material & stipend deductions active on rejected units.",
+    projectedOrderProfit: "Projected Order Profit",
+    rejectedMaterialLoss: "Rejected Material Loss",
+    rejectedEffortStipend: "Rejected Effort Stipend",
+    revisedGroupProfit: "Revised Group Profit",
+    rejectionRateLabel: "Rejection Rate",
+    taskLabel: "Task",
+    assignedQtyLabel: "Assigned",
+    pieceRateLabel: "Pay per Item",
+    rejectionCapBadge: (cap) => `5% Stipend Cap: ${cap} units`,
+    gradeATitle: "Grade A — Accepted",
+    gradeABadge: "100% Pay",
+    gradeASub: "Earn full pay per item for each accepted unit.",
+    reworkTitle: "Grade B — Needs Fix",
+    reworkBadge: "₹0 Held · 100% Once Fixed",
+    reworkSub: "Held while repairing. Moves to 100% Grade A pay once fixed.",
+    rejectedTitle: "Rejected (Damaged)",
+    rejectedBadge: "10% Effort Stipend (Capped)",
+    rejectedSub: (cap, stipendRate) =>
+      `₹${stipendRate}/unit up to ${cap}-unit cap (prevents bulk wastage).`,
+    capOverflowWarning: (cap, excess) =>
+      `Cap reached (${cap} max) — excess ${excess} unit(s) earn ₹0.00 stipend.`,
+    livePayoutFormulaTitle: "Live Member Payout Calculation",
+    gradeACalcLabel: "Accepted (100% Pay)",
+    reworkHeldCalcLabel: "Needs Fix Held (0% now)",
+    rejectedStipendCalcLabel: "Rejected 10% Effort Stipend",
+    excessZeroNote: (excess) => `Excess ${excess} over cap = ₹0.00`,
+    totalPayableNowLabel: "Total Payable Now",
+    remainingUninspected: (remaining, unit) =>
+      `${remaining} ${unit} still uninspected`,
+    notesForMemberLabel: (memberName) => `Inspection Note for ${memberName}`,
+    notesForMemberPlaceholder: (memberName) =>
+      `Note for ${memberName} (e.g., 3 units need handle reinforcement before dispatch)...`,
+    saveForMemberBtn: (memberName) => `Save Inspection for ${memberName}`,
+    sendReworkSmsToMemberBtn: (memberName) => `Send Rework SMS to ${memberName}`,
+    memberSavedOnline: (memberName) =>
+      `Saved inspection & synced payout for ${memberName}!`,
+    noNotesProvided: "Checklist passed cleanly with no defects recorded.",
+  },
+  mr: {
+    overallSummaryTab: "एकूण सारांश",
+    emptyLinkedMembersTitle: "या ऑर्डरसाठी अद्याप सदस्य नेमलेले नाहीत",
+    emptyLinkedMembersDesc:
+      "प्रत्येक सदस्याची तपासणी करण्यासाठी प्रथम काम वाटप (Work Allocation) मध्ये कामे नेमा किंवा कामाची नोंद करा.",
+    goToAllocationBtn: "काम वाटप उघडा",
+    totalAssignedLabel: "एकूण नेमलेले",
+    gradeAAcceptedLabel: "मंजूर (ग्रेड A)",
+    reworkHeldLabel: "दुरुस्ती (ग्रेड B)",
+    rejectedLabel: "नाकारलेले",
+    batchQualityPassLabel: "गुणवत्ता पास प्रमाण",
+    memberPayoutDueLabel: "एकूण देय मोबदला",
+    rollupTitle: "सदस्यनिहाय गुणवत्ता तपासणी तक्ता",
+    rollupSubtitle:
+      "प्रत्येक सदस्याचे ग्रेड A, दुरुस्ती व नाकारलेले नग भरण्यासाठी 'तपासा' वर क्लिक करा.",
+    qcRollupSubtitle:
+      "नग संख्या व गुणवत्ता अचूक तपासा. मोबदला व नफ्याची माहिती फक्त गट प्रमुखांसाठी मर्यादित आहे.",
+    memberCol: "सदस्य",
+    taskCol: "नेमलेले काम / कौशल्य",
+    assignedCol: "नेमलेले नग",
+    gradeACol: "ग्रेड A",
+    reworkCol: "दुरुस्ती",
+    rejectedCol: "नाकारलेले",
+    statusCol: "स्थिती",
+    statusPassed: "पास",
+    statusNeedsRework: "दुरुस्ती बाकी",
+    statusPending: "प्रलंबित",
+    payableNowCol: "आताचे देय",
+    actionCol: "तपासा",
+    inspectBtn: "तपासा →",
+    totalsRowLabel: "एकूण बेरीज",
+    viewPayoutMarginLink: "मोबदला व नफा परिणाम पहा →",
+    qcPureHint: "निःपक्षपाती तपासणी: फक्त नग संख्या आणि गुणवत्तेवर लक्ष केंद्रित करा.",
+    qcGradeABadge: "ग्रेड A — पूर्ण श्रेय",
+    qcGradeASub: "सर्व गुणवत्ता निकष पूर्ण झाले आहेत.",
+    qcReworkBadge: "दुरुस्ती — दुरुस्त करून पुन्हा तपासा",
+    qcReworkSub: "दुरुस्ती पूर्ण झाल्यावर ग्रेड A मध्ये घ्या.",
+    qcRejectedBadge: (cap) => `नाकारलेले — कमाल मर्यादा: ${cap} नग`,
+    qcRejectedSub: (cap) =>
+      `दुरुस्त न होणारे नग; ५% मर्यादा ${cap} नग आहे.`,
+    qcUnitsFormulaTitle: "सदस्य नग तपासणी मेळ",
+    qcUnitsFormulaLine: (inspected, assigned, uninspected, unit) =>
+      `${assigned} ${unit} पैकी ${inspected} तपासले (${uninspected} बाकी).`,
+    profitProtectionTitle: "गट नफा संरक्षण पट्टी",
+    profitProtectionHealthy: "साहित्याचे नुकसान मर्यादेत आहे.",
+    profitProtectionAlert: "नाकारलेल्या नगांमुळे साहित्य नुकसान आणि मानधन कपात लागू आहे.",
+    projectedOrderProfit: "अपेक्षित ऑर्डर नफा",
+    rejectedMaterialLoss: "नाकारलेले साहित्य नुकसान",
+    rejectedEffortStipend: "नाकारलेले कष्ट मानधन",
+    revisedGroupProfit: "सुधारित गट नफा",
+    rejectionRateLabel: "नाकारण्याचे प्रमाण",
+    taskLabel: "काम",
+    assignedQtyLabel: "नेमलेले",
+    pieceRateLabel: "प्रति नग दर",
+    rejectionCapBadge: (cap) => `५% मानधन मर्यादा: ${cap} नग`,
+    gradeATitle: "ग्रेड A — मंजूर",
+    gradeABadge: "१००% मोबदला",
+    gradeASub: "मंजूर प्रत्येक नगासाठी पूर्ण दर मिळतो.",
+    reworkTitle: "ग्रेड B — दुरुस्ती",
+    reworkBadge: "₹० रोखलेले · दुरुस्तीनंतर १००%",
+    reworkSub: "दुरुस्ती होईपर्यंत रक्कम थांबवली जाते; दुरुस्त झाल्यावर १००% मिळतात.",
+    rejectedTitle: "नाकारलेले (खराब)",
+    rejectedBadge: "१०% कष्ट मानधन (मर्यादित)",
+    rejectedSub: (cap, stipendRate) =>
+      `कमाल ${cap} नगांपर्यंत ₹${stipendRate}/नग मानधन (जास्त नुकसान टाळण्यासाठी).`,
+    capOverflowWarning: (cap, excess) =>
+      `मर्यादा पूर्ण (कमाल ${cap}) — अतिरिक्त ${excess} नगांना ₹०.०० मानधन मिळेल.`,
+    livePayoutFormulaTitle: "सदस्याचा थेट मोबदला हिशोब",
+    gradeACalcLabel: "मंजूर (१००% मोबदला)",
+    reworkHeldCalcLabel: "दुरुस्ती रोखलेले (सध्या ₹०)",
+    rejectedStipendCalcLabel: "नाकारलेले १०% कष्ट मानधन",
+    excessZeroNote: (excess) => `मर्यादेबाहेरील ${excess} नग = ₹०.००`,
+    totalPayableNowLabel: "आता एकूण देय रक्कम",
+    remainingUninspected: (remaining, unit) =>
+      `${remaining} ${unit} तपासणी बाकी आहे`,
+    notesForMemberLabel: (memberName) => `${memberName} साठी तपासणी नोंद`,
+    notesForMemberPlaceholder: (memberName) =>
+      `${memberName} साठी टीप लिहा (उदा. ३ नगांची शिलाई मजबूत करावी)...`,
+    saveForMemberBtn: (memberName) => `${memberName} ची तपासणी जतन करा`,
+    sendReworkSmsToMemberBtn: (memberName) => `${memberName} ला दुरुस्ती SMS पाठवा`,
+    memberSavedOnline: (memberName) =>
+      `${memberName} ची तपासणी जतन करून मोबदला अपडेट केला!`,
+    noNotesProvided: "सर्व आवश्यक तपासण्या कोणताही दोष न सापडता पूर्ण झाल्या.",
+  },
+  hi: {
+    overallSummaryTab: "कुल सारांश",
+    emptyLinkedMembersTitle: "इस ऑर्डर के लिए अभी सदस्य नहीं जोड़े गए हैं",
+    emptyLinkedMembersDesc:
+      "व्यक्तिगत गुणवत्ता जांच के लिए पहले कार्य विभाजन (Work Allocation) में काम बांटें या कार्य लॉग दर्ज करें।",
+    goToAllocationBtn: "कार्य विभाजन खोलें",
+    totalAssignedLabel: "कुल आवंटित",
+    gradeAAcceptedLabel: "स्वीकृत (ग्रेड A)",
+    reworkHeldLabel: "सुधार (ग्रेड B)",
+    rejectedLabel: "अस्वीकृत",
+    batchQualityPassLabel: "बैच गुणवत्ता पास %",
+    memberPayoutDueLabel: "कुल देय भुगतान",
+    rollupTitle: "सदस्य-वार गुणवत्ता जांच तालिका",
+    rollupSubtitle:
+      "ग्रेड A, सुधार और अस्वीकृत इकाइयां दर्ज करने के लिए किसी भी सदस्य के 'जांचें' पर क्लिक करें।",
+    qcRollupSubtitle:
+      "इकाइयों और गुणवत्ता की निष्पक्ष जांच करें। भुगतान और लाभ विवरण केवल प्रमुख के लिए सीमित हैं।",
+    memberCol: "सदस्य",
+    taskCol: "आवंटित कौशल / कार्य",
+    assignedCol: "आवंटित मात्रा",
+    gradeACol: "ग्रेड A",
+    reworkCol: "सुधार",
+    rejectedCol: "अस्वीकृत",
+    statusCol: "स्थिति",
+    statusPassed: "पास",
+    statusNeedsRework: "सुधार आवश्यक",
+    statusPending: "लंबित",
+    payableNowCol: "अभी देय",
+    actionCol: "जांच",
+    inspectBtn: "जांचें →",
+    totalsRowLabel: "कुल योग",
+    viewPayoutMarginLink: "भुगतान और लाभ प्रभाव देखें →",
+    qcPureHint: "निष्पक्ष जांच मोड: केवल इकाइयों और गुणवत्ता पर ध्यान दें।",
+    qcGradeABadge: "ग्रेड A — पूरा श्रेय",
+    qcGradeASub: "ऑर्डर के सभी गुणवत्ता मानकों पर खरा।",
+    qcReworkBadge: "सुधार — ठीक कर दोबारा जांचें",
+    qcReworkSub: "सुधार होने पर इसे ग्रेड A में शामिल करें।",
+    qcRejectedBadge: (cap) => `अस्वीकृत — भत्ता सीमा: ${cap} इकाइयां`,
+    qcRejectedSub: (cap) =>
+      `मरम्मत योग्य नहीं; 5% बर्बादी भत्ता सीमा ${cap} इकाइयां है।`,
+    qcUnitsFormulaTitle: "सदस्य इकाई जांच मिलान",
+    qcUnitsFormulaLine: (inspected, assigned, uninspected, unit) =>
+      `${assigned} ${unit} में से ${inspected} की जांच पूरी (${uninspected} बाकी)।`,
+    profitProtectionTitle: "समूह लाभ सुरक्षा पट्टी",
+    profitProtectionHealthy: "सामग्री नुकसान सुरक्षित सीमा के भीतर है।",
+    profitProtectionAlert: "अस्वीकृत इकाइयों पर सामग्री नुकसान और 10% भत्ता लागू है।",
+    projectedOrderProfit: "अनुमानित ऑर्डर लाभ",
+    rejectedMaterialLoss: "अस्वीकृत सामग्री नुकसान",
+    rejectedEffortStipend: "अस्वीकृत श्रम भत्ता",
+    revisedGroupProfit: "संशोधित समूह लाभ",
+    rejectionRateLabel: "अस्वीकृति दर",
+    taskLabel: "कार्य",
+    assignedQtyLabel: "आवंटित",
+    pieceRateLabel: "प्रति इकाई दर",
+    rejectionCapBadge: (cap) => `5% भत्ता सीमा: ${cap} इकाइयां`,
+    gradeATitle: "ग्रेड A — स्वीकृत",
+    gradeABadge: "100% भुगतान",
+    gradeASub: "हर स्वीकृत इकाई पर पूरा पीस-रेट मिलता है।",
+    reworkTitle: "ग्रेड B — सुधार (Rework)",
+    reworkBadge: "₹0 रोका गया · ठीक होने पर 100%",
+    reworkSub: "सुधार तक रोका गया; ठीक होते ही पूरा 100% ग्रेड A भुगतान मिलेगा।",
+    rejectedTitle: "अस्वीकृत (खराब)",
+    rejectedBadge: "10% श्रम भत्ता (सीमित)",
+    rejectedSub: (cap, stipendRate) =>
+      `अधिकतम ${cap} इकाइयों तक ₹${stipendRate}/इकाई भत्ता (अधिक बर्बादी रोकने के लिए)।`,
+    capOverflowWarning: (cap, excess) =>
+      `सीमा पूरी (अधिकतम ${cap}) — अतिरिक्त ${excess} इकाइयों पर ₹0.00 भत्ता मिलेगा।`,
+    livePayoutFormulaTitle: "सदस्य भुगतान की लाइव गणना",
+    gradeACalcLabel: "स्वीकृत (100% भुगतान)",
+    reworkHeldCalcLabel: "सुधार रोका गया (अभी ₹0)",
+    rejectedStipendCalcLabel: "अस्वीकृत 10% श्रम भत्ता",
+    excessZeroNote: (excess) => `सीमा से अधिक ${excess} इकाइयां = ₹0.00`,
+    totalPayableNowLabel: "अभी कुल देय राशि",
+    remainingUninspected: (remaining, unit) =>
+      `${remaining} ${unit} की जांच अभी बाकी है`,
+    notesForMemberLabel: (memberName) => `${memberName} के लिए जांच टिप्पणी`,
+    notesForMemberPlaceholder: (memberName) =>
+      `${memberName} के लिए नोट लिखें (जैसे 3 इकाइयों की सिलाई मजबूत करें)...`,
+    saveForMemberBtn: (memberName) => `${memberName} की जांच सहेजें`,
+    sendReworkSmsToMemberBtn: (memberName) => `${memberName} को सुधार SMS भेजें`,
+    memberSavedOnline: (memberName) =>
+      `${memberName} की जांच सहेजी गई और भुगतान अपडेट हो गया!`,
+    noNotesProvided: "सभी आवश्यक जांच बिना किसी दोष के पूरी हुईं।",
+  },
+};
+
+export function buildQualityOverallReadAloud(
+  data: OrderMemberQualityResponse,
+  locale: Locale
+): string {
+  const s = data.overall_summary;
+  const passPct = s.batch_quality_pass_pct ?? (s.total_assigned > 0 ? ((s.total_grade_a / s.total_assigned) * 100).toFixed(1) : "0.0");
+  const rejPct = s.rejection_rate_percent ?? s.rejection_rate_pct ?? "0.0";
+  const gateText = data.quality_passed
+    ? locale === "mr"
+      ? "गुणवत्ता तपासणी पूर्णपणे पास झाली आहे."
+      : locale === "hi"
+      ? "गुणवत्ता जांच पूरी तरह पास हो गई है।"
+      : "Batch quality inspection has passed."
+    : locale === "mr"
+    ? "तपासणी प्रलंबित किंवा दुरुस्ती आवश्यक आहे."
+    : locale === "hi"
+    ? "जांच लंबित है या सुधार आवश्यक है।"
+    : "Inspection is still pending or requires rework.";
+
+  if (locale === "mr") {
+    return `${data.order_title} साठी गुणवत्ता सारांश. एकूण नेमलेले ${s.total_assigned} ${data.unit} पैकी ${s.total_grade_a} ग्रेड A मंजूर, ${s.total_rework} दुरुस्तीसाठी आणि ${s.total_rejected} नाकारलेले आहेत. गुणवत्ता पास प्रमाण ${passPct} टक्के आणि नाकारण्याचे प्रमाण ${rejPct} टक्के आहे. ${gateText}`;
+  }
+  if (locale === "hi") {
+    return `${data.order_title} का गुणवत्ता सारांश। कुल आवंटित ${s.total_assigned} ${data.unit} में से ${s.total_grade_a} ग्रेड A स्वीकृत, ${s.total_rework} सुधार में और ${s.total_rejected} अस्वीकृत हैं। बैच पास दर ${passPct} प्रतिशत और अस्वीकृति दर ${rejPct} प्रतिशत है। ${gateText}`;
+  }
+  return `Quality summary for ${data.order_title}. Out of ${s.total_assigned} assigned ${data.unit}, ${s.total_grade_a} are Grade A accepted, ${s.total_rework} are marked for rework, and ${s.total_rejected} are rejected. Batch quality pass is ${passPct} percent and rejection rate is ${rejPct} percent. ${gateText}`;
+}
+
+export function buildQualityMemberReadAloud(
+  member: MemberQualityInspectionItem,
+  unit: string,
+  locale: Locale
+): string {
+  const p = member.payout;
+  if (locale === "mr") {
+    return `${member.member_name}, काम ${member.task_name}. नेमलेले ${p.assigned_qty} ${unit} पैकी ${p.grade_a_qty} ग्रेड A मंजूर, ${p.rework_qty} दुरुस्तीसाठी आणि ${p.rejected_qty} नाकारलेले आहेत (कमाल मर्यादा ${p.rejection_allowance_cap} नग).${
+      member.notes ? ` तपासणी टीप: ${member.notes}` : ""
+    }`;
+  }
+  if (locale === "hi") {
+    return `${member.member_name}, कार्य ${member.task_name}। आवंटित ${p.assigned_qty} ${unit} में से ${p.grade_a_qty} ग्रेड A स्वीकृत, ${p.rework_qty} सुधार के लिए और ${p.rejected_qty} अस्वीकृत हैं (भत्ता सीमा ${p.rejection_allowance_cap} इकाइयां)।${
+      member.notes ? ` जांच टिप्पणी: ${member.notes}` : ""
+    }`;
+  }
+  return `${member.member_name}, task ${member.task_name}. Out of ${p.assigned_qty} assigned ${unit}, ${p.grade_a_qty} are Grade A accepted, ${p.rework_qty} are marked for rework, and ${p.rejected_qty} are rejected, with allowance cap ${p.rejection_allowance_cap} units.${
+    member.notes ? ` Inspection note: ${member.notes}` : ""
+  }`;
+}
