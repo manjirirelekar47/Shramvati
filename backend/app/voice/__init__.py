@@ -1,4 +1,4 @@
-"""Voice intake and multilingual TTS read-back for UNNATI."""
+"""Voice intake and multilingual TTS read-back for SHRAMVATI."""
 
 from .intake import (
     SUPPORTED_LANGUAGES,

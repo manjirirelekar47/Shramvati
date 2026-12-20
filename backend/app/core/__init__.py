@@ -1,4 +1,4 @@
-"""Core configuration and utilities for UNNATI backend."""
+"""Core configuration and utilities for SHRAMVATI backend."""
 
 from app.core.config import Settings, get_settings
 

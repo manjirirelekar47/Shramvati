@@ -1,4 +1,4 @@
-"""SMS OTP dispatch and verification providers for UNNATI."""
+"""SMS OTP dispatch and verification providers for SHRAMVATI."""
 
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ def mask_mobile_number(mobile_e164: str) -> str:
 def build_web_otp_message(otp_code: str, app_domain: str) -> str:
     """Format an OTP SMS compatible with Chrome/Safari WebOTP auto-fill."""
     clean_domain = app_domain.strip().removeprefix("https://").removeprefix("http://").split("/")[0]
-    base = f"Your UNNATI login OTP is {otp_code}. Valid for 5 minutes."
+    base = f"Your SHRAMVATI login OTP is {otp_code}. Valid for 5 minutes."
     if clean_domain:
         return f"{base}\n\n@{clean_domain} #{otp_code}"
     return base

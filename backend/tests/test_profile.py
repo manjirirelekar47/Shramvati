@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
-from app.db.database import UnnatiDatabase, get_db
+from app.db.database import ShramvatiDatabase, get_db
 from app.main import create_app
 from app.mocks.seed_data import (
     GROUP_1_ID,
@@ -15,8 +15,8 @@ from app.mocks.seed_data import (
 )
 
 
-def _make_client(db_path: str = ":memory:") -> tuple[TestClient, UnnatiDatabase]:
-    db = UnnatiDatabase(db_path=db_path)
+def _make_client(db_path: str = ":memory:") -> tuple[TestClient, ShramvatiDatabase]:
+    db = ShramvatiDatabase(db_path=db_path)
     app = create_app()
     app.dependency_overrides[get_db] = lambda: db
     return TestClient(app), db
@@ -53,8 +53,8 @@ def test_self_only_profile_privacy_and_seeded_defaults() -> None:
     assert lbody["user_id"] == MEMBER_G1_LEADER_ID
     assert lbody["role"] == "leader"
     assert lbody["does_production"] is False
-    assert lbody["invite_codes"]["quality_checker"] == "UNNATI-QC-482"
-    assert lbody["invite_codes"]["member"] == "UNNATI-MEM-482"
+    assert lbody["invite_codes"]["quality_checker"] == "SHRAMVATI-QC-482"
+    assert lbody["invite_codes"]["member"] == "SHRAMVATI-MEM-482"
 
     # Seeded QC gets specialties & empty invite codes
     qc_session = client.post("/api/auth/session", json={"role": "checker"}).json()

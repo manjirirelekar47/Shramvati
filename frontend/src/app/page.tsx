@@ -311,7 +311,7 @@ export default function LandingPage() {
         </div>
       )}
 
-      {/* How UNNATI Works (Cream #FAF3EE for Leader, Warm White #FFFDFB for Member/QC) */}
+      {/* How SHRAMVATI Works (Cream #FAF3EE for Leader, Warm White #FFFDFB for Member/QC) */}
       <section
         aria-labelledby="how-heading"
         className={showLeaderInviteBand ? "bg-[#FAF3EE]" : "bg-[#FFFDFB]"}
@@ -369,7 +369,7 @@ export default function LandingPage() {
         <WaveDivider to={showLeaderInviteBand ? "white" : "cream"} />
       </section>
 
-      {/* The Four Pillars of UNNATI (Warm White #FFFDFB for Leader, Cream #FAF3EE for Member/QC) */}
+      {/* The Four Pillars of SHRAMVATI (Warm White #FFFDFB for Leader, Cream #FAF3EE for Member/QC) */}
       <section
         aria-labelledby="pillars-heading"
         className={showLeaderInviteBand ? "bg-[#FFFDFB]" : "bg-[#FAF3EE]"}

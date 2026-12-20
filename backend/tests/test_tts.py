@@ -68,7 +68,7 @@ def test_gemini_tts_primary_and_sha256_cache(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.setenv("GEMINI_API_KEY", "test-gemini-tts-key")
-    monkeypatch.setenv("UNNATI_TTS_CACHE_DIR", str(tmp_path))
+    monkeypatch.setenv("SHRAMVATI_TTS_CACHE_DIR", str(tmp_path))
 
     calls: list[tuple[str, str]] = []
 

@@ -102,7 +102,7 @@ const BUYER_COPY: Record<
     viewPayoutStepper: "View SHG Payout Stepper",
     invalidAmountError: "Please enter a valid positive INR payment amount.",
     confirmError: "Could not confirm payment.",
-    backHome: "Visit UNNATI Overview",
+    backHome: "Visit SHRAMVATI Overview",
   },
   mr: {
     portalTitle: "खरेदीदार ऑर्डर प्रगती आणि पेमेंट पुष्टी",
@@ -138,7 +138,7 @@ const BUYER_COPY: Record<
     viewPayoutStepper: "बचत गट मोबदला प्रगती पहा",
     invalidAmountError: "कृपया शून्यापेक्षा जास्त वैध INR रक्कम टाका.",
     confirmError: "पेमेंट पुष्टी नोंदवता आली नाही.",
-    backHome: "उन्नती मुख्यपृष्ठ पहा",
+    backHome: "श्रमवती मुख्यपृष्ठ पहा",
   },
   hi: {
     portalTitle: "खरीदार ऑर्डर प्रगति और भुगतान पुष्टि",
@@ -174,7 +174,7 @@ const BUYER_COPY: Record<
     viewPayoutStepper: "समूह भुगतान प्रगति देखें",
     invalidAmountError: "कृपया 0 से अधिक सही INR भुगतान राशि दर्ज करें।",
     confirmError: "भुगतान की पुष्टि नहीं हो सकी।",
-    backHome: "उन्नति होमपेज देखें",
+    backHome: "श्रमवती होमपेज देखें",
   },
 };
 

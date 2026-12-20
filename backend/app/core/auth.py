@@ -1,4 +1,4 @@
-"""Server-side authentication and group/role resolution for UNNATI."""
+"""Server-side authentication and group/role resolution for SHRAMVATI."""
 
 from __future__ import annotations
 

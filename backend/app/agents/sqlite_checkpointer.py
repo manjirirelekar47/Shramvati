@@ -1,4 +1,4 @@
-"""Persistent SQLite LangGraph checkpoint saver backed by UnnatiDatabase."""
+"""Persistent SQLite LangGraph checkpoint saver backed by ShramvatiDatabase."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ from langgraph.checkpoint.base import (
 )
 
 if TYPE_CHECKING:
-    from app.db.database import UnnatiDatabase
+    from app.db.database import ShramvatiDatabase
 
 
 class SqliteCheckpointSaver(BaseCheckpointSaver[str]):
@@ -31,7 +31,7 @@ class SqliteCheckpointSaver(BaseCheckpointSaver[str]):
     and intermediate workflow state survive backend restarts.
     """
 
-    def __init__(self, db: UnnatiDatabase | None = None) -> None:
+    def __init__(self, db: ShramvatiDatabase | None = None) -> None:
         super().__init__()
         self._db = db
         self._fallback_lock = threading.RLock()

@@ -1,4 +1,4 @@
-"""SQLite-backed repository with full UNNATI schema, idempotency, and audit trail."""
+"""SQLite-backed repository with full SHRAMVATI schema, idempotency, and audit trail."""
 
 from __future__ import annotations
 
@@ -193,8 +193,8 @@ def _future_utc(days: int) -> str:
     )
 
 
-class UnnatiDatabase:
-    """Zero-config SQLite repository supporting all UNNATI tables and audit guarantees."""
+class ShramvatiDatabase:
+    """Zero-config SQLite repository supporting all SHRAMVATI tables and audit guarantees."""
 
     def __init__(
         self,
@@ -4198,7 +4198,7 @@ class UnnatiDatabase:
         ]
 
     # ------------------------------------------------------------------
-    # Group-scoped lookups & persistence helpers for UNNATI AI agents
+    # Group-scoped lookups & persistence helpers for SHRAMVATI AI agents
     # ------------------------------------------------------------------
 
     @staticmethod
@@ -4521,7 +4521,7 @@ class UnnatiDatabase:
         payload: dict[str, object] | None = None,
         required_quorum: int = 3,
         expires_days: int = 7,
-        actor_id: str = "unnati-agent",
+        actor_id: str = "shramvati-agent",
         actor_role: str = "agent",
     ) -> Proposal:
         with self._lock:
@@ -5338,7 +5338,7 @@ class UnnatiDatabase:
                 continue
             taken = cur.execute(
                 "SELECT 1 FROM group_invite_codes WHERE code IN (?, ?) AND group_id != ?",
-                (f"UNNATI-QC-{candidate}", f"UNNATI-MEM-{candidate}", group_id),
+                (f"SHRAMVATI-QC-{candidate}", f"SHRAMVATI-MEM-{candidate}", group_id),
             ).fetchone()
             if not taken:
                 return candidate
@@ -5369,8 +5369,8 @@ class UnnatiDatabase:
             suffix = self._invite_suffix_for_group_locked(group_id, cursor)
             now = _utc_now()
             defaults = (
-                ("quality_checker", f"UNNATI-QC-{suffix}"),
-                ("member", f"UNNATI-MEM-{suffix}"),
+                ("quality_checker", f"SHRAMVATI-QC-{suffix}"),
+                ("member", f"SHRAMVATI-MEM-{suffix}"),
             )
             for role_key, code_val in defaults:
                 if role_key not in by_role:
@@ -5529,8 +5529,8 @@ class UnnatiDatabase:
             chosen_suffix: str | None = None
             for offset in range(900):
                 candidate = str(100 + ((start - 100 + offset) % 900))
-                qc_code = f"UNNATI-QC-{candidate}"
-                mem_code = f"UNNATI-MEM-{candidate}"
+                qc_code = f"SHRAMVATI-QC-{candidate}"
+                mem_code = f"SHRAMVATI-MEM-{candidate}"
                 if qc_code in previous_codes or mem_code in previous_codes:
                     continue
                 taken = cur.execute(
@@ -5544,8 +5544,8 @@ class UnnatiDatabase:
                 chosen_suffix = uuid.uuid4().hex[:5].upper()
 
             now = _utc_now()
-            new_qc_code = f"UNNATI-QC-{chosen_suffix}"
-            new_mem_code = f"UNNATI-MEM-{chosen_suffix}"
+            new_qc_code = f"SHRAMVATI-QC-{chosen_suffix}"
+            new_mem_code = f"SHRAMVATI-MEM-{chosen_suffix}"
 
             cur.execute("DELETE FROM group_invite_codes WHERE group_id = ?", (group_id,))
             cur.execute(
@@ -10101,12 +10101,12 @@ class UnnatiDatabase:
             return True
 
 
-_DB_INSTANCE: UnnatiDatabase | None = None
+_DB_INSTANCE: ShramvatiDatabase | None = None
 
 
-def get_db() -> UnnatiDatabase:
+def get_db() -> ShramvatiDatabase:
     """Return singleton database instance."""
     global _DB_INSTANCE
     if _DB_INSTANCE is None:
-        _DB_INSTANCE = UnnatiDatabase()
+        _DB_INSTANCE = ShramvatiDatabase()
     return _DB_INSTANCE

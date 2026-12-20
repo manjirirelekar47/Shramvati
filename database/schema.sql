@@ -1,4 +1,4 @@
--- UNNATI SQLite Schema (Zero-config local, CI, and Render persistence)
+-- SHRAMVATI SQLite Schema (Zero-config local, CI, and Render persistence)
 -- Conventions:
 --   * All identifiers are UUID strings (TEXT PRIMARY KEY)
 --   * All timestamps are ISO-8601 UTC strings (e.g. '2026-12-03T10:00:00Z')

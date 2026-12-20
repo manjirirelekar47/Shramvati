@@ -1,4 +1,4 @@
-"""Deterministic Fair-Cost Calculator engine for UNNATI SHG orders."""
+"""Deterministic Fair-Cost Calculator engine for SHRAMVATI SHG orders."""
 
 from __future__ import annotations
 

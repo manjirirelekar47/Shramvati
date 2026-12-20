@@ -1,4 +1,4 @@
-const SHELL_CACHE = "unnati-shell-v1";
+const SHELL_CACHE = "shramvati-shell-v1";
 const SHELL_ASSETS = ["/", "/login", "/work-log", "/orders", "/costing", "/quality", "/payouts"];
 
 self.addEventListener("install", (event) => {
@@ -73,11 +73,11 @@ self.addEventListener("fetch", (event) => {
 });
 
 self.addEventListener("sync", (event) => {
-  if (event.tag !== "unnati-offline-sync") return;
+  if (event.tag !== "shramvati-offline-sync") return;
   event.waitUntil(
     self.clients.matchAll({ includeUncontrolled: true, type: "window" }).then((clients) => {
       for (const client of clients) {
-        client.postMessage({ type: "UNNATI_BG_SYNC", timestamp: Date.now() });
+        client.postMessage({ type: "SHRAMVATI_BG_SYNC", timestamp: Date.now() });
       }
     })
   );

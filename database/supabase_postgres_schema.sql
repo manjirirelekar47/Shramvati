@@ -1,4 +1,4 @@
--- UNNATI Supabase PostgreSQL + pgvector Migration Schema
+-- SHRAMVATI Supabase PostgreSQL + pgvector Migration Schema
 -- Conventions:
 --   * UUID primary keys & foreign keys
 --   * TIMESTAMPTZ UTC timestamps

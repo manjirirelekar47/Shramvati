@@ -57,7 +57,7 @@ _STOPWORDS: frozenset[str] = frozenset(
         "they",
         "this",
         "to",
-        "unnati",
+        "shramvati",
         "us",
         "was",
         "we",

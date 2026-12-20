@@ -1,4 +1,4 @@
-"""Token-aware text chunker (400-600 token window with overlap) for UNNATI RAG."""
+"""Token-aware text chunker (400-600 token window with overlap) for SHRAMVATI RAG."""
 
 from __future__ import annotations
 

@@ -10,7 +10,7 @@ import {
   findStaticOrderTitleTranslation,
 } from "./workspace-pages-i18n";
 
-export const DYNAMIC_TRANSLATION_STORAGE_KEY = "unnati_dynamic_i18n_v1";
+export const DYNAMIC_TRANSLATION_STORAGE_KEY = "shramvati_dynamic_i18n_v1";
 
 const HAS_DEVANAGARI_RE = /[\u0900-\u097F]/;
 

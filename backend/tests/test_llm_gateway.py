@@ -1,4 +1,4 @@
-"""Unit tests for the UNNATI LLM Gateway (MOCK_MODE and core behaviors)."""
+"""Unit tests for the SHRAMVATI LLM Gateway (MOCK_MODE and core behaviors)."""
 
 from __future__ import annotations
 

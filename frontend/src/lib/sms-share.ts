@@ -160,7 +160,7 @@ export function buildQuoteSmsText(
   if (locale === "mr") {
     return stripMarkdownForSms(
       [
-        `उन्नती ऑर्डर दरपत्रक: ${idPart}${params.title}`,
+        `श्रमवती ऑर्डर दरपत्रक: ${idPart}${params.title}`,
         params.buyerName ? `खरेदीदार: ${params.buyerName}` : "",
         `प्रमाण: ${params.quantitySummary}`,
         `एकूण रक्कम: ${params.totalAmountInr}`,
@@ -174,7 +174,7 @@ export function buildQuoteSmsText(
   if (locale === "hi") {
     return stripMarkdownForSms(
       [
-        `उन्नति ऑर्डर कोटेशन: ${idPart}${params.title}`,
+        `श्रमवती ऑर्डर कोटेशन: ${idPart}${params.title}`,
         params.buyerName ? `खरीदार: ${params.buyerName}` : "",
         `मात्रा: ${params.quantitySummary}`,
         `कुल राशि: ${params.totalAmountInr}`,
@@ -187,7 +187,7 @@ export function buildQuoteSmsText(
   }
   return stripMarkdownForSms(
     [
-      `UNNATI Order Quote: ${idPart}${params.title}`,
+      `SHRAMVATI Order Quote: ${idPart}${params.title}`,
       params.buyerName ? `Buyer: ${params.buyerName}` : "",
       `Qty: ${params.quantitySummary}`,
       `Total: ${params.totalAmountInr}`,
@@ -212,7 +212,7 @@ export function buildBuyerLinkSmsText(
   if (locale === "mr") {
     return stripMarkdownForSms(
       [
-        `उन्नती ऑर्डर प्रगती व पेमेंट लिंक: ${idPart}${params.title}`,
+        `श्रमवती ऑर्डर प्रगती व पेमेंट लिंक: ${idPart}${params.title}`,
         params.buyerName ? `नमस्कार ${params.buyerName},` : "",
         `ऑर्डरची स्थिती व पेमेंट पुष्टी येथे पहा: ${params.url}`,
       ]
@@ -223,7 +223,7 @@ export function buildBuyerLinkSmsText(
   if (locale === "hi") {
     return stripMarkdownForSms(
       [
-        `उन्नति ऑर्डर प्रगति और भुगतान लिंक: ${idPart}${params.title}`,
+        `श्रमवती ऑर्डर प्रगति और भुगतान लिंक: ${idPart}${params.title}`,
         params.buyerName ? `नमस्ते ${params.buyerName},` : "",
         `ऑर्डर स्थिति और भुगतान पुष्टि यहां देखें: ${params.url}`,
       ]
@@ -233,7 +233,7 @@ export function buildBuyerLinkSmsText(
   }
   return stripMarkdownForSms(
     [
-      `UNNATI Order Milestone & Payment Link: ${idPart}${params.title}`,
+      `SHRAMVATI Order Milestone & Payment Link: ${idPart}${params.title}`,
       params.buyerName ? `Dear ${params.buyerName},` : "",
       `Track progress & confirm payment here: ${params.url}`,
     ]
@@ -257,7 +257,7 @@ export function buildTaskAssignmentSmsText(
   if (locale === "mr") {
     return stripMarkdownForSms(
       [
-        `नमस्कार ${params.memberName}, उन्नती काम वाटप:`,
+        `नमस्कार ${params.memberName}, श्रमवती काम वाटप:`,
         `ऑर्डर: ${params.orderTitle}`,
         `काम: ${params.taskName}`,
         `लक्ष्य प्रमाण: ${params.quantity} ${unit}`,
@@ -271,7 +271,7 @@ export function buildTaskAssignmentSmsText(
   if (locale === "hi") {
     return stripMarkdownForSms(
       [
-        `नमस्ते ${params.memberName}, उन्नति कार्य आवंटन:`,
+        `नमस्ते ${params.memberName}, श्रमवती कार्य आवंटन:`,
         `ऑर्डर: ${params.orderTitle}`,
         `कार्य: ${params.taskName}`,
         `लक्ष्य मात्रा: ${params.quantity} ${unit}`,
@@ -284,7 +284,7 @@ export function buildTaskAssignmentSmsText(
   }
   return stripMarkdownForSms(
     [
-      `Hello ${params.memberName}, UNNATI Task Assigned:`,
+      `Hello ${params.memberName}, SHRAMVATI Task Assigned:`,
       `Order: ${params.orderTitle}`,
       `Task: ${params.taskName}`,
       `Target Qty: ${params.quantity} ${unit}`,
@@ -317,7 +317,7 @@ export function buildQuorumReminderSmsText(
   if (locale === "mr") {
     return stripMarkdownForSms(
       [
-        `उन्नती गट मंजुरी आठवण: ${params.proposalTitle}`,
+        `श्रमवती गट मंजुरी आठवण: ${params.proposalTitle}`,
         params.summary,
         tallyLine,
         `मुदत: ${params.deadline}`,
@@ -330,7 +330,7 @@ export function buildQuorumReminderSmsText(
   if (locale === "hi") {
     return stripMarkdownForSms(
       [
-        `उन्नति समूह मंजूरी अनुस्मारक: ${params.proposalTitle}`,
+        `श्रमवती समूह मंजूरी अनुस्मारक: ${params.proposalTitle}`,
         params.summary,
         tallyLine,
         `अंतिम समय: ${params.deadline}`,
@@ -342,7 +342,7 @@ export function buildQuorumReminderSmsText(
   }
   return stripMarkdownForSms(
     [
-      `UNNATI Group Approval Reminder: ${params.proposalTitle}`,
+      `SHRAMVATI Group Approval Reminder: ${params.proposalTitle}`,
       params.summary,
       tallyLine,
       `Deadline: ${params.deadline}`,
@@ -368,7 +368,7 @@ export function buildMemberPayoutSmsText(
   if (locale === "mr") {
     return stripMarkdownForSms(
       [
-        `उन्नती मोबदला माहिती - ${params.memberName}`,
+        `श्रमवती मोबदला माहिती - ${params.memberName}`,
         `ऑर्डर: ${params.orderTitle}`,
         `मंजूर (दर्जा A): ${params.acceptedUnits} ${params.unitLabel} x ${params.pieceRateInr}`,
         `निव्वळ मोबदला: ${params.netPayoutInr}`,
@@ -379,7 +379,7 @@ export function buildMemberPayoutSmsText(
   if (locale === "hi") {
     return stripMarkdownForSms(
       [
-        `उन्नति भुगतान विवरण - ${params.memberName}`,
+        `श्रमवती भुगतान विवरण - ${params.memberName}`,
         `ऑर्डर: ${params.orderTitle}`,
         `स्वीकृत (ग्रेड A): ${params.acceptedUnits} ${params.unitLabel} x ${params.pieceRateInr}`,
         `शुद्ध भुगतान: ${params.netPayoutInr}`,
@@ -389,7 +389,7 @@ export function buildMemberPayoutSmsText(
   }
   return stripMarkdownForSms(
     [
-      `UNNATI Payout Update - ${params.memberName}`,
+      `SHRAMVATI Payout Update - ${params.memberName}`,
       `Order: ${params.orderTitle}`,
       `Grade A Accepted: ${params.acceptedUnits} ${params.unitLabel} x ${params.pieceRateInr}`,
       `Net Payout: ${params.netPayoutInr}`,
@@ -411,7 +411,7 @@ export function buildReworkSmsText(
   if (locale === "mr") {
     return stripMarkdownForSms(
       [
-        `उन्नती गुणवत्ता दुरुस्ती सूचना - ${params.memberName}`,
+        `श्रमवती गुणवत्ता दुरुस्ती सूचना - ${params.memberName}`,
         `ऑर्डर: ${params.orderTitle}`,
         `दुरुस्ती नग: ${params.reworkQuantity} ${params.unitLabel}`,
         `कारण: ${params.defectNote}`,
@@ -422,7 +422,7 @@ export function buildReworkSmsText(
   if (locale === "hi") {
     return stripMarkdownForSms(
       [
-        `उन्नति गुणवत्ता सुधार सूचना - ${params.memberName}`,
+        `श्रमवती गुणवत्ता सुधार सूचना - ${params.memberName}`,
         `ऑर्डर: ${params.orderTitle}`,
         `सुधार मात्रा: ${params.reworkQuantity} ${params.unitLabel}`,
         `विवरण: ${params.defectNote}`,
@@ -432,7 +432,7 @@ export function buildReworkSmsText(
   }
   return stripMarkdownForSms(
     [
-      `UNNATI Quality Rework Notice - ${params.memberName}`,
+      `SHRAMVATI Quality Rework Notice - ${params.memberName}`,
       `Order: ${params.orderTitle}`,
       `Rework Qty: ${params.reworkQuantity} ${params.unitLabel}`,
       `Note: ${params.defectNote}`,
@@ -516,7 +516,7 @@ export function buildInviteShareSmsText(
   },
   locale: Locale
 ): string {
-  const group = params.groupName?.trim() || "UNNATI SHG";
+  const group = params.groupName?.trim() || "SHRAMVATI SHG";
   const urlLine = params.loginUrl?.trim() ? params.loginUrl.trim() : "";
 
   if (locale === "mr") {
@@ -524,7 +524,7 @@ export function buildInviteShareSmsText(
       params.role === "quality_checker" ? "गुणवत्ता तपासनीस" : "बचत गट सदस्य";
     return stripMarkdownForSms(
       [
-        `उन्नती आमंत्रण (${group})`,
+        `श्रमवती आमंत्रण (${group})`,
         `भूमिका: ${roleLabel}`,
         `तुमचा आमंत्रण कोड: ${params.inviteCode}`,
         urlLine ? `लॉगिन लिंक: ${urlLine}` : "",
@@ -540,7 +540,7 @@ export function buildInviteShareSmsText(
       params.role === "quality_checker" ? "गुणवत्ता निरीक्षक" : "समूह सदस्य";
     return stripMarkdownForSms(
       [
-        `उन्नति आमंत्रण (${group})`,
+        `श्रमवती आमंत्रण (${group})`,
         `भूमिका: ${roleLabel}`,
         `आपका आमंत्रण कोड: ${params.inviteCode}`,
         urlLine ? `लॉगिन लिंक: ${urlLine}` : "",
@@ -555,11 +555,11 @@ export function buildInviteShareSmsText(
     params.role === "quality_checker" ? "Quality Checker" : "SHG Member";
   return stripMarkdownForSms(
     [
-      `UNNATI Group Invite (${group})`,
+      `SHRAMVATI Group Invite (${group})`,
       `Role: ${roleLabel}`,
       `Invite Code: ${params.inviteCode}`,
       urlLine ? `Login link: ${urlLine}` : "",
-      `Open UNNATI Login and enter this code under "Join with Group Invite Code".`,
+      `Open SHRAMVATI Login and enter this code under "Join with Group Invite Code".`,
     ]
       .filter(Boolean)
       .join("\n")
@@ -575,14 +575,14 @@ export function buildInviteShareWhatsAppText(
   },
   locale: Locale
 ): string {
-  const group = params.groupName?.trim() || "UNNATI SHG";
+  const group = params.groupName?.trim() || "SHRAMVATI SHG";
   const urlLine = params.loginUrl?.trim() ? params.loginUrl.trim() : "";
 
   if (locale === "mr") {
     const roleLabel =
       params.role === "quality_checker" ? "गुणवत्ता तपासनीस" : "बचत गट सदस्य";
     return [
-      `*उन्नती गट आमंत्रण — ${group}*`,
+      `*श्रमवती गट आमंत्रण — ${group}*`,
       `भूमिका: ${roleLabel}`,
       `आमंत्रण कोड: *${params.inviteCode}*`,
       urlLine ? `लॉगिन: ${urlLine}` : "",
@@ -596,7 +596,7 @@ export function buildInviteShareWhatsAppText(
     const roleLabel =
       params.role === "quality_checker" ? "गुणवत्ता निरीक्षक" : "समूह सदस्य";
     return [
-      `*उन्नति समूह आमंत्रण — ${group}*`,
+      `*श्रमवती समूह आमंत्रण — ${group}*`,
       `भूमिका: ${roleLabel}`,
       `आमंत्रण कोड: *${params.inviteCode}*`,
       urlLine ? `लॉगिन: ${urlLine}` : "",
@@ -609,11 +609,11 @@ export function buildInviteShareWhatsAppText(
   const roleLabel =
     params.role === "quality_checker" ? "Quality Checker" : "SHG Member";
   return [
-    `*UNNATI SHG Invite — ${group}*`,
+    `*SHRAMVATI SHG Invite — ${group}*`,
     `Role: ${roleLabel}`,
     `Invite Code: *${params.inviteCode}*`,
     urlLine ? `Login: ${urlLine}` : "",
-    `Open UNNATI Login and enter this code to join the workspace.`,
+    `Open SHRAMVATI Login and enter this code to join the workspace.`,
   ]
     .filter(Boolean)
     .join("\n");

@@ -386,7 +386,7 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
       try {
         window.localStorage.removeItem(LOGIN_TOUR_SEEN_STORAGE_KEY);
         window.localStorage.removeItem(INTRO_SEEN_STORAGE_KEY);
-        window.localStorage.removeItem("unnati_intro_seen_v1");
+        window.localStorage.removeItem("shramvati_intro_seen_v1");
         for (const candidate of ["leader", "member", "checker"] as const) {
           window.localStorage.removeItem(getWelcomeSeenStorageKey(candidate));
           window.localStorage.removeItem(getTourProgressStorageKey(candidate));
@@ -398,7 +398,7 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
     setStorageTick((n) => n + 1);
     setResetNotice("replay_ready");
     if (pathname === "/login") {
-      window.dispatchEvent(new Event("unnati:replay-intro"));
+      window.dispatchEvent(new Event("shramvati:replay-intro"));
     } else {
       router.push("/login");
     }

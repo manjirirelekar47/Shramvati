@@ -1,4 +1,4 @@
-"""PostgreSQL / Supabase psycopg v3 connection adapter matching UnnatiDatabase SQLite calls."""
+"""PostgreSQL / Supabase psycopg v3 connection adapter matching ShramvatiDatabase SQLite calls."""
 
 from __future__ import annotations
 

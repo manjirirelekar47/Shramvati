@@ -7,7 +7,7 @@ import {
 } from "./workspace-pages-i18n";
 import type { Order, OrderReadiness } from "../types/api";
 
-export const WORK_OFFERS_STORAGE_KEY = "unnati_member_work_offers_v1";
+export const WORK_OFFERS_STORAGE_KEY = "shramvati_member_work_offers_v1";
 
 export type MemberWorkOfferDecision = "accepted" | "declined";
 export type WorkOfferDisplayStatus = "pending" | "accepted" | "declined";

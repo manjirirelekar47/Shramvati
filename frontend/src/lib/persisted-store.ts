@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { readMigratedStorageItem, LEGACY_STORAGE_PREFIX, STORAGE_PREFIX } from "./brand";
 
 const noopSubscribe = () => () => {};
 const getClientHydrated = () => true;
@@ -21,7 +22,7 @@ export function usePersistedSetting<T extends string>(
   defaultValue: T,
   isValid: (value: string) => value is T
 ): [T, (next: T) => void] {
-  const customEventName = `unnati-storage:${storageKey}`;
+  const customEventName = `shramvati-storage:${storageKey}`;
   const [value, setValueState] = useState<T>(defaultValue);
 
   useEffect(() => {
@@ -31,7 +32,13 @@ export function usePersistedSetting<T extends string>(
 
     const syncFromStorage = () => {
       try {
-        const raw = window.localStorage.getItem(storageKey);
+        const raw = storageKey.startsWith(STORAGE_PREFIX)
+          ? readMigratedStorageItem(
+              window.localStorage,
+              storageKey,
+              storageKey.replace(STORAGE_PREFIX, LEGACY_STORAGE_PREFIX)
+            )
+          : window.localStorage.getItem(storageKey);
         if (raw && isValid(raw)) {
           setValueState(raw);
         } else {

@@ -256,7 +256,7 @@ def answer_question_with_rag(
         for m in retrieval.chunks
     )
     system_prompt = (
-        "You answer UNNATI SHG questions strictly from the provided <documents> context. "
+        "You answer SHRAMVATI SHG questions strictly from the provided <documents> context. "
         "Cite sources inline as [doc_id · section]. Never invent numbers or rules. "
         f"If the context does not answer the question, respond exactly with: {NOT_FOUND_MESSAGES['en']}"
     )

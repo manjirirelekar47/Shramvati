@@ -27,7 +27,7 @@ import {
   listQueuedItems,
 } from "../offline-queue";
 
-describe("UNNATI Frontend Cost & Allocation Engines", () => {
+describe("SHRAMVATI Frontend Cost & Allocation Engines", () => {
   it("matches the golden costing example exactly", () => {
     const out = calculateCostEstimate(GOLDEN_COST_PRESET);
     expect(out.totalMaterialCost).toBe(8000);
@@ -100,13 +100,13 @@ describe("Offline Work-Log & Proposal Queue", () => {
 describe("WhatsApp & UPI Quote / Payout Slip Builders", () => {
   it("formats buyer quotes and payout slips with optional UPI deep links", () => {
     const upi = buildUpiUri({
-      upiId: "unnati.shg@upi",
-      payeeName: "UNNATI SHG",
+      upiId: "shramvati.shg@upi",
+      payeeName: "SHRAMVATI SHG",
       amount: "20,400.00",
       note: "Order ORD-2026-042",
     });
     expect(upi).toContain("upi://pay?");
-    expect(upi).toContain("pa=unnati.shg%40upi");
+    expect(upi).toContain("pa=shramvati.shg%40upi");
     expect(upi).toContain("am=20400.00");
     expect(upi).toContain("cu=INR");
 
@@ -121,11 +121,11 @@ describe("WhatsApp & UPI Quote / Payout Slip Builders", () => {
         perUnitInr: "₹204.00",
         lines: [{ label: "Total Cost", value: "₹17,000.00" }],
       },
-      { upiId: "unnati.shg@upi", paymentRef: "REF-101" }
+      { upiId: "shramvati.shg@upi", paymentRef: "REF-101" }
     );
     expect(quoteMsg).toContain("ORD-2026-042");
     expect(quoteMsg).toContain("₹20,400.00");
-    expect(quoteMsg).toContain("UPI ID: unnati.shg@upi");
+    expect(quoteMsg).toContain("UPI ID: shramvati.shg@upi");
     expect(quoteMsg).toContain("Payment Ref: REF-101");
 
     const waUrl = getWhatsAppShareUrl(quoteMsg);

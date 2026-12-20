@@ -10,7 +10,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { cn } from "cn";
-import { UnnatiMark } from "@/components/brand/UnnatiMark";
+import { ShramvatiMark } from "@/components/brand/ShramvatiMark";
 import { type Locale, useI18n } from "@/lib/i18n";
 import { useRole } from "@/lib/role-context";
 
@@ -37,11 +37,11 @@ interface FooterCopy {
 
 const FOOTER_COPY: Record<Locale, FooterCopy> = {
   en: {
-    brandName: "UNNATI",
-    tagline: "A Workspace for Women’s Self-Help Groups",
+    brandName: "SHRAMVATI",
+    tagline: "Every Effort. Shared Growth.",
     mission:
       "Fair costing, balanced work distribution, and transparent earnings in one calm workspace.",
-    trustHeading: "How UNNATI Works",
+    trustHeading: "How SHRAMVATI Works",
     trustItems: {
       offlineVernacular: "Offline-ready & vernacular (EN · मराठी · हिंदी)",
       quorumApproval: "Human-in-the-loop approvals (YES / NO)",
@@ -51,15 +51,15 @@ const FOOTER_COPY: Record<Locale, FooterCopy> = {
     demoNotice:
       "Sandboxed Demo Mode: Fictional SHG sample records and accounts are active — no password required.",
     switchRoleCta: "Switch Role / Login",
-    copyright: "© 2026 UNNATI · Built for Women’s Self-Help Groups",
+    copyright: "© 2026 SHRAMVATI · Built for Women’s Self-Help Groups",
     demoWorkspaceTag: "Demo Workspace",
   },
   mr: {
-    brandName: "उन्नती",
-    tagline: "महिला बचत गटांसाठी एकत्रित कार्यक्षेत्र",
+    brandName: "श्रमवती",
+    tagline: "प्रत्येक प्रयत्न. सामायिक प्रगती.",
     mission:
       "योग्य खर्च हिशोब, समतोल काम वाटप आणि पारदर्शक मोबदला सर्व काही एकाच ठिकाणी.",
-    trustHeading: "उन्नती कसे काम करते",
+    trustHeading: "श्रमवती कसे काम करते",
     trustItems: {
       offlineVernacular: "ऑफलाइन सक्षम आणि बहुभाषिक (EN · मराठी · हिंदी)",
       quorumApproval: "सदस्यांच्या संमतीने निर्णय (YES / NO)",
@@ -69,15 +69,15 @@ const FOOTER_COPY: Record<Locale, FooterCopy> = {
     demoNotice:
       "सँडबॉक्स डेमो मोड: काल्पनिक नमुना बचत गट नोंदी व खाती सक्रिय आहेत — पासवर्डची गरज नाही.",
     switchRoleCta: "भूमिका बदला / लॉगिन",
-    copyright: "© 2026 उन्नती · महिला बचत गटांसाठी निर्मित",
+    copyright: "© 2026 श्रमवती · महिला बचत गटांसाठी निर्मित",
     demoWorkspaceTag: "डेमो कार्यक्षेत्र",
   },
   hi: {
-    brandName: "उन्नति",
-    tagline: "महिला स्वयं सहायता समूहों के लिए साझा कार्यक्षेत्र",
+    brandName: "श्रमवती",
+    tagline: "हर प्रयास. साझा विकास.",
     mission:
       "उचित लागत गणना, संतुलित कार्य वितरण और पारदर्शी भुगतान एक ही सरल स्थान पर।",
-    trustHeading: "उन्नति कैसे काम करता है",
+    trustHeading: "श्रमवती कैसे काम करता है",
     trustItems: {
       offlineVernacular: "ऑफ़लाइन सक्षम और बहुभाषी (EN · मराठी · हिंदी)",
       quorumApproval: "सदस्यों की सहमति से निर्णय (YES / NO)",
@@ -87,7 +87,7 @@ const FOOTER_COPY: Record<Locale, FooterCopy> = {
     demoNotice:
       "सैंडबॉक्स डेमो मोड: काल्पनिक नमूना समूह डेटा और खाते सक्रिय हैं — पासवर्ड की आवश्यकता नहीं है।",
     switchRoleCta: "भूमिका बदलें / लॉगिन",
-    copyright: "© 2026 उन्नति · महिला स्वयं सहायता समूहों के लिए निर्मित",
+    copyright: "© 2026 श्रमवती · महिला स्वयं सहायता समूहों के लिए निर्मित",
     demoWorkspaceTag: "डेमो कार्यक्षेत्र",
   },
 };
@@ -99,7 +99,7 @@ export function Footer({ hasMobileBottomNav = false }: FooterProps) {
 
   return (
     <footer
-      aria-label="UNNATI Footer"
+      aria-label="SHRAMVATI Footer"
       className={cn(
         "border-t border-border-warm/60 bg-surface-ivory text-ink-body print:hidden",
         hasMobileBottomNav && "pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0"
@@ -113,7 +113,7 @@ export function Footer({ hasMobileBottomNav = false }: FooterProps) {
               href="/"
               className="inline-flex items-center gap-2.5 rounded-lg text-ink-plum focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-plum focus-visible:ring-offset-2"
             >
-              <UnnatiMark size={28} />
+              <ShramvatiMark size={36} />
               <span className="font-serif text-xl font-bold tracking-wide text-ink-plum">
                 {copy.brandName}
               </span>
@@ -126,7 +126,7 @@ export function Footer({ hasMobileBottomNav = false }: FooterProps) {
             </p>
           </div>
 
-          {/* Column 2: How UNNATI Works / Trust */}
+          {/* Column 2: How SHRAMVATI Works / Trust */}
           <div>
             <h2 className="text-xs font-semibold tracking-wider text-ink-plum uppercase">
               {copy.trustHeading}

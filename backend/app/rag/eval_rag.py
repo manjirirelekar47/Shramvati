@@ -1,4 +1,4 @@
-"""15-pair retrieval & citation evaluation runner for the UNNATI RAG pipeline."""
+"""15-pair retrieval & citation evaluation runner for the SHRAMVATI RAG pipeline."""
 
 from __future__ import annotations
 
@@ -101,7 +101,7 @@ def run_rag_evaluation(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Run UNNATI 15-pair RAG retrieval evaluation.")
+    parser = argparse.ArgumentParser(description="Run SHRAMVATI 15-pair RAG retrieval evaluation.")
     parser.add_argument("--dataset", type=Path, default=DEFAULT_RAG_DATASET_PATH)
     parser.add_argument("--output", type=Path, default=DEFAULT_RAG_REPORT_PATH)
     args = parser.parse_args(argv)

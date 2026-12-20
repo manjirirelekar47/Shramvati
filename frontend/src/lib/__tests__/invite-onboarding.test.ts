@@ -41,9 +41,9 @@ describe("Invite-code onboarding copy and share helpers", () => {
   });
 
   it("maps role-matched sample invite codes and resets invalid sub-modes on role switch", () => {
-    expect(getRoleSampleInviteCode("member")).toBe("UNNATI-MEM-482");
-    expect(getRoleSampleInviteCode("quality_checker")).toBe("UNNATI-QC-482");
-    expect(getRoleSampleInviteCode("checker")).toBe("UNNATI-QC-482");
+    expect(getRoleSampleInviteCode("member")).toBe("SHRAMVATI-MEM-482");
+    expect(getRoleSampleInviteCode("quality_checker")).toBe("SHRAMVATI-QC-482");
+    expect(getRoleSampleInviteCode("checker")).toBe("SHRAMVATI-QC-482");
 
     expect(resolveSubModeForRoleSwitch("leader", "member", "create_shg")).toBe("direct");
     expect(resolveSubModeForRoleSwitch("member", "leader", "invite")).toBe("direct");
@@ -53,10 +53,10 @@ describe("Invite-code onboarding copy and share helpers", () => {
     );
 
     for (const locale of LOCALES) {
-      expect(validateInviteCodeForRole("member", "UNNATI-QC-482", locale)).toBeTruthy();
-      expect(validateInviteCodeForRole("checker", "UNNATI-MEM-482", locale)).toBeTruthy();
-      expect(validateInviteCodeForRole("member", "UNNATI-MEM-482", locale)).toBeNull();
-      expect(validateInviteCodeForRole("checker", "UNNATI-QC-482", locale)).toBeNull();
+      expect(validateInviteCodeForRole("member", "SHRAMVATI-QC-482", locale)).toBeTruthy();
+      expect(validateInviteCodeForRole("checker", "SHRAMVATI-MEM-482", locale)).toBeTruthy();
+      expect(validateInviteCodeForRole("member", "SHRAMVATI-MEM-482", locale)).toBeNull();
+      expect(validateInviteCodeForRole("checker", "SHRAMVATI-QC-482", locale)).toBeNull();
     }
   });
 
@@ -65,27 +65,27 @@ describe("Invite-code onboarding copy and share helpers", () => {
       const sms = buildInviteShareSmsText(
         {
           role: "quality_checker",
-          inviteCode: "UNNATI-QC-482",
+          inviteCode: "SHRAMVATI-QC-482",
           groupName: "Savitribai SHG",
-          loginUrl: "https://unnati.demo/login",
+          loginUrl: "https://shramvati.demo/login",
         },
         locale
       );
-      expect(sms).toContain("UNNATI-QC-482");
+      expect(sms).toContain("SHRAMVATI-QC-482");
       expect(sms).toContain("Savitribai SHG");
-      expect(sms).toContain("https://unnati.demo/login");
+      expect(sms).toContain("https://shramvati.demo/login");
       expect(sms).not.toContain("**");
       expect(sms).not.toMatch(/^#\s/m);
 
       const wa = buildInviteShareWhatsAppText(
         {
           role: "member",
-          inviteCode: "UNNATI-MEM-482",
+          inviteCode: "SHRAMVATI-MEM-482",
           groupName: "Savitribai SHG",
         },
         locale
       );
-      expect(wa).toContain("UNNATI-MEM-482");
+      expect(wa).toContain("SHRAMVATI-MEM-482");
       expect(wa).toContain("*");
     }
   });
@@ -95,7 +95,7 @@ describe("Invite-code onboarding copy and share helpers", () => {
     process.env.NEXT_PUBLIC_MOCK_MODE = "true";
     try {
       const qcSession = await apiClient.joinWithInvite({
-        invite_code: "  unnati-qc-482 ",
+        invite_code: "  shramvati-qc-482 ",
         member_name: "Sunita Patil",
         phone: "9823011223",
         preferred_language: "mr",
@@ -136,8 +136,8 @@ describe("Invite-code onboarding copy and share helpers", () => {
       const invites = await apiClient.getGroupInvites(
         "11111111-1111-4111-8111-000000000001"
       );
-      expect(invites.inviteCodes.quality_checker).toBe("UNNATI-QC-482");
-      expect(invites.inviteCodes.member).toBe("UNNATI-MEM-482");
+      expect(invites.inviteCodes.quality_checker).toBe("SHRAMVATI-QC-482");
+      expect(invites.inviteCodes.member).toBe("SHRAMVATI-MEM-482");
     } finally {
       if (prevMock === undefined) {
         delete process.env.NEXT_PUBLIC_MOCK_MODE;
@@ -180,14 +180,14 @@ describe("Invite-code onboarding copy and share helpers", () => {
       expect(created.role).toBe("leader");
       const oldQc = created.invites.quality_checker;
       const oldMem = created.invites.member;
-      expect(oldQc).toMatch(/^UNNATI-QC-/);
-      expect(oldMem).toMatch(/^UNNATI-MEM-/);
+      expect(oldQc).toMatch(/^SHRAMVATI-QC-/);
+      expect(oldMem).toMatch(/^SHRAMVATI-MEM-/);
 
       const rotated = await apiClient.rotateGroupInvites(created.group_id);
       const newQc = rotated.inviteCodes.quality_checker;
       const newMem = rotated.inviteCodes.member;
-      expect(newQc).toMatch(/^UNNATI-QC-/);
-      expect(newMem).toMatch(/^UNNATI-MEM-/);
+      expect(newQc).toMatch(/^SHRAMVATI-QC-/);
+      expect(newMem).toMatch(/^SHRAMVATI-MEM-/);
       expect(newQc).not.toBe(oldQc);
       expect(newMem).not.toBe(oldMem);
 
@@ -244,8 +244,8 @@ describe("Invite-code onboarding copy and share helpers", () => {
             role: "leader",
             preferred_language: "mr",
             phone: "9823011223",
-            invites: { quality_checker: "UNNATI-QC-777", member: "UNNATI-MEM-777" },
-            inviteCodes: { quality_checker: "UNNATI-QC-777", member: "UNNATI-MEM-777" },
+            invites: { quality_checker: "SHRAMVATI-QC-777", member: "SHRAMVATI-MEM-777" },
+            inviteCodes: { quality_checker: "SHRAMVATI-QC-777", member: "SHRAMVATI-MEM-777" },
             codes: [],
             accessToken: "jwt-live-leader-token",
             tokenType: "bearer",
@@ -261,7 +261,7 @@ describe("Invite-code onboarding copy and share helpers", () => {
           JSON.stringify({
             groupId: "g-live-1",
             groupName: "Live SHG",
-            inviteCodes: { quality_checker: "UNNATI-QC-777", member: "UNNATI-MEM-777" },
+            inviteCodes: { quality_checker: "SHRAMVATI-QC-777", member: "SHRAMVATI-MEM-777" },
             codes: [],
             members: [],
             keypadMembers: [],
@@ -275,7 +275,7 @@ describe("Invite-code onboarding copy and share helpers", () => {
           JSON.stringify({
             groupId: "g-live-1",
             groupName: "Live SHG",
-            inviteCodes: { quality_checker: "UNNATI-QC-888", member: "UNNATI-MEM-888" },
+            inviteCodes: { quality_checker: "SHRAMVATI-QC-888", member: "SHRAMVATI-MEM-888" },
             codes: [],
             members: [],
             keypadMembers: [],
@@ -335,7 +335,7 @@ describe("Invite-code onboarding copy and share helpers", () => {
 
       await expect(
         apiClient.joinWithInvite({
-          invite_code: "UNNATI-QC-777",
+          invite_code: "SHRAMVATI-QC-777",
           member_name: "Kavita",
           phone: "9823011224",
           preferred_language: "mr",
@@ -345,7 +345,7 @@ describe("Invite-code onboarding copy and share helpers", () => {
       expect(calls[4].body).toContain('"expected_role":"member"');
       await expect(
         apiClient.joinWithInvite({
-          invite_code: "UNNATI-QC-777",
+          invite_code: "SHRAMVATI-QC-777",
           member_name: "Kavita",
           phone: "9823011224",
           preferred_language: "mr",
