@@ -21,7 +21,7 @@ DEMO_ACCOUNTS: dict[RoleName, tuple[str, str]] = {
     "leader": ("22222222-2222-4222-8222-000000000001", "Group Coordinator (Demo)"),
     "member": ("22222222-2222-4222-8222-000000000002", "SHG Member (Demo)"),
     "checker": ("22222222-2222-4222-8222-000000000003", "Quality Checker (Demo)"),
-    "buyer": ("22222222-2222-4222-8222-000000000099", "Buyer (Demo)"),
+    "buyer": ("22222222-2222-4222-8222-000000000099", "Ananya Deshmukh"),
 }
 
 

@@ -10,6 +10,32 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from app.engines.money import format_inr, to_decimal
 
 
+PRODUCT_CATEGORIES: tuple[str, ...] = (
+    "garments",
+    "food_products",
+    "handicrafts",
+    "bags_packaging",
+    "handloom_textiles",
+    "personal_care",
+    "festive_gifting",
+    "other",
+)
+
+
+def _normalize_category(value: str | None) -> str | None:
+    if value is None:
+        return None
+    cleaned = value.strip()
+    if not cleaned:
+        raise ValueError("category cannot be blank")
+    lower = cleaned.lower()
+    if lower == "food":
+        return "food_products"
+    if lower in PRODUCT_CATEGORIES:
+        return lower
+    return cleaned
+
+
 ALLOWED_PHOTO_PREFIXES = ("https://", "http://", "/", "data:image/")
 
 
@@ -24,13 +50,20 @@ def _is_valid_photo_url(url: str) -> bool:
 
 class CatalogItemInput(BaseModel):
     title: str = Field(min_length=1, max_length=160)
-    category: Literal["garments", "food", "handicrafts"]
+    category: str = Field(min_length=1, max_length=80)
     description: str = Field(default="", max_length=800)
     moq: int = Field(gt=0)
     approx_price_min: str | int | float
     approx_price_max: str | int | float
     sample_photos: list[str] = Field(default_factory=list)
     is_active: bool = True
+
+    @field_validator("category")
+    @classmethod
+    def clean_category(cls, value: str) -> str:
+        normalized = _normalize_category(value)
+        assert normalized is not None
+        return normalized
 
     @field_validator("approx_price_min", "approx_price_max")
     @classmethod
@@ -53,13 +86,18 @@ class CatalogItemInput(BaseModel):
 
 class CatalogItemUpdateInput(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=160)
-    category: Literal["garments", "food", "handicrafts"] | None = None
+    category: str | None = Field(default=None, min_length=1, max_length=80)
     description: str | None = Field(default=None, max_length=800)
     moq: int | None = Field(default=None, gt=0)
     approx_price_min: str | int | float | None = None
     approx_price_max: str | int | float | None = None
     sample_photos: list[str] | None = None
     is_active: bool | None = None
+
+    @field_validator("category")
+    @classmethod
+    def clean_category(cls, value: str | None) -> str | None:
+        return _normalize_category(value)
 
     @field_validator("approx_price_min", "approx_price_max")
     @classmethod
@@ -92,8 +130,15 @@ class IncomingOrderInput(BaseModel):
         "direct_app", "storefront_link", "leader_manual", "ondc", "whatsapp"
     ]
     item: str = Field(min_length=1, max_length=160)
-    category: Literal["garments", "food", "handicrafts"] = "garments"
+    category: str = Field(default="garments", min_length=1, max_length=80)
     quantity: int = Field(gt=0, le=1000000)
+
+    @field_validator("category")
+    @classmethod
+    def clean_category(cls, value: str) -> str:
+        normalized = _normalize_category(value)
+        assert normalized is not None
+        return normalized
     target_deadline: str
     reference_photo_url: str | None = None
     delivery_notes: str = Field(default="", max_length=2000)
@@ -226,3 +271,12 @@ class IncomingActionInput(BaseModel):
 class BuyerQuoteResponseInput(BaseModel):
     action: Literal["accept", "decline"]
     reason: str | None = Field(default=None, max_length=500)
+
+
+class BuyerRegisterInput(BaseModel):
+    display_name: str = Field(min_length=1, max_length=120)
+    phone: str = Field(min_length=10, max_length=20)
+    business_name: str = Field(default="", max_length=160)
+    delivery_address: str = Field(default="", max_length=500)
+    email: str | None = Field(default=None, max_length=160)
+    preferred_language: Literal["en", "mr", "hi", "kn"] = "en"

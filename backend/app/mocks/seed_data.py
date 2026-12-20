@@ -32,6 +32,8 @@ from app.schemas.api import (
 # Deterministic UUIDs for repeatable seeding and demo reset
 GROUP_1_ID = "11111111-1111-4111-8111-000000000001"
 GROUP_2_ID = "11111111-1111-4111-8111-000000000002"
+GROUP_3_ID = "11111111-1111-4111-8111-000000000003"
+GROUP_4_ID = "11111111-1111-4111-8111-000000000004"
 
 MEMBER_G1_LEADER_ID = "22222222-2222-4222-8222-000000000001"
 MEMBER_G1_MEMBER_ID = "22222222-2222-4222-8222-000000000002"
@@ -118,7 +120,7 @@ GOLDEN_PAYOUT_CALC = calculate_payouts(
 SEED_GROUPS: list[dict[str, str]] = [
     {
         "id": GROUP_1_ID,
-        "name": "Demo Enterprise Collective A",
+        "name": "Mahila Shakti Bachat Gat",
         "primary_language": "mr",
         "village_area": "Baramati, Pune",
         "group_upi_id": "shramvati.shg@upi",
@@ -126,11 +128,27 @@ SEED_GROUPS: list[dict[str, str]] = [
     },
     {
         "id": GROUP_2_ID,
-        "name": "Demo Enterprise Collective B",
+        "name": "Savita Mahila Bachat Gat",
         "primary_language": "hi",
-        "village_area": "Satara",
-        "group_upi_id": "sahyadri.shg@upi",
+        "village_area": "Satara, Maharashtra",
+        "group_upi_id": "savita.shg@upi",
         "created_at": "2026-11-22T09:00:00Z",
+    },
+    {
+        "id": GROUP_3_ID,
+        "name": "Karveer Udyogini Mahila Gat",
+        "primary_language": "mr",
+        "village_area": "Kolhapur, Maharashtra",
+        "group_upi_id": "karveer.shg@upi",
+        "created_at": "2026-11-24T09:00:00Z",
+    },
+    {
+        "id": GROUP_4_ID,
+        "name": "Godavari Swayam Sahayata Gat",
+        "primary_language": "mr",
+        "village_area": "Nashik, Maharashtra",
+        "group_upi_id": "godavari.shg@upi",
+        "created_at": "2026-11-26T09:00:00Z",
     },
 ]
 
@@ -340,7 +358,7 @@ SEED_ORDERS: list[Order] = [
         quotedRatePerUnit="204.00",
         totalAmount="20400.00",
         buyerName="District Craft Emporium",
-        shgName="Demo Enterprise Collective A",
+        shgName="Mahila Shakti Bachat Gat",
         status="quality_check",
         fairWageFloorPerUnit="170.00",
         laborRatePerUnit="70.00",
@@ -409,7 +427,7 @@ SEED_ORDERS: list[Order] = [
         quotedRatePerUnit="220.00",
         totalAmount="26400.00",
         buyerName="Sahyadri Agro Co-op",
-        shgName="Demo Enterprise Collective A",
+        shgName="Mahila Shakti Bachat Gat",
         status="in_production",
         fairWageFloorPerUnit="180.00",
         laborRatePerUnit="75.00",
@@ -478,7 +496,7 @@ SEED_ORDERS: list[Order] = [
         quotedRatePerUnit="175.00",
         totalAmount="15750.00",
         buyerName="Kala Gram Craft Collective",
-        shgName="Demo Enterprise Collective A",
+        shgName="Mahila Shakti Bachat Gat",
         status="awaiting_approval",
         fairWageFloorPerUnit="140.00",
         laborRatePerUnit="80.00",
@@ -548,7 +566,7 @@ SEED_ORDERS: list[Order] = [
         quotedRatePerUnit="150.00",
         totalAmount="9000.00",
         buyerName="Regional Nutrition Program",
-        shgName="Demo Enterprise Collective B",
+        shgName="Savita Mahila Bachat Gat",
         status="in_production",
         fairWageFloorPerUnit="120.00",
         estimatedMarginPct="20.00",

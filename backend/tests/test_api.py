@@ -713,9 +713,9 @@ def test_cors_and_scheduled_monitor_pass(monkeypatch: pytest.MonkeyPatch) -> Non
 
     runs_before = len(db.list_agent_runs(group_id=GROUP_1_ID))
 
-    # Scheduled monitor job runs cleanly across both seeded groups
+    # Scheduled monitor job runs cleanly across all seeded groups
     scanned_groups = run_scheduled_monitor_pass(db=db)
-    assert scanned_groups == 2
+    assert scanned_groups == 4
 
     # Second consecutive low-risk scan is deduplicated (no duplicate spam rows)
     runs_after_first = len(db.list_agent_runs(group_id=GROUP_1_ID))
@@ -737,7 +737,7 @@ def test_cors_and_scheduled_monitor_pass(monkeypatch: pytest.MonkeyPatch) -> Non
     )
 
     scanned_second = run_scheduled_monitor_pass(db=db)
-    assert scanned_second == 2
+    assert scanned_second == 4
     assert len(db.list_agent_runs(group_id=GROUP_1_ID)) == runs_after_first
     assert len(db.list_agent_events(group_id=GROUP_1_ID)) == events_after_first
 
@@ -3021,7 +3021,7 @@ def test_quorum_active_members_agent_rag_scheduler_lease_and_voice_intent() -> N
     assert p1.id == p2.id
     assert p2.summary == "Refreshed summary"
 
-    assert run_scheduled_monitor_pass(db=db, lease_owner="worker-a") == 2
+    assert run_scheduled_monitor_pass(db=db, lease_owner="worker-a") == 4
     assert run_scheduled_monitor_pass(db=db, lease_owner="worker-b") == 0
 
     # 4. Voice intent separates completed work logs from create_order

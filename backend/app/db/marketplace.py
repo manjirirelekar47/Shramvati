@@ -24,9 +24,33 @@ _CATEGORY_ESTIMATES: dict[str, dict[str, Decimal]] = {
         "material_per_unit": Decimal("55.00"),
         "units_per_member_day": Decimal("14"),
     },
+    "food_products": {
+        "material_per_unit": Decimal("55.00"),
+        "units_per_member_day": Decimal("14"),
+    },
     "handicrafts": {
         "material_per_unit": Decimal("120.00"),
         "units_per_member_day": Decimal("5"),
+    },
+    "bags_packaging": {
+        "material_per_unit": Decimal("65.00"),
+        "units_per_member_day": Decimal("12"),
+    },
+    "handloom_textiles": {
+        "material_per_unit": Decimal("150.00"),
+        "units_per_member_day": Decimal("4"),
+    },
+    "personal_care": {
+        "material_per_unit": Decimal("70.00"),
+        "units_per_member_day": Decimal("12"),
+    },
+    "festive_gifting": {
+        "material_per_unit": Decimal("135.00"),
+        "units_per_member_day": Decimal("6"),
+    },
+    "other": {
+        "material_per_unit": Decimal("95.00"),
+        "units_per_member_day": Decimal("8"),
     },
 }
 STATUTORY_DAILY_WAGE_FLOOR = Decimal("420.00")
@@ -181,46 +205,133 @@ def ensure_marketplace_schema(db: Any) -> None:
 
         catalog_count = db._conn.execute("SELECT COUNT(*) AS cnt FROM shg_catalog").fetchone()["cnt"]
         if int(catalog_count or 0) == 0:
-            groups = db._conn.execute("SELECT id FROM groups ORDER BY created_at LIMIT 2").fetchall()
-            sample_items = (
+            seeded_catalog_by_group = (
                 (
-                    "Stitched cotton tote bags",
-                    "garments",
-                    "Reusable 220 GSM hand-stitched cotton tote bags with reinforced handles and custom screen-print ready panels.",
-                    25,
-                    "180.00",
-                    "260.00",
-                    "/images/shg-garments.jpg",
+                    DEMO_GROUP_A_ID,
+                    (
+                        (
+                            "Stitched cotton tote bags",
+                            "bags_packaging",
+                            "Reusable 220 GSM hand-stitched cotton tote bags with reinforced handles and custom screen-print ready panels.",
+                            25,
+                            "180.00",
+                            "260.00",
+                            "/images/shg-garments.jpg",
+                        ),
+                        (
+                            "Small-batch spice jars",
+                            "food_products",
+                            "Hygienically packed masala and pickle jars prepared by certified SHG food units with tamper-evident lids.",
+                            40,
+                            "90.00",
+                            "135.00",
+                            "/images/shg-food.jpg",
+                        ),
+                        (
+                            "Woven gift baskets",
+                            "festive_gifting",
+                            "Handwoven bamboo and jute festive hampers ideal for corporate gifting and institutional events.",
+                            20,
+                            "240.00",
+                            "380.00",
+                            "/images/shg-crafts.jpg",
+                        ),
+                        (
+                            "Tailored cotton kurtas",
+                            "garments",
+                            "Breathable hand-finished cotton kurtas and uniforms stitched to size charts with double-lock seams.",
+                            30,
+                            "320.00",
+                            "490.00",
+                            "/images/shg-garments.jpg",
+                        ),
+                    ),
                 ),
                 (
-                    "Small-batch spice jars",
-                    "food",
-                    "Hygienically packed masala and pickle jars prepared by certified SHG food units with tamper-evident lids.",
-                    40,
-                    "90.00",
-                    "135.00",
-                    "/images/shg-food.jpg",
+                    "11111111-1111-4111-8111-000000000002",
+                    (
+                        (
+                            "Handloom table runners & napkins",
+                            "handloom_textiles",
+                            "Powerloom-free handwoven cotton dining sets in natural indigo and ochre shades.",
+                            20,
+                            "260.00",
+                            "410.00",
+                            "/images/shg-garments.jpg",
+                        ),
+                        (
+                            "Cold-pressed turmeric & chilli packs",
+                            "food_products",
+                            "Sun-dried farm-sourced spices stone-ground and sealed in food-grade stand-up pouches.",
+                            50,
+                            "85.00",
+                            "140.00",
+                            "/images/shg-food.jpg",
+                        ),
+                    ),
                 ),
                 (
-                    "Woven gift baskets",
-                    "handicrafts",
-                    "Handwoven bamboo and jute festive hampers ideal for corporate gifting and institutional events.",
-                    20,
-                    "240.00",
-                    "380.00",
-                    "/images/shg-crafts.jpg",
+                    "11111111-1111-4111-8111-000000000003",
+                    (
+                        (
+                            "Herbal neem & tulsi soap bars",
+                            "personal_care",
+                            "Small-batch cold-process herbal bath bars wrapped in unbleached kraft sleeves.",
+                            40,
+                            "55.00",
+                            "95.00",
+                            "/images/shg-crafts.jpg",
+                        ),
+                        (
+                            "Handcrafted terracotta home decor",
+                            "handicrafts",
+                            "Kiln-fired clay planters, urli bowls, and desk organizers painted with mineral pigments.",
+                            25,
+                            "170.00",
+                            "290.00",
+                            "/images/shg-crafts.jpg",
+                        ),
+                    ),
+                ),
+                (
+                    "11111111-1111-4111-8111-000000000004",
+                    (
+                        (
+                            "Eco jute conference folders",
+                            "bags_packaging",
+                            "Sturdy laminated jute folders and drawstring pouches suited for workshops and summits.",
+                            30,
+                            "140.00",
+                            "220.00",
+                            "/images/shg-garments.jpg",
+                        ),
+                        (
+                            "Diwali corporate hamper boxes",
+                            "festive_gifting",
+                            "Curated eco-box containing handcrafted diyas, spice sachets, and cotton table mats.",
+                            25,
+                            "450.00",
+                            "720.00",
+                            "/images/shg-crafts.jpg",
+                        ),
+                    ),
                 ),
             )
             ts = now()
-            for group in groups:
-                for title, category, desc, moq, minimum, maximum, photo in sample_items:
+            for gid, items in seeded_catalog_by_group:
+                exists_grp = db._conn.execute(
+                    "SELECT 1 FROM groups WHERE id = ?", (gid,)
+                ).fetchone()
+                if not exists_grp:
+                    continue
+                for title, category, desc, moq, minimum, maximum, photo in items:
                     db._conn.execute(
                         "INSERT INTO shg_catalog "
                         "(id, group_id, title, category, description, moq, price_min, price_max, sample_photos_json, is_active, created_at, updated_at) "
                         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)",
                         (
                             str(uuid.uuid4()),
-                            str(group["id"]),
+                            gid,
                             title,
                             category,
                             desc,
@@ -232,13 +343,103 @@ def ensure_marketplace_schema(db: Any) -> None:
                             ts,
                         ),
                     )
+        else:
+            # Ensure newly added SHGs (Kolhapur & Nashik) also have starter items on existing DBs
+            ts = now()
+            extra_catalog = (
+                (
+                    "11111111-1111-4111-8111-000000000003",
+                    (
+                        (
+                            "Herbal neem & tulsi soap bars",
+                            "personal_care",
+                            "Small-batch cold-process herbal bath bars wrapped in unbleached kraft sleeves.",
+                            40,
+                            "55.00",
+                            "95.00",
+                            "/images/shg-crafts.jpg",
+                        ),
+                        (
+                            "Handcrafted terracotta home decor",
+                            "handicrafts",
+                            "Kiln-fired clay planters, urli bowls, and desk organizers painted with mineral pigments.",
+                            25,
+                            "170.00",
+                            "290.00",
+                            "/images/shg-crafts.jpg",
+                        ),
+                    ),
+                ),
+                (
+                    "11111111-1111-4111-8111-000000000004",
+                    (
+                        (
+                            "Eco jute conference folders",
+                            "bags_packaging",
+                            "Sturdy laminated jute folders and drawstring pouches suited for workshops and summits.",
+                            30,
+                            "140.00",
+                            "220.00",
+                            "/images/shg-garments.jpg",
+                        ),
+                        (
+                            "Diwali corporate hamper boxes",
+                            "festive_gifting",
+                            "Curated eco-box containing handcrafted diyas, spice sachets, and cotton table mats.",
+                            25,
+                            "450.00",
+                            "720.00",
+                            "/images/shg-crafts.jpg",
+                        ),
+                    ),
+                ),
+            )
+            for gid, items in extra_catalog:
+                try:
+                    exists_grp = db._conn.execute(
+                        "SELECT 1 FROM groups WHERE id = ?", (gid,)
+                    ).fetchone()
+                    if not exists_grp:
+                        continue
+                    cat_cnt = int(
+                        db._conn.execute(
+                            "SELECT COUNT(*) AS cnt FROM shg_catalog WHERE group_id = ?", (gid,)
+                        ).fetchone()["cnt"]
+                        or 0
+                    )
+                    if cat_cnt == 0:
+                        for title, category, desc, moq, minimum, maximum, photo in items:
+                            db._conn.execute(
+                                "INSERT INTO shg_catalog "
+                                "(id, group_id, title, category, description, moq, price_min, price_max, sample_photos_json, is_active, created_at, updated_at) "
+                                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)",
+                                (
+                                    str(uuid.uuid4()),
+                                    gid,
+                                    title,
+                                    category,
+                                    desc,
+                                    moq,
+                                    minimum,
+                                    maximum,
+                                    json.dumps([photo]),
+                                    ts,
+                                    ts,
+                                ),
+                            )
+                except Exception:
+                    pass
         db._conn.commit()
     seed_buyer_demo_data(db)
 
 
 DEMO_BUYER_USER_ID = "22222222-2222-4222-8222-000000000099"
 DEMO_GROUP_A_ID = "11111111-1111-4111-8111-000000000001"
-DEMO_GROUP_A_SLUG = "demo-enterprise-collective-a"
+DEMO_GROUP_A_SLUG = "mahila-shakti-bachat-gat"
+LEGACY_DEMO_SLUG_ALIASES: dict[str, str] = {
+    "demo-enterprise-collective-a": DEMO_GROUP_A_ID,
+    "demo-enterprise-collective-b": "11111111-1111-4111-8111-000000000002",
+}
 DEMO_INCOMING_REQ_1_ID = "40000000-0000-4000-8000-000000000101"
 DEMO_INCOMING_REQ_2_ID = "40000000-0000-4000-8000-000000000102"
 DEMO_INCOMING_REQ_3_ID = "40000000-0000-4000-8000-000000000103"
@@ -260,6 +461,133 @@ def seed_buyer_demo_data(db: Any) -> None:
         grp_keys = set(grp.keys()) if hasattr(grp, "keys") else set()
         if "name" not in grp_keys or not grp["name"]:
             return
+        # Idempotently upgrade legacy placeholder names & ensure 4 realistic SHGs exist (only after primary group is seeded)
+        try:
+            db._conn.execute(
+                "UPDATE groups SET name = 'Mahila Shakti Bachat Gat' WHERE id = ? AND name = 'Demo Enterprise Collective A'",
+                (DEMO_GROUP_A_ID,),
+            )
+            db._conn.execute(
+                "UPDATE groups SET name = 'Savita Mahila Bachat Gat', village_area = 'Satara, Maharashtra' WHERE id = ? AND name = 'Demo Enterprise Collective B'",
+                ("11111111-1111-4111-8111-000000000002",),
+            )
+            db._conn.execute(
+                "UPDATE buyer_profiles SET display_name = 'Ananya Deshmukh', business_name = 'Sahyadri Retail & Gifting' "
+                "WHERE user_id = ? AND display_name = 'Buyer (Demo)'",
+                (DEMO_BUYER_USER_ID,),
+            )
+            db._conn.execute(
+                "UPDATE incoming_orders SET shg_slug = ? WHERE group_id = ? AND shg_slug = 'demo-enterprise-collective-a'",
+                (DEMO_GROUP_A_SLUG, DEMO_GROUP_A_ID),
+            )
+            extra_groups = (
+                (
+                    "11111111-1111-4111-8111-000000000003",
+                    "Karveer Udyogini Mahila Gat",
+                    "mr",
+                    "Kolhapur, Maharashtra",
+                    "karveer.shg@upi",
+                    "2026-11-24T09:00:00Z",
+                ),
+                (
+                    "11111111-1111-4111-8111-000000000004",
+                    "Godavari Swayam Sahayata Gat",
+                    "mr",
+                    "Nashik, Maharashtra",
+                    "godavari.shg@upi",
+                    "2026-11-26T09:00:00Z",
+                ),
+            )
+            for gid, gname, glang, gvillage, gupi, gcreated in extra_groups:
+                exists_grp = db._conn.execute(
+                    "SELECT 1 FROM groups WHERE id = ?", (gid,)
+                ).fetchone()
+                if not exists_grp:
+                    db._conn.execute(
+                        "INSERT INTO groups (id, name, primary_language, village_area, group_upi_id, created_at) "
+                        "VALUES (?, ?, ?, ?, ?, ?)",
+                        (gid, gname, glang, gvillage, gupi, gcreated),
+                    )
+            ts_cat = now()
+            for gid, items in (
+                (
+                    "11111111-1111-4111-8111-000000000003",
+                    (
+                        (
+                            "Herbal neem & tulsi soap bars",
+                            "personal_care",
+                            "Small-batch cold-process herbal bath bars wrapped in unbleached kraft sleeves.",
+                            40,
+                            "55.00",
+                            "95.00",
+                            "/images/shg-crafts.jpg",
+                        ),
+                        (
+                            "Handcrafted terracotta home decor",
+                            "handicrafts",
+                            "Kiln-fired clay planters, urli bowls, and desk organizers painted with mineral pigments.",
+                            25,
+                            "170.00",
+                            "290.00",
+                            "/images/shg-crafts.jpg",
+                        ),
+                    ),
+                ),
+                (
+                    "11111111-1111-4111-8111-000000000004",
+                    (
+                        (
+                            "Eco jute conference folders",
+                            "bags_packaging",
+                            "Sturdy laminated jute folders and drawstring pouches suited for workshops and summits.",
+                            30,
+                            "140.00",
+                            "220.00",
+                            "/images/shg-garments.jpg",
+                        ),
+                        (
+                            "Diwali corporate hamper boxes",
+                            "festive_gifting",
+                            "Curated eco-box containing handcrafted diyas, spice sachets, and cotton table mats.",
+                            25,
+                            "450.00",
+                            "720.00",
+                            "/images/shg-crafts.jpg",
+                        ),
+                    ),
+                ),
+            ):
+                cat_cnt = int(
+                    db._conn.execute(
+                        "SELECT COUNT(*) AS cnt FROM shg_catalog WHERE group_id = ?", (gid,)
+                    ).fetchone()["cnt"]
+                    or 0
+                )
+                if cat_cnt == 0:
+                    for title, category, desc, moq, minimum, maximum, photo in items:
+                        db._conn.execute(
+                            "INSERT INTO shg_catalog "
+                            "(id, group_id, title, category, description, moq, price_min, price_max, sample_photos_json, is_active, created_at, updated_at) "
+                            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)",
+                            (
+                                str(uuid.uuid4()),
+                                gid,
+                                title,
+                                category,
+                                desc,
+                                moq,
+                                minimum,
+                                maximum,
+                                json.dumps([photo]),
+                                ts_cat,
+                                ts_cat,
+                            ),
+                        )
+            grp = db._conn.execute(
+                "SELECT id, name FROM groups WHERE id = ?", (DEMO_GROUP_A_ID,)
+            ).fetchone()
+        except Exception:
+            pass
         group_name = str(grp["name"])
         slug = slugify(group_name)
         ts = now()
@@ -276,10 +604,10 @@ def seed_buyer_demo_data(db: Any) -> None:
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     DEMO_BUYER_USER_ID,
-                    "Buyer (Demo)",
-                    "Sahyadri Eco Retail Co.",
+                    "Ananya Deshmukh",
+                    "Sahyadri Retail & Gifting",
                     "9823011299",
-                    "procurement@sahyadri.example",
+                    "ananya@sahyadriretail.example",
                     "MG Road, Shivajinagar, Pune, Maharashtra 411005",
                     "27AABCU9603R1ZM",
                     json.dumps([slug]),
@@ -526,30 +854,101 @@ def seed_buyer_demo_data(db: Any) -> None:
         db._conn.commit()
 
 
+INDEPENDENT_BUYER_GROUP_ID = "00000000-0000-4000-8000-000000000000"
+
+
+def _normalize_indian_phone_10(raw: str) -> str:
+    digits = re.sub(r"\D+", "", raw or "")
+    if len(digits) == 12 and digits.startswith("91"):
+        digits = digits[2:]
+    if len(digits) == 11 and digits.startswith("0"):
+        digits = digits[1:]
+    if len(digits) != 10 or digits[0] not in "6789":
+        raise ValueError("Enter a valid 10-digit Indian mobile number.")
+    return digits
+
+
+def _normalize_cat_key(raw: str) -> str:
+    cleaned = (raw or "").strip()
+    lower = cleaned.lower()
+    if lower == "food":
+        return "food_products"
+    return lower if lower in {
+        "garments",
+        "food_products",
+        "handicrafts",
+        "bags_packaging",
+        "handloom_textiles",
+        "personal_care",
+        "festive_gifting",
+        "other",
+    } else cleaned
+
+
 def public_groups(db: Any) -> list[dict[str, Any]]:
     with db._lock:
         rows = db._conn.execute(
             "SELECT g.id, g.name, g.village_area, g.group_upi_id, "
             "(SELECT COUNT(*) FROM members m WHERE m.group_id = g.id AND m.is_active = 1) AS member_count, "
             "(SELECT COUNT(*) FROM shg_catalog c WHERE c.group_id = g.id AND c.is_active = 1) AS active_items "
-            "FROM groups g ORDER BY g.name"
+            "FROM groups g ORDER BY g.created_at DESC, g.name"
         ).fetchall()
-    return [
-        {
-            "id": str(r["id"]),
-            "name": str(r["name"]),
-            "slug": slugify(str(r["name"])),
-            "village_area": str(r["village_area"] or ""),
-            "group_upi_id": r["group_upi_id"],
-            "member_count": int(r["member_count"] or 0),
-            "active_items": int(r["active_items"] or 0),
-        }
-        for r in rows
-    ]
+        cat_rows = db._conn.execute(
+            "SELECT group_id, category, title FROM shg_catalog WHERE is_active = 1 ORDER BY created_at DESC"
+        ).fetchall()
+
+    categories_by_group: dict[str, list[str]] = {}
+    titles_by_group: dict[str, list[str]] = {}
+    for cr in cat_rows:
+        gid = str(cr["group_id"])
+        cat_val = _normalize_cat_key(str(cr["category"] or ""))
+        title_val = str(cr["title"] or "").strip()
+        if cat_val:
+            bucket = categories_by_group.setdefault(gid, [])
+            if cat_val not in bucket:
+                bucket.append(cat_val)
+        if title_val:
+            tbucket = titles_by_group.setdefault(gid, [])
+            if title_val not in tbucket:
+                tbucket.append(title_val)
+
+    used_slugs: set[str] = set()
+    # Deterministic slug assignment sorted by created_at ASC so primary SHGs keep clean slugs
+    result: list[dict[str, Any]] = []
+    for r in reversed(rows):
+        gid = str(r["id"])
+        base_slug = slugify(str(r["name"]))
+        slug = base_slug
+        if slug in used_slugs:
+            slug = f"{base_slug}-{gid[:6]}"
+        used_slugs.add(slug)
+        result.append(
+            {
+                "id": gid,
+                "name": str(r["name"]),
+                "slug": slug,
+                "village_area": str(r["village_area"] or ""),
+                "group_upi_id": r["group_upi_id"],
+                "member_count": int(r["member_count"] or 0),
+                "active_items": int(r["active_items"] or 0),
+                "categories": categories_by_group.get(gid, []),
+                "product_titles": titles_by_group.get(gid, []),
+            }
+        )
+    # Return alphabetically by name for predictable directory ordering
+    result.sort(key=lambda item: item["name"].lower())
+    return result
 
 
 def group_for_slug(db: Any, slug: str) -> dict[str, Any] | None:
-    return next((g for g in public_groups(db) if g["slug"] == slug), None)
+    groups = public_groups(db)
+    match = next((g for g in groups if g["slug"] == slug), None)
+    if match:
+        return match
+    alias_group_id = LEGACY_DEMO_SLUG_ALIASES.get(slug)
+    if alias_group_id:
+        return next((g for g in groups if g["id"] == alias_group_id), None)
+    return None
 
 
 def _format_catalog_row(r: Any) -> dict[str, Any]:
@@ -1443,13 +1842,13 @@ def buyer_profile_get(db: Any, user_id: str) -> dict[str, Any]:
         }
     return {
         "user_id": user_id,
-        "display_name": "Buyer (Demo)" if user_id.endswith("0099") else "Buyer",
-        "business_name": "",
-        "phone": None,
-        "email": None,
-        "delivery_address": "",
+        "display_name": "Ananya Deshmukh" if user_id.endswith("0099") else "Buyer",
+        "business_name": "Sahyadri Retail & Gifting" if user_id.endswith("0099") else "",
+        "phone": "9823011299" if user_id.endswith("0099") else None,
+        "email": "ananya@sahyadriretail.example" if user_id.endswith("0099") else None,
+        "delivery_address": "MG Road, Shivajinagar, Pune, Maharashtra 411005" if user_id.endswith("0099") else "",
         "gst_number": None,
-        "saved_shg_slugs": [],
+        "saved_shg_slugs": [DEMO_GROUP_A_SLUG] if user_id.endswith("0099") else [],
         "updated_at": now(),
     }
 
@@ -1526,6 +1925,77 @@ def buyer_profile_upsert(
         "delivery_address": delivery_address,
         "gst_number": gst_number,
         "saved_shg_slugs": saved_shg_slugs,
+        "updated_at": ts,
+    }
+
+
+def buyer_register_or_load(
+    db: Any,
+    *,
+    display_name: str,
+    phone: str,
+    business_name: str = "",
+    delivery_address: str = "",
+    email: str | None = None,
+) -> dict[str, Any]:
+    """Create or load an independent Buyer account in buyer_profiles without SHG binding."""
+    clean_name = display_name.strip()
+    if not clean_name:
+        raise ValueError("Buyer name is required.")
+    phone_10 = _normalize_indian_phone_10(phone)
+    clean_business = business_name.strip()
+    clean_address = delivery_address.strip()
+    clean_email = (email or "").strip() or None
+    ts = now()
+
+    with db._lock:
+        existing = db._conn.execute(
+            "SELECT * FROM buyer_profiles WHERE phone = ? OR phone = ? LIMIT 1",
+            (phone_10, f"+91{phone_10}"),
+        ).fetchone()
+        if existing:
+            user_id = str(existing["user_id"])
+            next_name = clean_name or str(existing["display_name"] or "Buyer")
+            next_business = clean_business if clean_business else str(existing["business_name"] or "")
+            next_address = clean_address if clean_address else str(existing["delivery_address"] or "")
+            next_email = clean_email if clean_email else existing["email"]
+            saved_slugs = json.loads(existing["saved_shg_slugs_json"] or "[]")
+            db._conn.execute(
+                "UPDATE buyer_profiles SET display_name=?, business_name=?, phone=?, email=?, "
+                "delivery_address=?, updated_at=? WHERE user_id=?",
+                (next_name, next_business, phone_10, next_email, next_address, ts, user_id),
+            )
+            db._conn.commit()
+            return {
+                "user_id": user_id,
+                "display_name": next_name,
+                "business_name": next_business,
+                "phone": phone_10,
+                "email": next_email,
+                "delivery_address": next_address,
+                "gst_number": existing["gst_number"],
+                "saved_shg_slugs": saved_slugs,
+                "updated_at": ts,
+            }
+
+        # Deterministic-free unique buyer UUID so every buyer account is fully independent
+        user_id = str(uuid.uuid4())
+        db._conn.execute(
+            "INSERT INTO buyer_profiles "
+            "(user_id, display_name, business_name, phone, email, delivery_address, gst_number, saved_shg_slugs_json, updated_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, NULL, '[]', ?)",
+            (user_id, clean_name, clean_business, phone_10, clean_email, clean_address, ts),
+        )
+        db._conn.commit()
+    return {
+        "user_id": user_id,
+        "display_name": clean_name,
+        "business_name": clean_business,
+        "phone": phone_10,
+        "email": clean_email,
+        "delivery_address": clean_address,
+        "gst_number": None,
+        "saved_shg_slugs": [],
         "updated_at": ts,
     }
 

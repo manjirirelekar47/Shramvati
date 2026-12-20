@@ -335,3 +335,314 @@ def test_leader_only_order_notifications_and_role_scoping() -> None:
     cleared = client.post("/api/leader/notifications/read-all", headers=_leader_headers())
     assert cleared.status_code == 200
     assert client.get("/api/leader/notifications", headers=_leader_headers()).json()["unread_count"] == 0
+
+
+def test_expanded_categories_four_shgs_and_realistic_buyer_defaults() -> None:
+    client, _db = _client()
+
+    # 1. Public directory exposes 4 realistic SHGs with no "Demo Enterprise Collective" names
+    groups = client.get("/api/storefronts").json()
+    assert len(groups) >= 4
+    names = {g["name"] for g in groups}
+    assert "Mahila Shakti Bachat Gat" in names
+    assert "Savita Mahila Bachat Gat" in names
+    assert "Karveer Udyogini Mahila Gat" in names
+    assert "Godavari Swayam Sahayata Gat" in names
+    assert all("Demo Enterprise Collective" not in n for n in names)
+
+    # Legacy slug alias resolves to primary SHG
+    primary = client.get("/api/storefronts/mahila-shakti-bachat-gat")
+    legacy = client.get("/api/storefronts/demo-enterprise-collective-a")
+    assert primary.status_code == 200
+    assert legacy.status_code == 200
+    assert primary.json()["id"] == legacy.json()["id"]
+
+    # 2. Buyer default profile uses Ananya Deshmukh & Sahyadri Retail & Gifting with original UUID
+    prof = client.get("/api/profile/me", headers={"X-Demo-Role": "buyer"})
+    assert prof.status_code == 200
+    pdata = prof.json()
+    assert pdata["user_id"] == "22222222-2222-4222-8222-000000000099"
+    assert pdata["display_name"] == "Ananya Deshmukh"
+    assert pdata["business_name"] == "Sahyadri Retail & Gifting"
+
+    # 3. Backend accepts new category codes, legacy "food" alias, and custom category text
+    for raw_cat, expected_cat in [
+        ("bags_packaging", "bags_packaging"),
+        ("handloom_textiles", "handloom_textiles"),
+        ("personal_care", "personal_care"),
+        ("festive_gifting", "festive_gifting"),
+        ("food", "food_products"),
+        ("Terracotta Lamps", "Terracotta Lamps"),
+    ]:
+        res = client.post(
+            "/api/orders/incoming",
+            headers={"X-Demo-Role": "buyer"},
+            json={
+                "order_source": "direct_app",
+                "item": f"Sample {raw_cat}",
+                "category": raw_cat,
+                "quantity": 20,
+                "target_deadline": "2027-02-28",
+                "buyer_name": "Ananya Deshmukh",
+                "buyer_contact": "9823011299",
+                "shg_slug": "mahila-shakti-bachat-gat",
+            },
+        )
+        assert res.status_code == 201, res.text
+        assert res.json()["category"] == expected_cat
+        assert res.json()["precheck_status"] in ("ready", "review_required")
+
+
+def test_new_leader_shg_autopublish_independent_buyer_and_isolated_notification() -> None:
+    client, _db = _client()
+
+    # 1. Leader creates a brand-new SHG workspace
+    created_grp = client.post(
+        "/api/groups/create",
+        json={
+            "group_name": "Tejaswini Eco Crafts",
+            "leader_name": "Sunita Pawar",
+            "phone": "9823555001",
+            "preferred_language": "mr",
+        },
+    )
+    assert created_grp.status_code == 201, created_grp.text
+    grp_data = created_grp.json()
+    new_leader_headers = {"Authorization": f"Bearer {grp_data['accessToken']}"}
+
+    # 2. Leader adds 1 catalog item to the new SHG storefront
+    added_item = client.post(
+        "/api/storefronts/catalog",
+        headers=new_leader_headers,
+        json={
+            "title": "Bamboo Laptop Sleeves",
+            "category": "bags_packaging",
+            "description": "Hand-stitched protective laptop sleeves.",
+            "moq": 15,
+            "approx_price_min": "320.00",
+            "approx_price_max": "450.00",
+            "sample_photos": ["/images/shg-garments.jpg"],
+        },
+    )
+    assert added_item.status_code == 201, added_item.text
+
+    # 3. New SHG immediately appears in GET /api/storefronts with unique slug, categories, and product_titles
+    directory = client.get("/api/storefronts").json()
+    match = next((g for g in directory if g["id"] == grp_data["group_id"]), None)
+    assert match is not None
+    assert match["slug"] == "tejaswini-eco-crafts"
+    assert match["active_items"] == 1
+    assert "bags_packaging" in match["categories"]
+    assert "Bamboo Laptop Sleeves" in match["product_titles"]
+
+    public_page = client.get(f"/api/storefronts/{match['slug']}")
+    assert public_page.status_code == 200
+    assert len(public_page.json()["catalog"]) == 1
+
+    # Duplicate SHG name gets a unique slug (no collision)
+    dup_grp = client.post(
+        "/api/groups/create",
+        json={
+            "group_name": "Tejaswini Eco Crafts",
+            "leader_name": "Meera Joshi",
+            "phone": "9823555002",
+            "preferred_language": "en",
+        },
+    )
+    assert dup_grp.status_code == 201
+    dup_dir = client.get("/api/storefronts").json()
+    slugs = [g["slug"] for g in dup_dir]
+    assert len(slugs) == len(set(slugs))
+
+    # 4. Buyer creates their own independent account (no SHG invite code!)
+    buyer_reg = client.post(
+        "/api/auth/buyer/register",
+        json={
+            "display_name": "Rohan Kulkarni",
+            "phone": "9823555099",
+            "business_name": "Deccan Craft Retail",
+            "delivery_address": "Shivajinagar, Pune",
+            "preferred_language": "en",
+        },
+    )
+    assert buyer_reg.status_code == 201, buyer_reg.text
+    buyer_data = buyer_reg.json()
+    assert buyer_data["role"] == "buyer"
+    assert buyer_data["groupId"] == "00000000-0000-4000-8000-000000000000"
+    buyer_headers = {"Authorization": f"Bearer {buyer_data['accessToken']}"}
+
+    # Buyer profile persists independently
+    bprof = client.get("/api/profile/me", headers=buyer_headers).json()
+    assert bprof["display_name"] == "Rohan Kulkarni"
+    assert bprof["business_name"] == "Deccan Craft Retail"
+    assert bprof["delivery_address"] == "Shivajinagar, Pune"
+
+    # Returning buyer signs back into same account by phone
+    buyer_again = client.post(
+        "/api/auth/buyer/register",
+        json={
+            "display_name": "Rohan Kulkarni",
+            "phone": "9823555099",
+        },
+    )
+    assert buyer_again.status_code == 201
+    assert buyer_again.json()["memberId"] == buyer_data["memberId"]
+
+    # Track default demo leader baseline before buyer places order to new SHG
+    demo_leader_before_notifs = client.get(
+        "/api/leader/notifications", headers=_leader_headers()
+    ).json()["notifications"]
+    demo_leader_before_reqs = client.get(
+        "/api/orders/incoming", headers=_leader_headers()
+    ).json()
+
+    # 5. Buyer places an order targeting the NEW SHG
+    placed = client.post(
+        "/api/orders/incoming",
+        headers=buyer_headers,
+        json={
+            "order_source": "direct_app",
+            "item": "Bamboo Laptop Sleeves",
+            "category": "bags_packaging",
+            "quantity": 20,
+            "target_deadline": "2027-02-28",
+            "budget": "8000.00",
+            "buyer_name": "Rohan Kulkarni",
+            "buyer_contact": "9823555099",
+            "delivery_address": "Shivajinagar, Pune",
+            "shg_slug": match["slug"],
+        },
+    )
+    assert placed.status_code == 201, placed.text
+
+    # 6. ONLY the new SHG's Leader receives the notification & Incoming Request
+    new_leader_notifs = client.get(
+        "/api/leader/notifications", headers=new_leader_headers
+    ).json()
+    assert new_leader_notifs["unread_count"] == 1
+    assert new_leader_notifs["notifications"][0]["item"] == "Bamboo Laptop Sleeves"
+
+    new_leader_reqs = client.get(
+        "/api/orders/incoming", headers=new_leader_headers
+    ).json()
+    assert len(new_leader_reqs) == 1
+    assert new_leader_reqs[0]["buyer_name"] == "Rohan Kulkarni"
+
+    # Default demo SHG Leader receives ZERO leaks
+    demo_leader_after_notifs = client.get(
+        "/api/leader/notifications", headers=_leader_headers()
+    ).json()["notifications"]
+    demo_leader_after_reqs = client.get(
+        "/api/orders/incoming", headers=_leader_headers()
+    ).json()
+    assert len(demo_leader_after_notifs) == len(demo_leader_before_notifs)
+    assert len(demo_leader_after_reqs) == len(demo_leader_before_reqs)
+    assert all(r["item"] != "Bamboo Laptop Sleeves" for r in demo_leader_after_reqs)
+
+
+def test_guest_storefront_order_and_four_role_end_to_end_gate3_flow() -> None:
+    client, db = _client()
+
+    # 1. Guest (no auth token / no role header) can read storefront & submit direct order
+    sf = client.get("/api/storefronts/mahila-shakti-bachat-gat")
+    assert sf.status_code == 200, sf.text
+    assert len(sf.json()["catalog"]) >= 1
+
+    guest_ord = client.post(
+        "/api/storefronts/mahila-shakti-bachat-gat/orders",
+        json={
+            "order_source": "storefront_link",
+            "item": "Guest Hemp Carry Bags",
+            "category": "bags_packaging",
+            "quantity": 25,
+            "target_deadline": "2027-02-28",
+            "budget": "7500.00",
+            "buyer_name": "Kiran Guest Buyer",
+            "buyer_contact": "9823444555",
+            "delivery_address": "Kothrud, Pune",
+        },
+    )
+    assert guest_ord.status_code == 201, guest_ord.text
+    assert guest_ord.json()["order_source"] == "storefront_link"
+    assert guest_ord.json()["buyer_user_id"] is None
+
+    # 2. Continuous 4-role flow: Buyer -> Leader quote -> Buyer accept & UTR -> Leader confirm -> Gate 3 unlocked
+    buyer_headers = {"X-Demo-Role": "buyer"}
+    leader_headers = _leader_headers()
+    member_headers = {"X-Demo-Role": "member"}
+    checker_headers = {"X-Demo-Role": "checker"}
+
+    # Strict RBAC: Member and Quality Checker receive 403 on incoming orders, notifications & receivables
+    for blocked in (member_headers, checker_headers):
+        assert client.get("/api/orders/incoming", headers=blocked).status_code == 403
+        assert client.get("/api/leader/notifications", headers=blocked).status_code == 403
+        assert client.get("/api/buyer/receivables", headers=blocked).status_code == 403
+
+    placed = client.post(
+        "/api/orders/incoming",
+        headers=buyer_headers,
+        json={
+            "order_source": "direct_app",
+            "item": "Handloom Festive Runners",
+            "category": "handloom_textiles",
+            "quantity": 10,
+            "target_deadline": "2027-03-10",
+            "budget": "5000.00",
+            "buyer_name": "Ananya Deshmukh",
+            "buyer_contact": "9823011299",
+            "shg_slug": "mahila-shakti-bachat-gat",
+        },
+    )
+    assert placed.status_code == 201, placed.text
+    req_id = placed.json()["id"]
+    internal_order_id = placed.json()["internal_order_id"]
+    assert internal_order_id
+
+    # Leader immediately sees notification & incoming request
+    notifs = client.get("/api/leader/notifications", headers=leader_headers).json()
+    assert any(n["incoming_order_id"] == req_id for n in notifs["notifications"])
+    incoming = client.get("/api/orders/incoming", headers=leader_headers).json()
+    assert any(r["id"] == req_id for r in incoming)
+
+    # Leader sends counter-quote with 30% advance
+    quoted = client.post(
+        f"/api/orders/incoming/{req_id}/action",
+        headers=leader_headers,
+        json={
+            "action": "counter_quote",
+            "quote_total": "5000.00",
+            "advance_pct": 30,
+            "proposed_deadline": "2027-03-12",
+        },
+    )
+    assert quoted.status_code == 200, quoted.text
+
+    # Buyer accepts quote
+    accepted = client.post(
+        f"/api/buyer/requests/{req_id}/respond-quote",
+        headers=buyer_headers,
+        json={"action": "accept"},
+    )
+    assert accepted.status_code == 200, accepted.text
+
+    # Buyer submits full UPI UTR proof
+    proof = client.post(
+        f"/api/buyer/orders/{internal_order_id}/payment-proof",
+        headers=buyer_headers,
+        json={"amount": "5000.00", "utr": "556677889900"},
+    )
+    assert proof.status_code == 200, proof.text
+
+    # Leader confirms UTR -> Gate 3 (buyer_paid) unlocks automatically
+    confirmed = client.post(
+        f"/api/buyer/orders/{internal_order_id}/confirm-proof",
+        headers=leader_headers,
+    )
+    assert confirmed.status_code == 200, confirmed.text
+    assert confirmed.json()["payment_status"] == "fully_paid"
+
+    order_row = db._conn.execute(
+        "SELECT buyer_paid FROM orders WHERE id = ?", (internal_order_id,)
+    ).fetchone()
+    assert order_row is not None
+    assert int(order_row["buyer_paid"]) == 1
