@@ -132,3 +132,206 @@ def test_razorpay_payment_link_uses_exact_paise_and_supports_partial(monkeypatch
     assert captured["json"]["first_min_partial_amount"] == 30000
     saved = db._conn.execute("SELECT razorpay_link_url FROM buyer_ledger WHERE order_id=?",(order.id,)).fetchone()
     assert saved["razorpay_link_url"] == "https://rzp.io/i/test"
+
+
+def test_buyer_profile_decoupled_from_member_b_and_persists_fields() -> None:
+    from app.core.auth import DEMO_ACCOUNTS
+
+    assert DEMO_ACCOUNTS["buyer"][0] != "22222222-2222-4222-8222-000000000004"
+    client, _ = _client()
+    update_res = client.put(
+        "/api/profile/me",
+        headers={"X-Demo-Role": "buyer"},
+        json={
+            "display_name": "Meera Institutional",
+            "business_name": "Sahyadri Co-op",
+            "email": "orders@sahyadri.example",
+            "phone": "9823011299",
+            "delivery_address": "MG Road, Pune",
+            "gst_number": "27aabcu9603r1zm",
+            "saved_shg_slugs": ["demo-enterprise-collective-a"],
+        },
+    )
+    assert update_res.status_code == 200
+    body = update_res.json()
+    assert body["role"] == "buyer"
+    assert body["canonical_role"] == "buyer"
+    assert body["business_name"] == "Sahyadri Co-op"
+    assert body["gst_number"] == "27AABCU9603R1ZM"
+    # Zero SHG leader controls/fields leaked onto buyer profile
+    assert body["shg_name"] == ""
+    assert body["group_upi_id"] is None
+    assert body["invite_codes"] == {}
+
+
+def test_catalog_crud_and_hide_paused_items_from_public_storefront() -> None:
+    client, _ = _client()
+    created = client.post(
+        "/api/storefronts/catalog",
+        headers=_leader_headers(),
+        json={
+            "title": "Block-printed napkins",
+            "category": "garments",
+            "description": "Hand-printed cotton table napkins",
+            "moq": 30,
+            "approx_price_min": "120.00",
+            "approx_price_max": "180.00",
+            "sample_photos": ["/images/shg-garments.jpg"],
+        },
+    )
+    assert created.status_code == 201
+    item_id = created.json()["id"]
+
+    # Pause item -> hidden from public storefront, still visible to leader manage
+    patched = client.patch(
+        f"/api/storefronts/catalog/{item_id}",
+        headers=_leader_headers(),
+        json={"is_active": False, "moq": 50},
+    )
+    assert patched.status_code == 200
+    assert patched.json()["is_active"] is False and patched.json()["moq"] == 50
+
+    public = client.get("/api/storefronts/demo-enterprise-collective-a").json()["catalog"]
+    assert all(item["id"] != item_id for item in public)
+    mine = client.get("/api/storefronts/my-catalog", headers=_leader_headers()).json()["catalog"]
+    assert any(item["id"] == item_id for item in mine)
+
+    deleted = client.delete(f"/api/storefronts/catalog/{item_id}", headers=_leader_headers())
+    assert deleted.status_code == 204
+
+
+def test_incoming_order_deterministic_precheck_and_buyer_quote_response() -> None:
+    client, _ = _client()
+    res = client.post(
+        "/api/orders/incoming",
+        headers={"X-Demo-Role": "buyer"},
+        json={
+            "order_source": "direct_app",
+            "item": "Cotton Tote Bags",
+            "category": "garments",
+            "quantity": 20,
+            "target_deadline": "2027-02-15",
+            "budget": "1000.00",
+            "buyer_name": "Priya",
+            "buyer_contact": "9823011299",
+            "shg_slug": "demo-enterprise-collective-a",
+        },
+    )
+    assert res.status_code == 201
+    data = res.json()
+    # Immediate deterministic pre-check flags low budget against material + wage floor
+    assert data["precheck_status"] == "review_required"
+    assert data["precheck_result"]["budget_ok"] is False
+    assert "below estimated fair floor" in data["precheck_result"]["pricing_agent"]
+    assert "capacity" in data["precheck_result"]["allocation_agent"].lower()
+
+    counter = client.post(
+        f"/api/orders/incoming/{data['id']}/action",
+        headers=_leader_headers(),
+        json={
+            "action": "counter_quote",
+            "quote_total": "4500.00",
+            "advance_pct": 30,
+            "proposed_deadline": "2027-02-20",
+            "reason": "Covers fair daily wages and cotton fabric",
+        },
+    )
+    assert counter.status_code == 200
+    assert counter.json()["status"] == "counter_quote_sent"
+    assert counter.json()["advance_pct"] == 30
+
+    accepted = client.post(
+        f"/api/buyer/requests/{data['id']}/respond-quote",
+        headers={"X-Demo-Role": "buyer"},
+        json={"action": "accept"},
+    )
+    assert accepted.status_code == 200
+    assert accepted.json()["status"] == "buyer_accepted"
+
+
+def test_seeded_demo_buyer_orders_and_idempotency() -> None:
+    from app.db.marketplace import DEMO_BUYER_USER_ID, DEMO_FOOD_ORDER_ID, seed_buyer_demo_data
+
+    client, db = _client()
+    # Calling seed again must remain strictly idempotent
+    seed_buyer_demo_data(db)
+
+    buyer_orders = client.get("/api/buyer/my-orders", headers={"X-Demo-Role": "buyer"})
+    assert buyer_orders.status_code == 200
+    rows = buyer_orders.json()
+    assert len(rows) == 3
+
+    statuses = {r["status"] for r in rows}
+    assert statuses == {"incoming", "counter_quote_sent", "buyer_accepted"}
+
+    incoming_row = next(r for r in rows if r["status"] == "incoming")
+    assert incoming_row["precheck_result"].get("allocation_agent")
+    assert incoming_row["precheck_result"].get("pricing_agent")
+
+    quoted_row = next(r for r in rows if r["status"] == "counter_quote_sent")
+    assert quoted_row["advance_pct"] == 30
+
+    active_row = next(r for r in rows if r["status"] == "buyer_accepted")
+    assert active_row["internal_order_id"] == DEMO_FOOD_ORDER_ID
+    assert active_row["ledger"]["payment_status"] == "balance_due"
+    assert len(active_row["ledger"]["receipts"]) == 1
+
+    # QC proof photos uploaded by checker are visible in Buyer's evidence endpoint
+    evidence = client.get(
+        f"/api/buyer/orders/{DEMO_FOOD_ORDER_ID}/evidence",
+        headers={"X-Demo-Role": "buyer"},
+    )
+    assert evidence.status_code == 200
+    assert len(evidence.json()) == 2
+
+    # Demo Buyer profile stats reflect exact connected totals
+    profile = client.get("/api/profile/me", headers={"X-Demo-Role": "buyer"}).json()
+    assert profile["user_id"] == DEMO_BUYER_USER_ID
+    assert profile["buyer_stats"]["active_orders"] >= 2
+
+
+def test_leader_only_order_notifications_and_role_scoping() -> None:
+    client, _ = _client()
+
+    # Non-leaders MUST receive 403 on incoming requests, receivables, and leader notifications
+    for forbidden_role in ("member", "checker", "quality_checker", "buyer"):
+        hdr = {"X-Demo-Role": forbidden_role}
+        assert client.get("/api/orders/incoming", headers=hdr).status_code == 403
+        assert client.get("/api/buyer/receivables", headers=hdr).status_code == 403
+        assert client.get("/api/leader/notifications", headers=hdr).status_code == 403
+        assert client.post("/api/leader/notifications/read-all", headers=hdr).status_code == 403
+
+    before = client.get("/api/leader/notifications", headers=_leader_headers())
+    assert before.status_code == 200
+    initial_unread = before.json()["unread_count"]
+    assert initial_unread >= 1
+
+    # Buyer places a new order -> immediately creates unread Leader notification
+    placed = client.post(
+        "/api/orders/incoming",
+        headers={"X-Demo-Role": "buyer"},
+        json={
+            "order_source": "direct_app",
+            "item": "Organic Millet Flour Packs",
+            "category": "food",
+            "quantity": 30,
+            "target_deadline": "2027-02-28",
+            "budget": "4500.00",
+            "buyer_name": "Sahyadri Eco Retail Co.",
+            "buyer_contact": "9823011299",
+            "shg_slug": "demo-enterprise-collective-a",
+        },
+    )
+    assert placed.status_code == 201
+
+    after = client.get("/api/leader/notifications", headers=_leader_headers()).json()
+    assert after["unread_count"] == initial_unread + 1
+    assert any(
+        n["item"] == "Organic Millet Flour Packs" and n["quantity"] == 30 and not n["is_read"]
+        for n in after["notifications"]
+    )
+
+    # Mark all read works for leader
+    cleared = client.post("/api/leader/notifications/read-all", headers=_leader_headers())
+    assert cleared.status_code == 200
+    assert client.get("/api/leader/notifications", headers=_leader_headers()).json()["unread_count"] == 0
