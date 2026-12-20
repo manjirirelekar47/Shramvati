@@ -28,7 +28,8 @@ import { formatInrAmount, formatShortDate, formatTimeAgoOrClock } from "@/lib/fo
 import { type Locale, useI18n } from "@/lib/i18n";
 import { useRole } from "@/lib/role-context";
 import { localizeCategoryLabel } from "@/lib/workspace-pages-i18n";
-import type { BuyerMilestoneResponse } from "@/types/api";
+import { marketplaceApi } from "@/lib/marketplace-api";
+import type { BuyerEvidencePhoto, BuyerMilestoneResponse } from "@/types/api";
 
 const BUYER_COPY: Record<
   Locale,
@@ -203,6 +204,7 @@ function BuyerOrderMilestoneContent() {
     isHydrated && isAuthenticated && (role === "leader" || role === "member");
 
   const [data, setData] = useState<BuyerMilestoneResponse | null>(null);
+  const [evidencePhotos, setEvidencePhotos] = useState<BuyerEvidencePhoto[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState<boolean>(false);
@@ -250,6 +252,11 @@ function BuyerOrderMilestoneContent() {
             ? res.remainingBalance
             : res.order.totalAmount
         );
+        const photos = await marketplaceApi.getBuyerOrderEvidence(orderId, {
+          role,
+          token: queryToken,
+        });
+        if (active) setEvidencePhotos(photos);
       } catch (err) {
         if (!active) return;
         setError(err instanceof Error ? err.message : copy.notFound);
@@ -261,7 +268,7 @@ function BuyerOrderMilestoneContent() {
     return () => {
       active = false;
     };
-  }, [copy.notFound, locale, orderId]);
+  }, [copy.notFound, locale, orderId, role]);
 
   const handleConfirmPayment = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -498,6 +505,33 @@ function BuyerOrderMilestoneContent() {
                 </div>
               ))}
             </div>
+            {evidencePhotos.length > 0 && (
+              <div className="space-y-2 border-t border-border-warm/70 pt-3">
+                <p className="text-xs font-semibold tracking-wide text-ink-plum uppercase">
+                  QC Evidence Gallery ({evidencePhotos.length})
+                </p>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {evidencePhotos.map((photo) => (
+                    <figure
+                      key={photo.id}
+                      className="overflow-hidden rounded-xl border border-border-warm bg-white"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={photo.photo_url}
+                        alt={photo.caption || photo.stage}
+                        className="h-24 w-full object-cover"
+                      />
+                      {photo.caption && (
+                        <figcaption className="truncate px-2 py-1 text-[10px] text-ink-body">
+                          {photo.caption}
+                        </figcaption>
+                      )}
+                    </figure>
+                  ))}
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
 

@@ -24,6 +24,7 @@ import {
 } from "@/lib/agent-events-i18n";
 import { apiClient, isMockModeEnabled } from "@/lib/api";
 import { formatTimeAgoOrClock } from "@/lib/format";
+import { useIsClientHydrated } from "@/lib/persisted-store";
 import { useI18n } from "@/lib/i18n";
 import { usePageReadAloud } from "@/lib/read-aloud-context";
 import { buildAgentsReadAloudSummary } from "@/lib/read-aloud-summaries";
@@ -42,7 +43,8 @@ const FILTER_KEYS: AgentFilterCategory[] = ["all", "approval", "orders", "routin
 export default function AgentsActivityPage() {
   const { locale } = useI18n();
   const { role } = useRole();
-  const mockMode = isMockModeEnabled();
+  const isClientHydrated = useIsClientHydrated();
+  const mockMode = isClientHydrated && isMockModeEnabled();
   const copy = useMemo(() => getAgentsPageCopy(locale), [locale]);
 
   const [events, setEvents] = useState<AgentEvent[]>([]);
