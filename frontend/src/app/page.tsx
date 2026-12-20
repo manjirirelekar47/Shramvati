@@ -19,6 +19,7 @@ import { EditorialCard } from "@/components/design-system/EditorialCard";
 import { ProgressMetric } from "@/components/design-system/ProgressMetric";
 import { WaveDivider } from "@/components/design-system/WaveDivider";
 import { GroupInviteRosterCard } from "@/components/group/GroupInviteRosterCard";
+import { LeaderOrderAlertsBanner } from "@/components/orders/LeaderOrderAlertsBanner";
 import { apiClient, isMockModeEnabled } from "@/lib/api";
 import { useTranslatedTextLookup } from "@/lib/dynamic-translate";
 import { useI18n } from "@/lib/i18n";
@@ -58,7 +59,7 @@ export default function LandingPage() {
   const { role, groupName, userProfile } = useRole();
   const isClientHydrated = useIsClientHydrated();
   const showLeaderInviteBand = isClientHydrated && role === "leader";
-  const mockMode = isMockModeEnabled();
+  const mockMode = isClientHydrated && isMockModeEnabled();
 
   const [activeOrder, setActiveOrder] = useState<Order | null>(null);
   const [ordersCount, setOrdersCount] = useState<number>(0);
@@ -204,6 +205,7 @@ export default function LandingPage() {
 
   return (
     <div className="bg-[#FAF3EE]">
+      {isClientHydrated && role === "leader" && <LeaderOrderAlertsBanner />}
       {/* 1. Warm Cream (#FAF3EE) — Hero with 3-panel collage + 4 category pills */}
       <section aria-labelledby="hero-heading" className="bg-[#FAF3EE]">
         <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-12 sm:px-6 md:py-16 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:py-20">

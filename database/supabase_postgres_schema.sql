@@ -723,3 +723,126 @@ ALTER TABLE work_offers ENABLE ROW LEVEL SECURITY;
 CREATE POLICY work_offers_group_isolation ON work_offers
     FOR ALL USING (group_id = (auth.jwt() ->> 'group_id')::uuid)
     WITH CHECK (group_id = (auth.jwt() ->> 'group_id')::uuid);
+
+-- =============================================================================
+-- Buyer Marketplace, Public Storefronts, Incoming Orders & Payment Ledger
+-- (Idempotent — safe to run repeatedly on existing Supabase production DB)
+-- =============================================================================
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS order_source TEXT NOT NULL DEFAULT 'leader_manual';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS buyer_actor_role TEXT NOT NULL DEFAULT 'buyer';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS is_self_shg_order BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS conflict_of_interest_note TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS buyer_contact TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS advance_pct INTEGER;
+
+CREATE TABLE IF NOT EXISTS shg_catalog (
+    id TEXT PRIMARY KEY,
+    group_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    category TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    moq INTEGER NOT NULL DEFAULT 1,
+    price_min TEXT NOT NULL,
+    price_max TEXT NOT NULL,
+    sample_photos_json TEXT NOT NULL DEFAULT '[]',
+    is_active INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+ALTER TABLE shg_catalog ADD COLUMN IF NOT EXISTS description TEXT NOT NULL DEFAULT '';
+ALTER TABLE shg_catalog ADD COLUMN IF NOT EXISTS is_active INTEGER NOT NULL DEFAULT 1;
+
+CREATE TABLE IF NOT EXISTS incoming_orders (
+    id TEXT PRIMARY KEY,
+    group_id TEXT NOT NULL,
+    shg_slug TEXT NOT NULL,
+    order_source TEXT NOT NULL DEFAULT 'storefront_link',
+    item TEXT NOT NULL,
+    category TEXT NOT NULL,
+    quantity INTEGER NOT NULL,
+    target_deadline TEXT NOT NULL,
+    reference_photo_url TEXT,
+    delivery_notes TEXT NOT NULL DEFAULT '',
+    delivery_address TEXT,
+    buyer_contact TEXT NOT NULL,
+    buyer_name TEXT NOT NULL,
+    buyer_user_id TEXT,
+    budget TEXT,
+    buyer_actor_role TEXT NOT NULL DEFAULT 'buyer',
+    is_self_shg_order INTEGER NOT NULL DEFAULT 0,
+    conflict_of_interest_note TEXT,
+    precheck_status TEXT NOT NULL DEFAULT 'queued',
+    precheck_result_json TEXT NOT NULL DEFAULT '{}',
+    status TEXT NOT NULL DEFAULT 'incoming',
+    advance_pct INTEGER,
+    proposed_deadline TEXT,
+    quote_total TEXT,
+    internal_order_id TEXT,
+    created_at TEXT NOT NULL
+);
+ALTER TABLE incoming_orders ADD COLUMN IF NOT EXISTS delivery_address TEXT;
+ALTER TABLE incoming_orders ADD COLUMN IF NOT EXISTS buyer_user_id TEXT;
+ALTER TABLE incoming_orders ADD COLUMN IF NOT EXISTS advance_pct INTEGER;
+ALTER TABLE incoming_orders ADD COLUMN IF NOT EXISTS proposed_deadline TEXT;
+ALTER TABLE incoming_orders ADD COLUMN IF NOT EXISTS quote_total TEXT;
+ALTER TABLE incoming_orders ADD COLUMN IF NOT EXISTS internal_order_id TEXT;
+
+CREATE TABLE IF NOT EXISTS buyer_ledger (
+    order_id TEXT PRIMARY KEY,
+    group_id TEXT NOT NULL,
+    total_amount TEXT NOT NULL,
+    advance_paid TEXT NOT NULL DEFAULT '0.00',
+    balance_due TEXT NOT NULL,
+    advance_pct INTEGER NOT NULL DEFAULT 0,
+    payment_status TEXT NOT NULL DEFAULT 'unpaid',
+    utr TEXT,
+    proof_url TEXT,
+    pending_amount TEXT,
+    razorpay_link_id TEXT,
+    razorpay_link_url TEXT,
+    receipts_json TEXT NOT NULL DEFAULT '[]',
+    updated_at TEXT NOT NULL
+);
+ALTER TABLE buyer_ledger ADD COLUMN IF NOT EXISTS advance_pct INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE buyer_ledger ADD COLUMN IF NOT EXISTS pending_amount TEXT;
+ALTER TABLE buyer_ledger ADD COLUMN IF NOT EXISTS razorpay_link_id TEXT;
+ALTER TABLE buyer_ledger ADD COLUMN IF NOT EXISTS razorpay_link_url TEXT;
+ALTER TABLE buyer_ledger ADD COLUMN IF NOT EXISTS receipts_json TEXT NOT NULL DEFAULT '[]';
+
+CREATE TABLE IF NOT EXISTS buyer_profiles (
+    user_id TEXT PRIMARY KEY,
+    display_name TEXT NOT NULL DEFAULT 'Buyer',
+    business_name TEXT NOT NULL DEFAULT '',
+    phone TEXT,
+    email TEXT,
+    delivery_address TEXT NOT NULL DEFAULT '',
+    gst_number TEXT,
+    saved_shg_slugs_json TEXT NOT NULL DEFAULT '[]',
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS razorpay_events (
+    event_id TEXT PRIMARY KEY,
+    event_type TEXT NOT NULL,
+    received_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_shg_catalog_group_id ON shg_catalog (group_id);
+CREATE INDEX IF NOT EXISTS idx_incoming_orders_group_id ON incoming_orders (group_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_buyer_ledger_group_id ON buyer_ledger (group_id, updated_at);
+
+CREATE TABLE IF NOT EXISTS leader_notifications (
+    id TEXT PRIMARY KEY,
+    group_id TEXT NOT NULL,
+    notification_type TEXT NOT NULL DEFAULT 'incoming_buyer_order',
+    incoming_order_id TEXT,
+    title TEXT NOT NULL,
+    message TEXT NOT NULL,
+    buyer_name TEXT NOT NULL DEFAULT '',
+    item TEXT NOT NULL DEFAULT '',
+    quantity INTEGER NOT NULL DEFAULT 0,
+    order_source TEXT NOT NULL DEFAULT 'direct_app',
+    is_read INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_leader_notifications_group_id ON leader_notifications (group_id, created_at);

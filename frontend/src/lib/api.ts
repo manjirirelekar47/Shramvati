@@ -292,6 +292,37 @@ function buildDefaultMockProfiles(): Record<string, ProfileMeResponse> {
       invite_codes: {},
       updated_at: "2026-11-20T08:05:00Z",
     },
+    "22222222-2222-4222-8222-000000000099": {
+      user_id: "22222222-2222-4222-8222-000000000099",
+      group_id: "11111111-1111-4111-8111-000000000001",
+      role: "buyer",
+      canonical_role: "buyer",
+      display_name: "Buyer (Demo)",
+      phone: "9823011299",
+      profile_completed: true,
+      skills: [],
+      daily_hours: 0,
+      available_for_orders: false,
+      upi_id: null,
+      shg_name: "",
+      village_area: "",
+      group_upi_id: null,
+      does_production: false,
+      inspection_specialties: [],
+      invite_codes: {},
+      business_name: "Sahyadri Institutional Buyers",
+      email: "procurement@sahyadri.example",
+      delivery_address: "MG Road, Shivajinagar, Pune, Maharashtra 411005",
+      gst_number: "",
+      saved_shg_slugs: ["demo-enterprise-collective-a"],
+      buyer_stats: {
+        active_orders: 0,
+        total_orders: 0,
+        total_spent: "0.00",
+        pending_balance: "0.00",
+      },
+      updated_at: "2026-11-20T08:05:00Z",
+    },
     "22222222-2222-4222-8222-000000000004": {
       user_id: "22222222-2222-4222-8222-000000000004",
       group_id: "11111111-1111-4111-8111-000000000001",
@@ -437,7 +468,7 @@ function resolveMockSessionUser(roleHint?: string): {
       : canonical === "member"
       ? "22222222-2222-4222-8222-000000000002"
       : canonical === "buyer"
-      ? "22222222-2222-4222-8222-000000000004"
+      ? "22222222-2222-4222-8222-000000000099"
       : "22222222-2222-4222-8222-000000000003";
   return {
     userId,
@@ -2259,6 +2290,8 @@ export const apiClient = {
           ? "checker"
           : input.role === "member"
           ? "member"
+          : input.role === "buyer"
+          ? "buyer"
           : "leader";
       const memberId =
         input.memberId ||
@@ -2266,6 +2299,8 @@ export const apiClient = {
           ? "22222222-2222-4222-8222-000000000001"
           : roleKey === "member"
           ? "22222222-2222-4222-8222-000000000002"
+          : roleKey === "buyer"
+          ? "22222222-2222-4222-8222-000000000099"
           : "22222222-2222-4222-8222-000000000003");
       const mockToken = `demo.${btoa(
         JSON.stringify({ sub: memberId, group_id: "11111111-1111-4111-8111-000000000001", role: roleKey })
@@ -2283,6 +2318,8 @@ export const apiClient = {
             ? "Group Coordinator (Demo)"
             : roleKey === "member"
             ? "SHG Member (Demo)"
+            : roleKey === "buyer"
+            ? "Buyer (Demo)"
             : "Quality Checker (Demo)",
         profileCompleted: true,
       };
@@ -3349,12 +3386,12 @@ export const apiClient = {
         phone: null,
         profile_completed: true,
         skills: [],
-        daily_hours: 4.5,
-        available_for_orders: true,
+        daily_hours: canonicalRole === "buyer" ? 0 : 4.5,
+        available_for_orders: canonicalRole !== "buyer",
         upi_id: null,
-        shg_name: grpState?.groupName ?? "Demo Enterprise Collective A",
+        shg_name: canonicalRole === "buyer" ? "" : (grpState?.groupName ?? "Demo Enterprise Collective A"),
         village_area: "",
-        group_upi_id: "shramvati.shg@upi",
+        group_upi_id: canonicalRole === "buyer" ? null : "shramvati.shg@upi",
         does_production: canonicalRole === "member",
         inspection_specialties: [],
         invite_codes:
@@ -3364,6 +3401,12 @@ export const apiClient = {
                 member: grpState.memCode,
               }
             : {},
+        business_name: canonicalRole === "buyer" ? "" : undefined,
+        email: canonicalRole === "buyer" ? null : undefined,
+        delivery_address: canonicalRole === "buyer" ? "" : undefined,
+        gst_number: canonicalRole === "buyer" ? null : undefined,
+        saved_shg_slugs: canonicalRole === "buyer" ? [] : undefined,
+        buyer_stats: canonicalRole === "buyer" ? { active_orders: 0, total_orders: 0, total_spent: "0.00", pending_balance: "0.00" } : undefined,
         updated_at: new Date().toISOString(),
       };
     };
@@ -3407,15 +3450,47 @@ export const apiClient = {
       const updated: ProfileMeResponse = {
         ...current,
         display_name: input.display_name?.trim() || current.display_name,
-        skills: normalizedSkills,
+        phone:
+          current.canonical_role === "buyer" && input.phone !== undefined
+            ? input.phone?.trim() || null
+            : current.phone,
+        business_name:
+          current.canonical_role === "buyer" && input.business_name !== undefined
+            ? input.business_name?.trim() || ""
+            : current.business_name,
+        email:
+          current.canonical_role === "buyer" && input.email !== undefined
+            ? input.email?.trim() || null
+            : current.email,
+        delivery_address:
+          current.canonical_role === "buyer" && input.delivery_address !== undefined
+            ? input.delivery_address?.trim() || ""
+            : current.delivery_address,
+        gst_number:
+          current.canonical_role === "buyer" && input.gst_number !== undefined
+            ? input.gst_number?.trim().toUpperCase() || null
+            : current.gst_number,
+        saved_shg_slugs:
+          current.canonical_role === "buyer" && input.saved_shg_slugs !== undefined
+            ? Array.from(new Set(input.saved_shg_slugs.map((s) => s.trim()).filter(Boolean)))
+            : current.saved_shg_slugs,
+        skills: current.canonical_role === "buyer" ? [] : normalizedSkills,
         daily_hours:
-          input.daily_hours !== undefined ? input.daily_hours : current.daily_hours,
+          current.canonical_role === "buyer"
+            ? 0
+            : input.daily_hours !== undefined
+            ? input.daily_hours
+            : current.daily_hours,
         available_for_orders:
-          input.available_for_orders !== undefined
+          current.canonical_role === "buyer"
+            ? false
+            : input.available_for_orders !== undefined
             ? input.available_for_orders
             : current.available_for_orders,
         upi_id:
-          input.upi_id !== undefined
+          current.canonical_role === "buyer"
+            ? null
+            : input.upi_id !== undefined
             ? input.upi_id?.trim() || null
             : current.upi_id,
         shg_name:

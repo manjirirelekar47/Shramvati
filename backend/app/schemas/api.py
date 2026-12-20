@@ -1057,6 +1057,13 @@ class ProfileMeResponse(BaseModel):
     does_production: bool = False
     inspection_specialties: list[str] = Field(default_factory=list)
     invite_codes: dict[str, str] = Field(default_factory=dict)
+    # Dedicated Buyer profile fields (populated only when role == "buyer")
+    business_name: str | None = None
+    email: str | None = None
+    delivery_address: str | None = None
+    gst_number: str | None = None
+    saved_shg_slugs: list[str] = Field(default_factory=list)
+    buyer_stats: dict[str, Any] = Field(default_factory=dict)
     updated_at: str = ""
 
 
@@ -1071,6 +1078,12 @@ class ProfileMeUpdateInput(BaseModel):
     does_production: bool | None = None
     inspection_specialties: list[str] | None = None
     display_name: str | None = None
+    phone: str | None = None
+    business_name: str | None = None
+    email: str | None = None
+    delivery_address: str | None = None
+    gst_number: str | None = None
+    saved_shg_slugs: list[str] | None = None
 
 
 class MemberSchema(BaseModel):

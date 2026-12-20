@@ -409,7 +409,7 @@ export type AuthSessionResponse = {
   expiresIn: number;
   memberId: string;
   groupId: string;
-  role: "leader" | "member" | "checker";
+  role: "leader" | "member" | "checker" | "buyer";
   displayName: string;
   profileCompleted?: boolean;
 };
@@ -727,6 +727,18 @@ export type ProfileMeResponse = {
   does_production: boolean;
   inspection_specialties: string[];
   invite_codes: Record<string, string>;
+  // Dedicated Buyer profile fields
+  business_name?: string | null;
+  email?: string | null;
+  delivery_address?: string | null;
+  gst_number?: string | null;
+  saved_shg_slugs?: string[];
+  buyer_stats?: {
+    active_orders?: number;
+    total_orders?: number;
+    total_spent?: string;
+    pending_balance?: string;
+  };
   updated_at: string;
 };
 
@@ -741,6 +753,178 @@ export type ProfileMeUpdateInput = {
   does_production?: boolean;
   inspection_specialties?: string[];
   display_name?: string;
+  phone?: string | null;
+  business_name?: string | null;
+  email?: string | null;
+  delivery_address?: string | null;
+  gst_number?: string | null;
+  saved_shg_slugs?: string[];
+};
+
+export type PublicShgSummary = {
+  id: string;
+  name: string;
+  slug: string;
+  village_area?: string;
+  group_upi_id?: string | null;
+  member_count?: number;
+  active_items?: number;
+};
+
+export type StorefrontCatalogItem = {
+  id: string;
+  group_id?: string;
+  title: string;
+  category: "garments" | "food" | "handicrafts";
+  description?: string;
+  moq: number;
+  approx_price_min: string;
+  approx_price_max: string;
+  sample_photos: string[];
+  is_active?: boolean;
+  updated_at?: string;
+};
+
+export type StorefrontDetail = PublicShgSummary & {
+  catalog: StorefrontCatalogItem[];
+};
+
+export type IncomingPrecheckResult = {
+  deadline_parseable?: boolean;
+  days_remaining?: number;
+  budget_provided?: boolean;
+  available_capacity?: number;
+  available_members?: number;
+  capacity_ok?: boolean;
+  estimated_material_cost?: string;
+  estimated_wage_floor_cost?: string;
+  estimated_person_days?: string;
+  statutory_daily_wage_floor?: string;
+  minimum_fair_total?: string;
+  minimum_fair_per_unit?: string;
+  budget_ok?: boolean | null;
+  budget_shortfall?: string | null;
+  intake_agent?: string;
+  pricing_agent?: string;
+  allocation_agent?: string;
+  leader_action?: string;
+  leader_reason?: string;
+  quote_total?: string | null;
+  advance_pct?: number | null;
+  proposed_deadline?: string | null;
+};
+
+export type IncomingOrderRequest = {
+  id: string;
+  internal_order_id?: string | null;
+  shg_slug: string;
+  shg_name?: string | null;
+  order_source: string;
+  item: string;
+  category: "garments" | "food" | "handicrafts" | string;
+  quantity: number;
+  target_deadline: string;
+  reference_photo_url?: string | null;
+  delivery_notes: string;
+  delivery_address?: string | null;
+  buyer_contact: string;
+  buyer_name: string;
+  buyer_user_id?: string | null;
+  budget?: string | null;
+  buyer_actor_role: string;
+  is_self_shg_order: boolean;
+  conflict_of_interest_note?: string | null;
+  precheck_status: string;
+  precheck_result: IncomingPrecheckResult;
+  status: string;
+  advance_pct?: number | null;
+  proposed_deadline?: string | null;
+  quote_total?: string | null;
+  created_at: string;
+};
+
+export type PaymentReceiptItem = {
+  receipt_id: string;
+  amount: string;
+  method: string;
+  reference: string;
+  stage: string;
+  verified_by: string;
+  verified_at: string;
+};
+
+export type BuyerLedgerSummary = {
+  total_amount: string;
+  advance_paid: string;
+  balance_pending: string;
+  advance_pct?: number;
+  payment_status: "unpaid" | "advance_paid" | "balance_due" | "fully_paid" | string;
+  pending_confirmation?: string | null;
+  utr?: string | null;
+  proof_url?: string | null;
+  razorpay_link_url?: string | null;
+  receipts?: PaymentReceiptItem[];
+};
+
+export type BuyerOrderItem = IncomingOrderRequest & {
+  order_code?: string | null;
+  order_status?: string | null;
+  quality_passed?: boolean;
+  buyer_paid?: boolean;
+  shg_upi_id?: string | null;
+  ledger?: BuyerLedgerSummary | null;
+};
+
+export type BuyerReceivableRow = {
+  order_id: string;
+  order_code?: string;
+  buyer_name: string;
+  buyer_contact: string;
+  order: string;
+  quantity: number;
+  shg_name?: string;
+  shg_upi_id?: string | null;
+  total_amount: string;
+  advance_paid: string;
+  balance_pending: string;
+  advance_pct?: number;
+  payment_status: string;
+  pending_confirmation?: string | null;
+  razorpay_link_url?: string | null;
+  utr?: string | null;
+  proof_url?: string | null;
+  receipts?: PaymentReceiptItem[];
+  updated_at?: string;
+};
+
+export type BuyerEvidencePhoto = {
+  id: string;
+  order_id: string;
+  stage: string;
+  caption: string;
+  file_name?: string;
+  photo_url: string;
+  created_at: string;
+};
+
+export type LeaderNotificationItem = {
+  id: string;
+  group_id: string;
+  notification_type: string;
+  incoming_order_id?: string | null;
+  title: string;
+  message: string;
+  buyer_name: string;
+  item: string;
+  quantity: number;
+  order_source: string;
+  is_read: boolean;
+  created_at: string;
+};
+
+export type LeaderNotificationsResponse = {
+  unread_count: number;
+  notifications: LeaderNotificationItem[];
 };
 
 export type MemberItem = GroupMemberSummary & {

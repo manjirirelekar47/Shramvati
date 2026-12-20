@@ -18,6 +18,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { ProgressMetric } from "@/components/design-system/ProgressMetric";
+import { LeaderOrdersSubTabs } from "@/components/orders/LeaderOrdersSubTabs";
 import { ShareSlipModal } from "@/components/share/ShareSlipModal";
 import { copyTextToClipboard, type QuoteSlipData } from "@/lib/share-slip";
 import { Badge } from "@/components/ui/badge";
@@ -443,7 +444,8 @@ export default function OrdersPage() {
   }, [buyerPortalPaths, locale, role, selectedOrder]);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
+      <LeaderOrdersSubTabs />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-sans text-2xl font-bold tracking-tight text-ink-plum sm:text-3xl">

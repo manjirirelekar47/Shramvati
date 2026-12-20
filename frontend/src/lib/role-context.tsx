@@ -23,6 +23,7 @@ export type DemoRole = "leader" | "member" | "quality_checker" | "buyer";
 
 export const DEMO_ROLES: DemoRole[] = ["leader", "member", "quality_checker", "buyer"];
 export const DEFAULT_GROUP_ID = "11111111-1111-4111-8111-000000000001";
+export const BUYER_DEMO_USER_ID = "22222222-2222-4222-8222-000000000099";
 export const AFTER_LOGIN_PROFILE_ROUTE = "/profile";
 
 interface RoleContextValue {
@@ -232,6 +233,9 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
 
   const applyProfileToContext = useCallback((profile: ProfileMeResponse | null) => {
     setUserProfileState(profile);
+    if (profile?.canonical_role === "buyer") {
+      return;
+    }
     if (profile?.shg_name) {
       setGroupName(profile.shg_name);
       if (typeof window !== "undefined") {
@@ -284,7 +288,7 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
             : next === "member"
             ? "22222222-2222-4222-8222-000000000002"
             : next === "buyer"
-            ? "22222222-2222-4222-8222-000000000004"
+            ? BUYER_DEMO_USER_ID
             : "22222222-2222-4222-8222-000000000003";
         const canonical = next === "quality_checker" ? "checker" : next;
         const tok = `demo.${btoa(
@@ -324,7 +328,7 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
             : normalized === "member"
             ? "22222222-2222-4222-8222-000000000002"
             : normalized === "buyer"
-            ? "22222222-2222-4222-8222-000000000004"
+            ? BUYER_DEMO_USER_ID
             : "22222222-2222-4222-8222-000000000003";
         const canonical = normalized === "quality_checker" ? "checker" : normalized;
         const tok = `demo.${btoa(

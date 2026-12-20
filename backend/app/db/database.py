@@ -31,6 +31,7 @@ from app.core.sms import (
     send_otp_sms,
     verify_twilio_service_otp,
 )
+from app.db import marketplace
 from app.db.pg_adapter import PostgresConnectionAdapter
 from app.db.marketplace import ensure_marketplace_schema, mark_balance_due, sync_ledger_total
 from app.engines.allocation_engine import (
@@ -5886,37 +5887,44 @@ class ShramvatiDatabase:
         return bool(row["profile_completed"]) if row else True
 
     def get_my_profile(self, *, ctx: RequestContext) -> ProfileMeResponse:
+        if ctx.role == "buyer":
+            bp = marketplace.buyer_profile_get(self, str(ctx.user_id))
+            contact = bp.get("phone") or bp.get("email")
+            stats = marketplace.buyer_stats_for_profile(
+                self, str(ctx.user_id), contact=contact
+            )
+            return ProfileMeResponse(
+                user_id=str(ctx.user_id),
+                group_id=str(ctx.group_id),
+                role="buyer",
+                canonical_role="buyer",
+                display_name=bp["display_name"],
+                phone=bp.get("phone"),
+                profile_completed=bool(bp.get("business_name") or bp.get("delivery_address") or bp.get("phone")),
+                skills=[],
+                daily_hours=0.0,
+                available_for_orders=False,
+                upi_id=None,
+                shg_name="",
+                village_area="",
+                group_upi_id=None,
+                does_production=False,
+                inspection_specialties=[],
+                invite_codes={},
+                business_name=bp.get("business_name") or "",
+                email=bp.get("email"),
+                delivery_address=bp.get("delivery_address") or "",
+                gst_number=bp.get("gst_number"),
+                saved_shg_slugs=bp.get("saved_shg_slugs") or [],
+                buyer_stats=stats,
+                updated_at=bp.get("updated_at") or _utc_now(),
+            )
         with self._lock:
             member_row = self._conn.execute(
                 "SELECT * FROM members WHERE id = ? AND group_id = ?",
                 (ctx.user_id, ctx.group_id),
             ).fetchone()
             if not member_row:
-                if ctx.role == "buyer":
-                    grp_row = self._conn.execute(
-                        "SELECT * FROM groups WHERE id = ?",
-                        (ctx.group_id,),
-                    ).fetchone()
-                    return ProfileMeResponse(
-                        user_id=str(ctx.user_id),
-                        group_id=str(ctx.group_id),
-                        role="buyer",
-                        canonical_role="buyer",
-                        display_name="Buyer (Demo)",
-                        phone=None,
-                        profile_completed=True,
-                        skills=[],
-                        daily_hours=0.0,
-                        available_for_orders=False,
-                        upi_id=None,
-                        shg_name=str(grp_row["name"]) if grp_row else "Shramvati Marketplace",
-                        village_area=str(grp_row["village_area"] or "") if grp_row else "",
-                        group_upi_id=grp_row["group_upi_id"] if grp_row else None,
-                        does_production=False,
-                        inspection_specialties=[],
-                        invite_codes={},
-                        updated_at=_utc_now(),
-                    )
                 raise DomainValidationError(
                     "Profile record not found for the authenticated user."
                 )
@@ -5975,6 +5983,38 @@ class ShramvatiDatabase:
     def update_my_profile(
         self, payload: ProfileMeUpdateInput, *, ctx: RequestContext
     ) -> ProfileMeResponse:
+        if ctx.role == "buyer":
+            bp = marketplace.buyer_profile_upsert(self, str(ctx.user_id), payload)
+            contact = bp.get("phone") or bp.get("email")
+            stats = marketplace.buyer_stats_for_profile(
+                self, str(ctx.user_id), contact=contact
+            )
+            return ProfileMeResponse(
+                user_id=str(ctx.user_id),
+                group_id=str(ctx.group_id),
+                role="buyer",
+                canonical_role="buyer",
+                display_name=bp["display_name"],
+                phone=bp.get("phone"),
+                profile_completed=bool(bp.get("business_name") or bp.get("delivery_address") or bp.get("phone")),
+                skills=[],
+                daily_hours=0.0,
+                available_for_orders=False,
+                upi_id=None,
+                shg_name="",
+                village_area="",
+                group_upi_id=None,
+                does_production=False,
+                inspection_specialties=[],
+                invite_codes={},
+                business_name=bp.get("business_name") or "",
+                email=bp.get("email"),
+                delivery_address=bp.get("delivery_address") or "",
+                gst_number=bp.get("gst_number"),
+                saved_shg_slugs=bp.get("saved_shg_slugs") or [],
+                buyer_stats=stats,
+                updated_at=bp.get("updated_at") or _utc_now(),
+            )
         now = _utc_now()
         with self._lock:
             member_row = self._conn.execute(
@@ -5982,31 +6022,6 @@ class ShramvatiDatabase:
                 (ctx.user_id, ctx.group_id),
             ).fetchone()
             if not member_row:
-                if ctx.role == "buyer":
-                    grp_row = self._conn.execute(
-                        "SELECT * FROM groups WHERE id = ?",
-                        (ctx.group_id,),
-                    ).fetchone()
-                    return ProfileMeResponse(
-                        user_id=str(ctx.user_id),
-                        group_id=str(ctx.group_id),
-                        role="buyer",
-                        canonical_role="buyer",
-                        display_name="Buyer (Demo)",
-                        phone=None,
-                        profile_completed=True,
-                        skills=[],
-                        daily_hours=0.0,
-                        available_for_orders=False,
-                        upi_id=None,
-                        shg_name=str(grp_row["name"]) if grp_row else "Shramvati Marketplace",
-                        village_area=str(grp_row["village_area"] or "") if grp_row else "",
-                        group_upi_id=grp_row["group_upi_id"] if grp_row else None,
-                        does_production=False,
-                        inspection_specialties=[],
-                        invite_codes={},
-                        updated_at=_utc_now(),
-                    )
                 raise DomainValidationError(
                     "Profile record not found for the authenticated user."
                 )
