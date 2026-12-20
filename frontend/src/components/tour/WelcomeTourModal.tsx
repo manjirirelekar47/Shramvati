@@ -2,12 +2,12 @@
 
 import React, { useEffect } from "react";
 import { Compass, Map, Play, Sparkles, Volume2, X } from "lucide-react";
+import { TourRoleAvatar } from "@/components/tour/TourRoleAvatar";
 import { useI18n } from "@/lib/i18n";
 import { useTour } from "@/lib/tour-context";
 import {
+  getTourWelcomeHeroImage,
   TOUR_CHROME_COPY,
-  TOUR_ROLE_PORTRAIT,
-  TOUR_WELCOME_HERO_IMAGE,
 } from "@/lib/tour-data";
 
 export function WelcomeTourModal() {
@@ -56,9 +56,14 @@ export function WelcomeTourModal() {
         <div className="relative overflow-hidden border-b border-border-warm bg-canvas-peach">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={TOUR_WELCOME_HERO_IMAGE}
+            src={getTourWelcomeHeroImage(canonicalRole)}
             alt={copy.welcomeTitle(roleLabel)}
-            className="aspect-video w-full object-contain sm:h-56 sm:aspect-auto sm:object-cover sm:object-top"
+            data-testid="welcome-tour-hero-img"
+            className={
+              canonicalRole === "buyer"
+                ? "aspect-video w-full object-cover object-center sm:h-56 sm:aspect-auto"
+                : "aspect-video w-full object-contain sm:h-56 sm:aspect-auto sm:object-cover sm:object-top"
+            }
           />
           <button
             type="button"
@@ -71,11 +76,11 @@ export function WelcomeTourModal() {
           </button>
 
           <div className="flex items-center gap-3 border-t border-border-warm bg-surface-ivory px-5 py-3">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={TOUR_ROLE_PORTRAIT[canonicalRole]}
+            <TourRoleAvatar
+              role={canonicalRole}
               alt={roleLabel}
-              className="size-11 shrink-0 rounded-full border border-border-warm object-cover object-top"
+              className="size-11 border border-border-warm"
+              iconClassName="size-5"
             />
             <div className="min-w-0">
               <span className="inline-flex items-center gap-1 rounded-full bg-accent-terracotta/15 px-2.5 py-0.5 text-[11px] font-bold text-ink-plum">
