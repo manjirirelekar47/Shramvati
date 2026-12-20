@@ -63,10 +63,14 @@ const dictionaries = {
       tour: "Guided Tour",
       announcements: "Announcements",
       workOffers: "Work Offers",
-      incoming: "Incoming Requests",
-      receivables: "Buyer Receivables",
-      storefront: "Storefront Catalog",
-      buyerShop: "Buy as Buyer",
+      incoming: "Requests",
+      receivables: "Receivables",
+      storefront: "Catalog",
+      buyerShop: "Browse SHGs",
+      browseShgs: "Browse SHGs",
+      placeOrder: "Place Order",
+      myOrders: "My Orders",
+      payments: "Payments",
     },
     landing: {
       eyebrow: "Empowering Women’s Self-Help Groups",
@@ -89,7 +93,7 @@ const dictionaries = {
       },
       andMoreDesc:
         "Any product your group produces — with flexible units like kg, litres, jars, packs, sets, or pieces.",
-      howTitle: "How UNNATI works",
+      howTitle: "How SHRAMVATI works",
       howSubtitle:
         "Four simple steps from a buyer’s enquiry to group-approved pay.",
       steps: [
@@ -118,7 +122,7 @@ const dictionaries = {
             "Show every member why they got their amount in plain words, then release pay only after group approval.",
         },
       ],
-      pillarsTitle: "The Four Pillars of UNNATI",
+      pillarsTitle: "The Four Pillars of SHRAMVATI",
       pillarsSubtitle:
         "Suggested prices and plans stay transparent — your group makes every final call.",
       pillars: [
@@ -166,7 +170,7 @@ const dictionaries = {
       statusBadge: "Workspace Ready",
       comingSoonTitle: "Ready for feature integration",
       comingSoonBody:
-        "This screen shares the UNNATI theme, language switcher, role switcher, and API client.",
+        "This screen shares the SHRAMVATI theme, language switcher, role switcher, and API client.",
       backToOverview: "Back to Home",
     },
   },
@@ -215,10 +219,14 @@ const dictionaries = {
       tour: "मार्गदर्शक सहल",
       announcements: "घोषणा",
       workOffers: "कामाच्या संधी",
-      incoming: "आलेली मागणी",
-      receivables: "खरेदीदारांची येणी",
-      storefront: "स्टोअरफ्रंट कॅटलॉग",
-      buyerShop: "खरेदीदार म्हणून खरेदी",
+      incoming: "विनंत्या",
+      receivables: "येणे",
+      storefront: "कॅटलॉग",
+      buyerShop: "बचत गट पहा",
+      browseShgs: "बचत गट पहा",
+      placeOrder: "ऑर्डर द्या",
+      myOrders: "माझ्या ऑर्डर्स",
+      payments: "पेमेंट्स",
     },
     landing: {
       eyebrow: "महिला बचत गट सक्षमीकरण",
@@ -241,7 +249,7 @@ const dictionaries = {
       },
       andMoreDesc:
         "तुमचा गट जे बनवतो ते सर्व — किलो, लिटर, बरण्या, पॅकेट्स, सेट किंवा नग अशा सोप्या मोजमापांसह.",
-      howTitle: "उन्नती कसे काम करते",
+      howTitle: "श्रमवती कसे काम करते",
       howSubtitle: "ऑर्डर आल्यापासून गटाने मंजूर केलेल्या पेमेंटपर्यंत चार सोपे टप्पे.",
       steps: [
         {
@@ -269,7 +277,7 @@ const dictionaries = {
             "प्रत्येक सदस्याला मिळालेल्या रकमेचे सोपे कारण दाखवा आणि गटाच्या संमतीने पेमेंट द्या.",
         },
       ],
-      pillarsTitle: "उन्नतीचे चार आधारस्तंभ",
+      pillarsTitle: "श्रमवतीचे चार आधारस्तंभ",
       pillarsSubtitle: "सर्व हिशोब पारदर्शक राहतात — अंतिम निर्णय नेहमी तुमचा गट घेतो.",
       pillars: [
         {
@@ -364,10 +372,14 @@ const dictionaries = {
       tour: "गाइडेड टूर",
       announcements: "घोषणाएं",
       workOffers: "काम के प्रस्ताव",
-      incoming: "नए अनुरोध",
-      receivables: "खरीदारों की बकाया राशि",
-      storefront: "स्टोरफ्रंट कैटलॉग",
-      buyerShop: "खरीदार के रूप में खरीदें",
+      incoming: "अनुरोध",
+      receivables: "बकाया",
+      storefront: "कैटलॉग",
+      buyerShop: "SHG देखें",
+      browseShgs: "SHG देखें",
+      placeOrder: "ऑर्डर दें",
+      myOrders: "मेरे ऑर्डर",
+      payments: "भुगतान",
     },
     landing: {
       eyebrow: "महिला स्वयं सहायता समूह सशक्तिकरण",
@@ -390,7 +402,7 @@ const dictionaries = {
       },
       andMoreDesc:
         "आपका समूह जो भी बनाए — किलो, लीटर, जार, पैकेट, सेट या पीस जैसी लचीली इकाइयों के साथ।",
-      howTitle: "उन्नति कैसे काम करता है",
+      howTitle: "श्रमवती कैसे काम करता है",
       howSubtitle: "ऑर्डर मिलने से लेकर समूह द्वारा स्वीकृत भुगतान तक चार आसान कदम।",
       steps: [
         {
@@ -418,7 +430,7 @@ const dictionaries = {
             "हर सदस्य को आसान भाषा में उनकी कमाई बताएं और समूह की सहमति के बाद भुगतान जारी करें।",
         },
       ],
-      pillarsTitle: "उन्नति के चार स्तंभ",
+      pillarsTitle: "श्रमवती के चार स्तंभ",
       pillarsSubtitle: "हर हिसाब पारदर्शी रहता है — अंतिम फैसला हमेशा आपका समूह लेता है।",
       pillars: [
         {
@@ -464,7 +476,7 @@ const dictionaries = {
       statusBadge: "तैयार",
       comingSoonTitle: "एकीकरण के लिए तैयार",
       comingSoonBody:
-        "यह पेज साझा उन्नति थीम, भाषा स्विचर, भूमिका स्विचर और API क्लाइंट से जुड़ा है।",
+        "यह पेज साझा श्रमवती थीम, भाषा स्विचर, भूमिका स्विचर और API क्लाइंट से जुड़ा है।",
       backToOverview: "मुख्य पृष्ठ पर जाएं",
     },
   },

@@ -34,20 +34,17 @@ describe("Role-Based Access & Navigation", () => {
     expect(leaderNav.primaryNav.map((n) => n.href)).toEqual([
       "/",
       "/orders",
+      "/storefront/manage",
       "/proposals",
       "/payouts",
-      "/agents",
-      "/incoming-requests",
-      "/buyer/receivables",
-      "/buyer",
     ]);
     expect(leaderNav.moreNav.map((n) => n.href)).toEqual([
       "/costing",
       "/allocation",
       "/approvals",
-      "/announcements",
       "/evidence",
-      "/storefront/manage",
+      "/announcements",
+      "/agents",
     ]);
 
     const memberNav = getRoleNavigation("member");
@@ -63,7 +60,6 @@ describe("Role-Based Access & Navigation", () => {
       "/work-offers",
       "/announcements",
       "/agents",
-      "/buyer",
     ]);
 
     const checkerNav = getRoleNavigation("quality_checker");
@@ -79,8 +75,18 @@ describe("Role-Based Access & Navigation", () => {
     expect(checkerNav.moreNav.map((n) => n.href)).toEqual([
       "/announcements",
       "/evidence",
-      "/buyer",
     ]);
+
+    const buyerNav = getRoleNavigation("buyer");
+    expect(buyerNav.postLoginHome).toBe("/buyer");
+    expect(buyerNav.defaultHome).toBe("/buyer");
+    expect(buyerNav.primaryNav.map((n) => n.href)).toEqual([
+      "/buyer",
+      "/buyer/place-order",
+      "/buyer/orders",
+      "/buyer/payments",
+    ]);
+    expect(buyerNav.moreNav).toEqual([]);
   });
 
   it("enforces route guards cleanly across roles and subpaths", () => {
@@ -99,9 +105,18 @@ describe("Role-Based Access & Navigation", () => {
     expect(canRoleAccessPath("checker", "/orders/123")).toBe(true);
     expect(canRoleAccessPath("checker", "/payouts")).toBe(true);
     expect(canRoleAccessPath("checker", "/costing")).toBe(false);
-    expect(canRoleAccessPath("buyer", "/buyer/receivables")).toBe(true);
+    // Strict Buyer vs Leader route separation
+    expect(canRoleAccessPath("leader", "/buyer/receivables")).toBe(true);
+    expect(canRoleAccessPath("buyer", "/buyer/receivables")).toBe(false);
+    expect(canRoleAccessPath("buyer", "/orders")).toBe(false);
+    expect(canRoleAccessPath("buyer", "/costing")).toBe(false);
+    expect(canRoleAccessPath("buyer", "/incoming-requests")).toBe(false);
+    expect(canRoleAccessPath("buyer", "/buyer/place-order")).toBe(true);
+    expect(canRoleAccessPath("buyer", "/buyer/orders")).toBe(true);
+    expect(canRoleAccessPath("buyer", "/buyer/payments")).toBe(true);
     expect(canRoleAccessPath("buyer", "/shg/demo-enterprise-collective-a")).toBe(true);
     expect(canRoleAccessPath("member", "/shg/demo-enterprise-collective-a")).toBe(true);
+    expect(canRoleAccessPath("member", "/buyer/receivables")).toBe(false);
     expect(getRoleNavigation("buyer").defaultHome).toBe("/buyer");
 
     expect(canRoleAccessPath("member", "/work-offers")).toBe(true);
@@ -116,8 +131,10 @@ describe("Role-Based Access & Navigation", () => {
     expect(canRoleAccessPath("member", "/profile")).toBe(true);
     expect(canRoleAccessPath("leader", "/profile")).toBe(true);
     expect(canRoleAccessPath("checker", "/profile")).toBe(true);
+    expect(canRoleAccessPath("buyer", "/profile")).toBe(true);
     expect(canRoleAccessPath("member", "/")).toBe(true);
     expect(canRoleAccessPath("checker", "/login")).toBe(true);
+    expect(canRoleAccessPath("buyer", "/")).toBe(false);
     expect(canRoleAccessPath("leader", "/announcements")).toBe(true);
     expect(canRoleAccessPath("member", "/announcements")).toBe(true);
     expect(canRoleAccessPath("checker", "/announcements")).toBe(true);

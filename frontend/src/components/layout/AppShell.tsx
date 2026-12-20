@@ -22,6 +22,7 @@ import { ShramvatiLogo } from "@/components/brand/ShramvatiLogo";
 import { ShramvatiMark } from "@/components/brand/ShramvatiMark";
 import { PolicyAssistantDrawer } from "@/components/assistant/PolicyAssistantDrawer";
 import { HeaderReadAloudButton } from "@/components/layout/HeaderReadAloudButton";
+import { LeaderNotificationBell } from "@/components/orders/LeaderNotificationBell";
 import { Footer } from "@/components/layout/Footer";
 import { TourWorkspaceMount } from "@/components/tour/TourWorkspaceMount";
 import { Badge } from "@/components/ui/badge";
@@ -69,8 +70,13 @@ import {
   getRolesForPath,
   getRouteGuardCopy,
   getSwitchAccountCopy,
+  isBuyerOrderMilestonePath,
   toDemoRole,
 } from "@/lib/role-access";
+import {
+  INCOMING_REQUESTS_CHANGED_EVENT,
+  marketplaceApi,
+} from "@/lib/marketplace-api";
 import { DEMO_ROLES, type DemoRole, useRole } from "@/lib/role-context";
 import { useTour } from "@/lib/tour-context";
 import type { Announcement } from "@/types/api";
@@ -125,22 +131,47 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const mobilePrimaryNav = roleNav.mobileNav;
   const isHome = pathname === "/";
   const isLoginPage = pathname === "/login" || pathname.startsWith("/login/");
-  const isBuyerPage = pathname === "/buyer" || pathname.startsWith("/buyer/");
+  const isPublicStorefront = pathname.startsWith("/shg/");
+  const isGuestBuyerMilestone = isBuyerOrderMilestonePath(pathname);
+  const isBuyerWorkspacePage =
+    pathname === "/buyer" ||
+    pathname.startsWith("/buyer/place-order") ||
+    pathname.startsWith("/buyer/orders") ||
+    pathname.startsWith("/buyer/payments");
   const isOrdersPath = pathname === "/orders" || pathname.startsWith("/orders/");
-  const hideWorkspaceChrome = isLoginPage || isBuyerPage;
-  const requiresAuth = !isLoginPage && !isBuyerPage;
+  const isLeaderOrdersSubRoute =
+    pathname === "/incoming-requests" ||
+    pathname.startsWith("/incoming-requests/") ||
+    pathname === "/buyer/receivables" ||
+    pathname.startsWith("/buyer/receivables/");
+  const isBuyerRole = effectiveRole === "buyer";
+  const hideWorkspaceChrome =
+    isLoginPage ||
+    isPublicStorefront ||
+    (isGuestBuyerMilestone && (!readyForClientRole || !isAuthenticated));
+  const requiresAuth =
+    !isLoginPage && !isPublicStorefront && !isGuestBuyerMilestone;
   const isMemberRedirectingFromOrders =
     readyForClientRole &&
     isAuthenticated &&
     effectiveRole === "member" &&
     isOrdersPath;
+  const isBuyerRedirectingFromHome =
+    readyForClientRole &&
+    isAuthenticated &&
+    effectiveRole === "buyer" &&
+    isHome;
   const showAuthPending =
     (requiresAuth && (!readyForClientRole || !isAuthenticated)) ||
-    isMemberRedirectingFromOrders;
+    isMemberRedirectingFromOrders ||
+    isBuyerRedirectingFromHome;
   const isAllowedRoute =
     isLoginPage ||
-    isBuyerPage ||
+    isPublicStorefront ||
+    isGuestBuyerMilestone ||
     canRoleAccessPath(effectiveRole, pathname);
+
+  const [pendingIncomingCount, setPendingIncomingCount] = useState(0);
 
   useEffect(() => {
     if (readyForClientRole && requiresAuth && !isAuthenticated) {
@@ -151,8 +182,42 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (isMemberRedirectingFromOrders) {
       router.replace("/work-offers");
+    } else if (isBuyerRedirectingFromHome) {
+      router.replace("/buyer");
     }
-  }, [isMemberRedirectingFromOrders, router]);
+  }, [isBuyerRedirectingFromHome, isMemberRedirectingFromOrders, router]);
+
+  useEffect(() => {
+    if (!readyForClientRole || !isAuthenticated || effectiveRole !== "leader" || hideWorkspaceChrome) {
+      return;
+    }
+    let active = true;
+    const loadCount = () => {
+      marketplaceApi
+        .listIncomingOrders({ role: "leader" })
+        .then((rows) => {
+          if (!active) return;
+          const pending = rows.filter((r) => r.status === "incoming").length;
+          setPendingIncomingCount(pending);
+        })
+        .catch(() => {
+          // Ignore badge count errors offline
+        });
+    };
+    loadCount();
+    window.addEventListener(INCOMING_REQUESTS_CHANGED_EVENT, loadCount);
+    const onStorage = (e: StorageEvent) => {
+      if (!e.key || e.key.includes("mock_incoming") || e.key.includes("leader_notifications")) {
+        loadCount();
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => {
+      active = false;
+      window.removeEventListener(INCOMING_REQUESTS_CHANGED_EVENT, loadCount);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, [effectiveRole, hideWorkspaceChrome, isAuthenticated, pathname, readyForClientRole]);
 
   const isSignedInSession = readyForClientRole && isAuthenticated;
   const switchCopy = getSwitchAccountCopy(locale, isSignedInSession);
@@ -171,7 +236,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 
   useEffect(() => {
-    if (hideWorkspaceChrome || !isSignedInSession) return;
+    if (hideWorkspaceChrome || !isSignedInSession || isBuyerRole) return;
     let active = true;
     const loader = isMockModeEnabled()
       ? Promise.resolve(readMockAnnouncements())
@@ -186,7 +251,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, [announcementSyncNonce, effectiveRole, hideWorkspaceChrome, isSignedInSession, locale]);
+  }, [announcementSyncNonce, effectiveRole, hideWorkspaceChrome, isBuyerRole, isSignedInSession, locale]);
 
   useEffect(() => {
     if (hideWorkspaceChrome || !isSignedInSession) return;
@@ -374,24 +439,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             )}
           </div>
 
-          {/* Center: Role-Filtered 5 Main Links + Clean "More" Dropdown (hidden on /login and /buyer) */}
+          {/* Center: Role-Filtered Compact Links + Optional "More" Dropdown (hidden on /login & public storefront) */}
           {!hideWorkspaceChrome && (
             <nav
               aria-label="Primary navigation"
               data-testid="desktop-primary-nav"
-              className="hidden min-w-0 items-center justify-center gap-1.5 lg:flex"
+              className="hidden min-w-0 flex-1 items-center justify-center gap-1 lg:flex xl:gap-1.5"
             >
               {primaryDesktopNav.map((item) => {
                 const isActive =
                   item.href === "/"
                     ? pathname === "/"
+                    : item.href === "/buyer"
+                    ? pathname === "/buyer"
+                    : item.href === "/orders" && effectiveRole === "leader"
+                    ? pathname === "/orders" ||
+                      pathname.startsWith("/orders/") ||
+                      isLeaderOrdersSubRoute
                     : pathname === item.href || pathname.startsWith(`${item.href}/`);
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
                     className={cn(
-                      "relative inline-flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-plum xl:px-4",
+                      "relative inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-plum xl:px-3.5 xl:text-sm",
                       isActive
                         ? "text-white"
                         : "text-ink-plum hover:bg-canvas-peach/70"
@@ -406,100 +477,117 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       />
                     )}
                     <span className="relative z-10">{t.nav[item.labelKey]}</span>
+                    {item.href === "/orders" &&
+                      effectiveRole === "leader" &&
+                      pendingIncomingCount > 0 && (
+                        <span
+                          data-testid="nav-incoming-count-badge"
+                          className={cn(
+                            "relative z-10 inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] leading-none font-bold tabular-nums",
+                            isActive
+                              ? "bg-white text-accent-terracotta"
+                              : "bg-accent-terracotta text-white"
+                          )}
+                        >
+                          {pendingIncomingCount}
+                        </span>
+                      )}
                   </Link>
                 );
               })}
 
-              <div className="relative shrink-0" ref={moreMenuRef}>
-                <button
-                  type="button"
-                  data-testid="more-menu-trigger"
-                  aria-expanded={moreOpen}
-                  aria-haspopup="menu"
-                  onClick={() => setMoreOpen((prev) => !prev)}
-                  className={cn(
-                    "relative inline-flex min-h-10 items-center gap-1 whitespace-nowrap rounded-full px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-plum xl:px-4",
-                    isPartnerRouteActive
-                      ? "text-white"
-                      : "text-ink-plum hover:bg-canvas-peach/70"
-                  )}
-                >
-                  {isPartnerRouteActive && (
-                    <motion.span
-                      layoutId="shramvati-nav-pill"
-                      transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                      className="absolute inset-0 rounded-full bg-accent-terracotta"
+              {partnerRoutes.length > 0 && (
+                <div className="relative shrink-0" ref={moreMenuRef}>
+                  <button
+                    type="button"
+                    data-testid="more-menu-trigger"
+                    aria-expanded={moreOpen}
+                    aria-haspopup="menu"
+                    onClick={() => setMoreOpen((prev) => !prev)}
+                    className={cn(
+                      "relative inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-plum xl:px-3.5 xl:text-sm",
+                      isPartnerRouteActive
+                        ? "text-white"
+                        : "text-ink-plum hover:bg-canvas-peach/70"
+                    )}
+                  >
+                    {isPartnerRouteActive && (
+                      <motion.span
+                        layoutId="shramvati-nav-pill"
+                        transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                        className="absolute inset-0 rounded-full bg-accent-terracotta"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="relative z-10">{t.moreLabel}</span>
+                    {hasAnnouncementsInMore && unreadAnnouncementCount > 0 && (
+                      <span
+                        data-testid="more-announcements-unread-badge"
+                        aria-label={`${unreadAnnouncementCount} unread`}
+                        className={cn(
+                          "relative z-10 inline-block size-2 shrink-0 rounded-full",
+                          isPartnerRouteActive ? "bg-surface-ivory" : "bg-accent-terracotta"
+                        )}
+                      />
+                    )}
+                    <ChevronDown
+                      className={cn(
+                        "relative z-10 size-4 transition-transform duration-150",
+                        moreOpen && "rotate-180"
+                      )}
                       aria-hidden="true"
                     />
-                  )}
-                  <span className="relative z-10">{t.moreLabel}</span>
-                  {hasAnnouncementsInMore && unreadAnnouncementCount > 0 && (
-                    <span
-                      data-testid="more-announcements-unread-badge"
-                      aria-label={`${unreadAnnouncementCount} unread`}
-                      className={cn(
-                        "relative z-10 inline-block size-2 shrink-0 rounded-full",
-                        isPartnerRouteActive ? "bg-surface-ivory" : "bg-accent-terracotta"
-                      )}
-                    />
-                  )}
-                  <ChevronDown
-                    className={cn(
-                      "relative z-10 size-4 transition-transform duration-150",
-                      moreOpen && "rotate-180"
-                    )}
-                    aria-hidden="true"
-                  />
-                </button>
+                  </button>
 
-                {moreOpen && (
-                  <div
-                    role="menu"
-                    aria-label="Additional workspace pages"
-                    data-testid="more-menu-dropdown"
-                    className="absolute right-0 z-50 mt-2 w-64 rounded-2xl border border-border-warm bg-surface-ivory p-2 shadow-sm"
-                  >
-                    {partnerRoutes.map((item) => {
-                      const Icon = item.icon;
-                      const active =
-                        pathname === item.href ||
-                        pathname.startsWith(`${item.href}/`);
-                      return (
-                        <Link
-                          key={item.href}
-                          href={item.href}
-                          role="menuitem"
-                          onClick={() => setMoreOpen(false)}
-                          className={cn(
-                            "flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-plum",
-                            active
-                              ? "bg-canvas-peach text-ink-plum font-semibold"
-                              : "text-ink-body hover:bg-canvas-peach/60 hover:text-ink-plum"
-                          )}
-                        >
-                          <Icon className="size-4 shrink-0 text-accent-terracotta" />
-                          <span>{t.nav[item.labelKey]}</span>
-                          {item.href === "/announcements" && unreadAnnouncementCount > 0 && (
-                            <span
-                              data-testid="menu-announcements-unread-badge"
-                              aria-label={`${unreadAnnouncementCount} unread`}
-                              className="ml-auto inline-block size-2 shrink-0 rounded-full bg-accent-terracotta"
-                            />
-                          )}
-                        </Link>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+                  {moreOpen && (
+                    <div
+                      role="menu"
+                      aria-label="Additional workspace pages"
+                      data-testid="more-menu-dropdown"
+                      className="absolute right-0 z-50 mt-2 w-60 rounded-2xl border border-border-warm bg-surface-ivory p-2 shadow-md"
+                    >
+                      {partnerRoutes.map((item) => {
+                        const Icon = item.icon;
+                        const active =
+                          pathname === item.href ||
+                          pathname.startsWith(`${item.href}/`);
+                        return (
+                          <Link
+                            key={item.href}
+                            href={item.href}
+                            role="menuitem"
+                            onClick={() => setMoreOpen(false)}
+                            className={cn(
+                              "flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-plum",
+                              active
+                                ? "bg-canvas-peach text-ink-plum font-semibold"
+                                : "text-ink-body hover:bg-canvas-peach/60 hover:text-ink-plum"
+                            )}
+                          >
+                            <Icon className="size-4 shrink-0 text-accent-terracotta" />
+                            <span>{t.nav[item.labelKey]}</span>
+                            {item.href === "/announcements" && unreadAnnouncementCount > 0 && (
+                              <span
+                                data-testid="menu-announcements-unread-badge"
+                                aria-label={`${unreadAnnouncementCount} unread`}
+                                className="ml-auto inline-block size-2 shrink-0 rounded-full bg-accent-terracotta"
+                              />
+                            )}
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
             </nav>
           )}
 
-          {/* Row 1 Right: Minimal Controls (/login & /buyer show Locale + Read Aloud; Workspace shows Role/User Pill + Logout + Tablet Menu) */}
+          {/* Row 1 Right: Minimal Controls (/login & public storefront show Locale + Read Aloud; Workspace shows Role/User Pill + Logout + Tablet Menu) */}
           <div
             className={cn(
               "flex min-w-0 shrink-0 items-center justify-end gap-1 sm:gap-2",
-              hideWorkspaceChrome && isBuyerPage && "flex-wrap sm:flex-nowrap"
+              hideWorkspaceChrome && (isGuestBuyerMilestone || isPublicStorefront) && "flex-wrap sm:flex-nowrap"
             )}
           >
             {hideWorkspaceChrome ? (
@@ -534,7 +622,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
                 <HeaderReadAloudButton />
 
-                {isBuyerPage && (
+                {(isGuestBuyerMilestone || isBuyerWorkspacePage) && (
                   <span className="inline-flex h-9 items-center rounded-full border border-border-warm bg-canvas-peach/65 px-3 text-xs font-semibold text-ink-plum">
                     {t.buyerViewBadge}
                   </span>
@@ -546,6 +634,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 data-testid="header-account-controls"
                 className="flex min-w-0 items-center gap-2"
               >
+                <LeaderNotificationBell />
                 {readyForClientRole && canSwitchRole ? (
                   <Select
                     value={effectiveRole}
@@ -770,7 +859,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 data-testid="header-help-and-tour"
                 className="flex min-w-0 shrink-0 items-center justify-end gap-1 sm:gap-2"
               >
-                {readyForClientRole && isSignedInSession && (
+                {readyForClientRole && isSignedInSession && !isBuyerRole && (
                   <button
                     type="button"
                     onClick={() => {
@@ -800,7 +889,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </button>
                 )}
 
-                <PolicyAssistantDrawer />
+                {!isBuyerRole && <PolicyAssistantDrawer />}
 
                 {readyForClientRole && isSignedInSession && (
                   <Link
@@ -830,8 +919,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
       </header>
 
-      {/* Top Pop-Up Announcement Banner (hidden on /login, /buyer/*, or once dismissed) */}
-      {!hideWorkspaceChrome && isSignedInSession && latestUnseenAnnouncement && (
+      {/* Top Pop-Up Announcement Banner (hidden on /login, buyer role, or once dismissed) */}
+      {!isBuyerRole && !hideWorkspaceChrome && isSignedInSession && latestUnseenAnnouncement && (
         <div
           role="region"
           aria-label={annCopy.bannerBadge}
@@ -984,8 +1073,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
       </main>
 
-      {/* Interactive Onboarding Tour & Companion Pill (workspace only) */}
-      {!hideWorkspaceChrome && isSignedInSession && <TourWorkspaceMount />}
+      {/* Interactive Onboarding Tour & Companion Pill (internal SHG workspace only) */}
+      {!hideWorkspaceChrome && isSignedInSession && !isBuyerRole && <TourWorkspaceMount />}
 
       {/* Warm Editorial Footer (hidden during initial auth check and on print/PDF) */}
       {!showAuthPending && <Footer hasMobileBottomNav={!hideWorkspaceChrome} />}

@@ -93,24 +93,38 @@ export const ROLE_ACCESS_MAP: Record<CanonicalRole, RoleAccessDefinition> = {
     "leader",
     "leader",
     "/orders",
-    ["/", "/orders", "/proposals", "/payouts", "/agents", "/incoming-requests", "/buyer/receivables", "/buyer"],
-    ["/costing", "/allocation", "/approvals", "/announcements", "/evidence", "/storefront/manage"]
+    ["/", "/orders", "/storefront/manage", "/proposals", "/payouts"],
+    ["/costing", "/allocation", "/approvals", "/evidence", "/announcements", "/agents"]
   ),
   member: buildRoleDefinition(
     "member",
     "member",
     "/work-log",
     ["/", "/work-log", "/payouts", "/approvals"],
-    ["/work-offers", "/announcements", "/agents", "/buyer"]
+    ["/work-offers", "/announcements", "/agents"]
   ),
   checker: buildRoleDefinition(
     "checker",
     "quality_checker",
     "/quality",
     ["/", "/quality", "/orders", "/payouts", "/agents"],
-    ["/announcements", "/evidence", "/buyer"]
+    ["/announcements", "/evidence"]
   ),
-  buyer: buildRoleDefinition("buyer", "buyer", "/buyer", ["/buyer"], ["/orders"]),
+  buyer: buildRoleDefinition(
+    "buyer",
+    "buyer",
+    "/buyer",
+    ["/buyer", "/buyer/place-order", "/buyer/orders", "/buyer/payments"],
+    []
+  ),
+};
+
+// Extra internal routes accessible to specific roles without bloating top nav
+const EXTRA_ALLOWED_ROUTES: Record<CanonicalRole, string[]> = {
+  leader: ["/incoming-requests", "/buyer/receivables"],
+  member: [],
+  checker: [],
+  buyer: ["/shg"],
 };
 
 export function normalizePathname(pathname: string): string {
@@ -120,12 +134,26 @@ export function normalizePathname(pathname: string): string {
   return trimmed || "/";
 }
 
+export function isBuyerOrderMilestonePath(pathname: string): boolean {
+  const normalizedPath = normalizePathname(pathname);
+  if (!normalizedPath.startsWith("/buyer/")) return false;
+  const segment = normalizedPath.slice("/buyer/".length).split("/")[0] ?? "";
+  if (!segment) return false;
+  // Exclude app sub-routes so only /buyer/[orderId] is treated as a shareable milestone link
+  return !["place-order", "orders", "payments", "receivables"].includes(segment);
+}
+
 export function canRoleAccessPath(
   role: string | DemoRole | null | undefined,
   pathname: string
 ): boolean {
   const normalizedPath = normalizePathname(pathname);
-  if (normalizedPath === "/buyer" || normalizedPath.startsWith("/buyer/") || normalizedPath.startsWith("/shg/")) {
+  // Public SHG storefront links are always accessible
+  if (normalizedPath.startsWith("/shg/")) {
+    return true;
+  }
+  // Signed buyer milestone portal link (/buyer/[orderId]) is accessible via capability token or role
+  if (isBuyerOrderMilestonePath(normalizedPath)) {
     return true;
   }
   if (normalizedPath === "/profile" || normalizedPath.startsWith("/profile/")) {
@@ -135,10 +163,17 @@ export function canRoleAccessPath(
     return true;
   }
   const key = normalizeRoleKey(role);
-  const allowed = ROLE_ACCESS_MAP[key].allowedRoutes;
+  // Buyers stay strictly inside the buyer workspace (do not open internal SHG home/tools)
+  if (key === "buyer" && normalizedPath === "/") {
+    return false;
+  }
+  const allowed = [
+    ...ROLE_ACCESS_MAP[key].allowedRoutes,
+    ...EXTRA_ALLOWED_ROUTES[key],
+  ];
   return allowed.some((route) => {
-    if (route === "/") {
-      return normalizedPath === "/";
+    if (route === "/" || route === "/buyer") {
+      return normalizedPath === route;
     }
     return (
       normalizedPath === route || normalizedPath.startsWith(`${route}/`)
@@ -156,18 +191,18 @@ export function getRoleNavigation(
   return {
     role: def.role,
     demoRole: def.demoRole,
-    postLoginHome: POST_LOGIN_HOME,
+    postLoginHome: key === "buyer" ? "/buyer" : POST_LOGIN_HOME,
     defaultHome: def.defaultHome,
     primaryNav,
     moreNav,
     mobileNav: primaryNav.slice(0, 4),
     allNav: [...primaryNav, ...moreNav],
-    allowedRoutes: def.allowedRoutes,
+    allowedRoutes: [...def.allowedRoutes, ...EXTRA_ALLOWED_ROUTES[key]],
   };
 }
 
 export function getRolesForPath(pathname: string): CanonicalRole[] {
-  const roles: CanonicalRole[] = ["leader", "member", "checker"];
+  const roles: CanonicalRole[] = ["leader", "member", "checker", "buyer"];
   return roles.filter((candidate) => canRoleAccessPath(candidate, pathname));
 }
 
@@ -315,7 +350,7 @@ export function getLoginPageCopy(locale: Locale) {
       changeNumberCta: "नंबर बदला",
       otpSentNote: (masked: string) => `${masked} वर SMS द्वारे OTP पाठवला आहे.`,
       otpMockNote: (code: string) => `डेमो मोड SMS सिम्युलेशन · OTP: ${code}`,
-      footerPrompt: "उन्नतीवर नवीन आहात?",
+      footerPrompt: "श्रमवतीवर नवीन आहात?",
       footerAction: "तुमच्या गट प्रमुखांशी संपर्क साधा",
       footerHelpNote:
         "डेमो माहिती: येथे सर्व तीन भूमिका पासवर्डशिवाय तयार आहेत — वर कोणतीही भूमिका निवडा आणि 'पुढे जा' दाबा.",
@@ -332,7 +367,7 @@ export function getLoginPageCopy(locale: Locale) {
       registerGroupCta: "नवीन गट तयार करा",
       registeringGroupCta: "गट तयार होत आहे...",
       eyebrow: "सामायिक गट कार्यक्षेत्र • डेमो प्रवेश",
-      pageTitle: "उन्नती डेमो लॉगिन",
+      pageTitle: "श्रमवती डेमो लॉगिन",
       pageSubtitle:
         "एकाच थेट बचत गट ऑर्डरवर काम पाहण्यासाठी कोणतीही भूमिका निवडा. सर्व खाती काल्पनिक डेमो लॉगिन आहेत — पासवर्डची गरज नाही.",
       demoDisclaimerBadge: "काल्पनिक डेमो लॉगिन • पासवर्ड लागत नाही",
@@ -416,7 +451,7 @@ export function getLoginPageCopy(locale: Locale) {
       changeNumberCta: "नंबर बदलें",
       otpSentNote: (masked: string) => `${masked} पर SMS द्वारा OTP भेजा गया है।`,
       otpMockNote: (code: string) => `डेमो मोड SMS सिमुलेशन · OTP: ${code}`,
-      footerPrompt: "उन्नति पर नए हैं?",
+      footerPrompt: "श्रमवती पर नए हैं?",
       footerAction: "अपने समूह प्रमुख से संपर्क करें",
       footerHelpNote:
         "डेमो नोट: डेमो मोड में सभी तीन भूमिकाएं बिना पासवर्ड के उपलब्ध हैं — कोई भी भूमिका चुनें और जारी रखें।",
@@ -433,7 +468,7 @@ export function getLoginPageCopy(locale: Locale) {
       registerGroupCta: "नया समूह बनाएं",
       registeringGroupCta: "समूह बन रहा है...",
       eyebrow: "साझा समूह कार्यक्षेत्र • डेमो प्रवेश",
-      pageTitle: "उन्नति डेमो लॉगिन",
+      pageTitle: "श्रमवती डेमो लॉगिन",
       pageSubtitle:
         "एक ही लाइव स्वयं सहायता समूह ऑर्डर डेटा देखने के लिए अपनी भूमिका चुनें। सभी खाते काल्पनिक डेमो लॉगिन हैं — पासवर्ड की आवश्यकता नहीं है।",
       demoDisclaimerBadge: "काल्पनिक डेमो लॉगिन • पासवर्ड जरूरी नहीं",
@@ -516,7 +551,7 @@ export function getLoginPageCopy(locale: Locale) {
     changeNumberCta: "Change number",
     otpSentNote: (masked: string) => `SMS OTP sent to ${masked}.`,
     otpMockNote: (code: string) => `Demo mode SMS simulation · OTP: ${code}`,
-    footerPrompt: "New to UNNATI?",
+    footerPrompt: "New to SHRAMVATI?",
     footerAction: "Contact your group leader",
     footerHelpNote:
       "Demo note: All three fictional demo accounts open immediately without a password — pick any role above and press Continue.",
