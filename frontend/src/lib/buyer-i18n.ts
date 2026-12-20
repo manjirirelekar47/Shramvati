@@ -24,8 +24,16 @@ export interface BuyerFeatureCopy {
     all: string;
     garments: string;
     food: string;
+    food_products: string;
     handicrafts: string;
+    bags_packaging: string;
+    handloom_textiles: string;
+    personal_care: string;
+    festive_gifting: string;
+    other: string;
   };
+  customCategoryLabel: string;
+  customCategoryPlaceholder: string;
   paymentStatuses: {
     unpaid: string;
     advance_paid: string;
@@ -83,6 +91,30 @@ export interface BuyerFeatureCopy {
     emptyBody: string;
     placeDirectCta: string;
     myOrdersCta: string;
+    recommendedHeading: string;
+    nearYouBadge: string;
+    matchesNeedsBadge: string;
+    noItemsYetBadge: string;
+  };
+  buyerAuth: {
+    signInTab: string;
+    createAccountTab: string;
+    heading: string;
+    subtitle: string;
+    nameLabel: string;
+    namePlaceholder: string;
+    phoneLabel: string;
+    phonePlaceholder: string;
+    businessLabel: string;
+    businessPlaceholder: string;
+    addressLabel: string;
+    addressPlaceholder: string;
+    submitBtn: string;
+    submittingBtn: string;
+    emptyNameError: string;
+    invalidPhoneError: string;
+    failedError: string;
+    independentNote: string;
   };
   storefront: {
     eyebrow: string;
@@ -102,6 +134,10 @@ export interface BuyerFeatureCopy {
     deliveryAddressLabel: string;
     budgetLabel: string;
     photoUrlLabel: string;
+    uploadPhotoLabel: string;
+    removePhotoBtn: string;
+    photoUploadHint: string;
+    profileSyncedNote: string;
     notesLabel: string;
     sendRequestBtn: string;
     sendingBtn: string;
@@ -245,10 +281,18 @@ const BUYER_COPY_MAP: Record<BuyerCopyLocale, BuyerFeatureCopy> = {
     },
     categories: {
       all: "All Categories",
-      garments: "Garments",
-      food: "Food Products",
-      handicrafts: "Handicrafts",
+      garments: "Garments & Tailoring",
+      food: "Food Products & Spices",
+      food_products: "Food Products & Spices",
+      handicrafts: "Handicrafts & Home Decor",
+      bags_packaging: "Bags & Eco-Packaging",
+      handloom_textiles: "Handloom & Textiles",
+      personal_care: "Personal Care & Herbal",
+      festive_gifting: "Festive & Corporate Gifting",
+      other: "Other",
     },
+    customCategoryLabel: "Custom Category",
+    customCategoryPlaceholder: "e.g. Terracotta Lamps, Brassware",
     paymentStatuses: {
       unpaid: "Unpaid",
       advance_paid: "Advance Paid",
@@ -296,7 +340,7 @@ const BUYER_COPY_MAP: Record<BuyerCopyLocale, BuyerFeatureCopy> = {
       eyebrow: "Shramvati Buyer Workspace",
       title: "Browse SHG Storefronts",
       subtitle: "Discover verified women's Self-Help Groups, explore transparent MOQs and price ranges, and place direct bulk orders.",
-      searchPlaceholder: "Search SHG name or village…",
+      searchPlaceholder: "Search by SHG name, city, or product…",
       itemsCount: "catalog items",
       membersCount: "members",
       viewStorefront: "Open Storefront",
@@ -306,6 +350,30 @@ const BUYER_COPY_MAP: Record<BuyerCopyLocale, BuyerFeatureCopy> = {
       emptyBody: "Try clearing your search filter or check back soon for newly listed groups.",
       placeDirectCta: "Place Custom Bulk Order",
       myOrdersCta: "View My Orders",
+      recommendedHeading: "Recommended for You",
+      nearYouBadge: "Near You",
+      matchesNeedsBadge: "Matches Your Needs",
+      noItemsYetBadge: "New SHG · Open for custom orders",
+    },
+    buyerAuth: {
+      signInTab: "Sign In as Buyer",
+      createAccountTab: "Create Buyer Account",
+      heading: "Create your independent Buyer account",
+      subtitle: "No SHG invite code needed. Browse and order from any SHG storefront across Shramvati.",
+      nameLabel: "Full Name",
+      namePlaceholder: "e.g. Rohan Kulkarni",
+      phoneLabel: "10-Digit Mobile Number",
+      phonePlaceholder: "e.g. 9823012345",
+      businessLabel: "Business / Organization (optional)",
+      businessPlaceholder: "e.g. Deccan Craft Retail",
+      addressLabel: "City / Delivery Address (optional)",
+      addressPlaceholder: "e.g. Shivajinagar, Pune",
+      submitBtn: "Create Account & Browse SHGs",
+      submittingBtn: "Creating account…",
+      emptyNameError: "Please enter your full name.",
+      invalidPhoneError: "Please enter a valid 10-digit Indian mobile number.",
+      failedError: "Could not create your buyer account right now.",
+      independentNote: "Independent buyer account — order from any SHG without joining one group.",
     },
     storefront: {
       eyebrow: "Public SHG Storefront",
@@ -325,6 +393,10 @@ const BUYER_COPY_MAP: Record<BuyerCopyLocale, BuyerFeatureCopy> = {
       deliveryAddressLabel: "Delivery Address",
       budgetLabel: "Approx. Total Budget (INR, optional)",
       photoUrlLabel: "Reference Photo URL (optional)",
+      uploadPhotoLabel: "Upload Reference Image",
+      removePhotoBtn: "Remove",
+      photoUploadHint: "PNG/JPG/WebP up to 2 MB (optional)",
+      profileSyncedNote: "Pre-filled from your Buyer Profile",
       notesLabel: "Specs / Delivery Notes",
       sendRequestBtn: "Send Order Request",
       sendingBtn: "Sending Request…",
@@ -466,10 +538,18 @@ const BUYER_COPY_MAP: Record<BuyerCopyLocale, BuyerFeatureCopy> = {
     },
     categories: {
       all: "सर्व प्रकार",
-      garments: "वस्त्रे",
-      food: "अन्नपदार्थ",
-      handicrafts: "हस्तकला",
+      garments: "वस्त्रे आणि शिलाई",
+      food: "अन्नपदार्थ आणि मसाले",
+      food_products: "अन्नपदार्थ आणि मसाले",
+      handicrafts: "हस्तकला आणि गृहसजावट",
+      bags_packaging: "पिशव्या आणि इको-पॅकेजिंग",
+      handloom_textiles: "हातमाग आणि कापड",
+      personal_care: "वैयक्तिक निगा आणि हर्बल",
+      festive_gifting: "सण आणि कॉर्पोरेट भेटवस्तू",
+      other: "इतर",
     },
+    customCategoryLabel: "इतर प्रकारचे नाव",
+    customCategoryPlaceholder: "उदा. मातीचे दिवे, पितळी वस्तू",
     paymentStatuses: {
       unpaid: "थकीत",
       advance_paid: "अ‍ॅडव्हान्स जमा",
@@ -517,7 +597,7 @@ const BUYER_COPY_MAP: Record<BuyerCopyLocale, BuyerFeatureCopy> = {
       eyebrow: "श्रमवती खरेदीदार कार्यक्षेत्र",
       title: "बचत गट स्टोअरफ्रंट पहा",
       subtitle: "महिला बचत गटांची उत्पादने पहा, MOQ व दर तपासा आणि थेट बल्क ऑर्डर द्या.",
-      searchPlaceholder: "बचत गटाचे नाव किंवा गाव शोधा…",
+      searchPlaceholder: "बचत गट, शहर किंवा उत्पादनानुसार शोधा…",
       itemsCount: "उत्पादने",
       membersCount: "सदस्य",
       viewStorefront: "स्टोअरफ्रंट उघडा",
@@ -527,6 +607,30 @@ const BUYER_COPY_MAP: Record<BuyerCopyLocale, BuyerFeatureCopy> = {
       emptyBody: "शोध बदलून पुन्हा प्रयत्न करा.",
       placeDirectCta: "थेट बल्क ऑर्डर द्या",
       myOrdersCta: "माझ्या ऑर्डर्स पहा",
+      recommendedHeading: "तुमच्यासाठी शिफारस केलेले",
+      nearYouBadge: "तुमच्या जवळ",
+      matchesNeedsBadge: "तुमच्या गरजेनुसार",
+      noItemsYetBadge: "नवीन गट · कस्टम ऑर्डर स्वीकारतो",
+    },
+    buyerAuth: {
+      signInTab: "खरेदीदार साइन इन",
+      createAccountTab: "खरेदीदार खाते तयार करा",
+      heading: "तुमचे स्वतंत्र खरेदीदार खाते तयार करा",
+      subtitle: "कोणत्याही आमंत्रण कोडची गरज नाही. कोणत्याही बचत गटाकडे ऑर्डर द्या.",
+      nameLabel: "पूर्ण नाव",
+      namePlaceholder: "उदा. रोहन कुलकर्णी",
+      phoneLabel: "१०-अंकी मोबाईल नंबर",
+      phonePlaceholder: "उदा. 9823012345",
+      businessLabel: "व्यवसाय / संस्था (ऐच्छिक)",
+      businessPlaceholder: "उदा. डेक्कन क्राफ्ट रिटेल",
+      addressLabel: "शहर / डिलिव्हरी पत्ता (ऐच्छिक)",
+      addressPlaceholder: "उदा. शिवाजीनगर, पुणे",
+      submitBtn: "खाते तयार करा व बचत गट पहा",
+      submittingBtn: "खाते तयार होत आहे…",
+      emptyNameError: "कृपया तुमचे पूर्ण नाव टाका.",
+      invalidPhoneError: "कृपया वैध १०-अंकी मोबाईल नंबर टाका.",
+      failedError: "सध्या खाते तयार करता आले नाही.",
+      independentNote: "स्वतंत्र खरेदीदार खाते — एकाच गटाशी जोडलेले नाही.",
     },
     storefront: {
       eyebrow: "सार्वजनिक बचत गट स्टोअरफ्रंट",
@@ -546,6 +650,10 @@ const BUYER_COPY_MAP: Record<BuyerCopyLocale, BuyerFeatureCopy> = {
       deliveryAddressLabel: "डिलिव्हरी पत्ता",
       budgetLabel: "अंदाजे बजेट (₹, ऐच्छिक)",
       photoUrlLabel: "नमुना फोटो लिंक (ऐच्छिक)",
+      uploadPhotoLabel: "नमुना फोटो अपलोड करा",
+      removePhotoBtn: "काढा",
+      photoUploadHint: "PNG/JPG/WebP कमाल 2 MB (ऐच्छिक)",
+      profileSyncedNote: "तुमच्या खरेदीदार प्रोफाइलमधून भरलेले",
       notesLabel: "तपशील / डिलिव्हरी सूचना",
       sendRequestBtn: "विनंती पाठवा",
       sendingBtn: "पाठवत आहे…",
@@ -687,10 +795,18 @@ const BUYER_COPY_MAP: Record<BuyerCopyLocale, BuyerFeatureCopy> = {
     },
     categories: {
       all: "सभी श्रेणियां",
-      garments: "वस्त्र",
-      food: "खाद्य उत्पाद",
-      handicrafts: "हस्तशिल्प",
+      garments: "वस्त्र और सिलाई",
+      food: "खाद्य उत्पाद और मसाले",
+      food_products: "खाद्य उत्पाद और मसाले",
+      handicrafts: "हस्तशिल्प और गृह सज्जा",
+      bags_packaging: "बैग और इको-पैकेजिंग",
+      handloom_textiles: "हथकरघा और कपड़ा",
+      personal_care: "पर्सनल केयर और हर्बल",
+      festive_gifting: "त्यौहार और कॉर्पोरेट गिफ्टिंग",
+      other: "अन्य",
     },
+    customCategoryLabel: "कस्टम श्रेणी",
+    customCategoryPlaceholder: "जैसे मिट्टी के दीये, पीतल कलाकृति",
     paymentStatuses: {
       unpaid: "अवैतनिक",
       advance_paid: "एडवांस प्राप्त",
@@ -738,7 +854,7 @@ const BUYER_COPY_MAP: Record<BuyerCopyLocale, BuyerFeatureCopy> = {
       eyebrow: "श्रमवती खरीदार कार्यक्षेत्र",
       title: "SHG स्टोरफ्रंट देखें",
       subtitle: "महिला स्वयं सहायता समूहों के उत्पाद देखें और सीधे बल्क ऑर्डर भेजें।",
-      searchPlaceholder: "SHG नाम या गांव खोजें…",
+      searchPlaceholder: "SHG नाम, शहर या उत्पाद से खोजें…",
       itemsCount: "उत्पाद",
       membersCount: "सदस्य",
       viewStorefront: "स्टोरफ्रंट खोलें",
@@ -748,6 +864,30 @@ const BUYER_COPY_MAP: Record<BuyerCopyLocale, BuyerFeatureCopy> = {
       emptyBody: "खोज बदलकर फिर से प्रयास करें।",
       placeDirectCta: "कस्टम बल्क ऑर्डर दें",
       myOrdersCta: "मेरे ऑर्डर देखें",
+      recommendedHeading: "आपके लिए सुझाए गए",
+      nearYouBadge: "आपके पास",
+      matchesNeedsBadge: "आपकी ज़रूरत के अनुसार",
+      noItemsYetBadge: "नया SHG · कस्टम ऑर्डर उपलब्ध",
+    },
+    buyerAuth: {
+      signInTab: "खरीदार साइन इन",
+      createAccountTab: "खरीदार खाता बनाएं",
+      heading: "अपना स्वतंत्र खरीदार खाता बनाएं",
+      subtitle: "किसी SHG इनवाइट कोड की ज़रूरत नहीं। किसी भी SHG से ऑर्डर करें।",
+      nameLabel: "पूरा नाम",
+      namePlaceholder: "उदा. रोहन कुलकर्णी",
+      phoneLabel: "10 अंकों का मोबाइल नंबर",
+      phonePlaceholder: "उदा. 9823012345",
+      businessLabel: "व्यवसाय / संस्था (वैकल्पिक)",
+      businessPlaceholder: "उदा. डेक्कन क्राफ्ट रिटेल",
+      addressLabel: "शहर / डिलीवरी पता (वैकल्पिक)",
+      addressPlaceholder: "उदा. शिवाजीनगर, पुणे",
+      submitBtn: "खाता बनाएं और SHG देखें",
+      submittingBtn: "खाता बन रहा है…",
+      emptyNameError: "कृपया अपना पूरा नाम लिखें।",
+      invalidPhoneError: "कृपया सही 10 अंकों का मोबाइल नंबर डालें।",
+      failedError: "अभी खाता नहीं बनाया जा सका।",
+      independentNote: "स्वतंत्र खरीदार खाता — किसी एक समूह से बंधा नहीं।",
     },
     storefront: {
       eyebrow: "सार्वजनिक SHG स्टोरफ्रंट",
@@ -767,6 +907,10 @@ const BUYER_COPY_MAP: Record<BuyerCopyLocale, BuyerFeatureCopy> = {
       deliveryAddressLabel: "डिलीवरी पता",
       budgetLabel: "अनुमानित बजट (₹, वैकल्पिक)",
       photoUrlLabel: "संदर्भ फोटो URL (वैकल्पिक)",
+      uploadPhotoLabel: "संदर्भ इमेज अपलोड करें",
+      removePhotoBtn: "हटाएं",
+      photoUploadHint: "PNG/JPG/WebP अधिकतम 2 MB (वैकल्पिक)",
+      profileSyncedNote: "आपकी खरीदार प्रोफ़ाइल से स्वतः भरा गया",
       notesLabel: "विवरण / डिलीवरी नोट्स",
       sendRequestBtn: "अनुरोध भेजें",
       sendingBtn: "भेजा जा रहा है…",
@@ -908,10 +1052,18 @@ const BUYER_COPY_MAP: Record<BuyerCopyLocale, BuyerFeatureCopy> = {
     },
     categories: {
       all: "ಎಲ್ಲಾ ವರ್ಗಗಳು",
-      garments: "ಬಟ್ಟೆಗಳು",
-      food: "ಆಹಾರ ಉತ್ಪನ್ನಗಳು",
-      handicrafts: "ಹಸ್ತಕಲೆ",
+      garments: "ಬಟ್ಟೆಗಳು ಮತ್ತು ಹೊಲಿಗೆ",
+      food: "ಆಹಾರ ಉತ್ಪನ್ನಗಳು ಮತ್ತು ಮಸಾಲೆ",
+      food_products: "ಆಹಾರ ಉತ್ಪನ್ನಗಳು ಮತ್ತು ಮಸಾಲೆ",
+      handicrafts: "ಹಸ್ತಕಲೆ ಮತ್ತು ಮನೆ ಅಲಂಕಾರ",
+      bags_packaging: "ಚೀಲಗಳು ಮತ್ತು ಇಕೋ-ಪ್ಯಾಕೇಜಿಂಗ್",
+      handloom_textiles: "ಕೈಮಗ್ಗ ಮತ್ತು ಜವಳಿ",
+      personal_care: "ವೈಯಕ್ತಿಕ ಆರೈಕೆ ಮತ್ತು ಹರ್ಬಲ್",
+      festive_gifting: "ಹಬ್ಬ ಮತ್ತು ಕಾರ್ಪೊರೇಟ್ ಗಿಫ್ಟಿಂಗ್",
+      other: "ಇತರೆ",
     },
+    customCategoryLabel: "ಕಸ್ಟಮ್ ವರ್ಗ",
+    customCategoryPlaceholder: "ಉದಾ. ಮಣ್ಣಿನ ದೀಪಗಳು",
     paymentStatuses: {
       unpaid: "ಪಾವತಿಸಿಲ್ಲ",
       advance_paid: "ಮುಂಗಡ ಪಾವತಿ",
@@ -959,7 +1111,7 @@ const BUYER_COPY_MAP: Record<BuyerCopyLocale, BuyerFeatureCopy> = {
       eyebrow: "ಶ್ರಮವತಿ ಖರೀದಿದಾರರ ವೇದಿಕೆ",
       title: "SHG ಸ್ಟೋರ್‌ಫ್ರಂಟ್‌ಗಳನ್ನು ನೋಡಿ",
       subtitle: "ಮಹಿಳಾ ಸ್ವ-ಸಹಾಯ ಗುಂಪುಗಳ ಉತ್ಪನ್ನಗಳನ್ನು ನೋಡಿ ಮತ್ತು ನೇರ ಬಲ್ಕ್ ಆರ್ಡರ್ ನೀಡಿ.",
-      searchPlaceholder: "SHG ಹೆಸರು ಅಥವಾ ಗ್ರಾಮ ಹುಡುಕಿ…",
+      searchPlaceholder: "SHG ಹೆಸರು, ನಗರ ಅಥವಾ ಉತ್ಪನ್ನ ಹುಡುಕಿ…",
       itemsCount: "ಉತ್ಪನ್ನಗಳು",
       membersCount: "ಸದಸ್ಯರು",
       viewStorefront: "ಸ್ಟೋರ್‌ಫ್ರಂಟ್ ತೆರೆಯಿರಿ",
@@ -969,6 +1121,30 @@ const BUYER_COPY_MAP: Record<BuyerCopyLocale, BuyerFeatureCopy> = {
       emptyBody: "ಹುಡುಕಾಟವನ್ನು ಬದಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
       placeDirectCta: "ಬಲ್ಕ್ ಆರ್ಡರ್ ನೀಡಿ",
       myOrdersCta: "ನನ್ನ ಆರ್ಡರ್‌ಗಳು",
+      recommendedHeading: "ನಿಮಗಾಗಿ ಶಿಫಾರಸು",
+      nearYouBadge: "ನಿಮ್ಮ ಹತ್ತಿರ",
+      matchesNeedsBadge: "ನಿಮ್ಮ ಅಗತ್ಯಕ್ಕೆ ತಕ್ಕಂತೆ",
+      noItemsYetBadge: "ಹೊಸ SHG · ಕಸ್ಟಮ್ ಆರ್ಡರ್‌ಗಳು",
+    },
+    buyerAuth: {
+      signInTab: "ಖರೀದಿದಾರ ಸೈನ್ ಇನ್",
+      createAccountTab: "ಖರೀದಿದಾರ ಖಾತೆ ರಚಿಸಿ",
+      heading: "ನಿಮ್ಮ ಸ್ವತಂತ್ರ ಖರೀದಿದಾರ ಖಾತೆ ರಚಿಸಿ",
+      subtitle: "ಯಾವುದೇ ಆಮಂತ್ರಣ ಕೋಡ್ ಅಗತ್ಯವಿಲ್ಲ. ಯಾವುದೇ SHG ಯಿಂದ ಆರ್ಡರ್ ಮಾಡಿ.",
+      nameLabel: "ಪೂರ್ಣ ಹೆಸರು",
+      namePlaceholder: "ಉದಾ. ರೋಹನ್ ಕುಲಕರ್ಣಿ",
+      phoneLabel: "10 ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ",
+      phonePlaceholder: "ಉದಾ. 9823012345",
+      businessLabel: "ವ್ಯಾಪಾರ / ಸಂಸ್ಥೆ (ಐಚ್ಛಿಕ)",
+      businessPlaceholder: "ಉದಾ. ಡೆಕ್ಕನ್ ಕ್ರಾಫ್ಟ್ ರಿಟೇಲ್",
+      addressLabel: "ನಗರ / ವಿತರಣಾ ವಿಳಾಸ (ಐಚ್ಛಿಕ)",
+      addressPlaceholder: "ಉದಾ. ಶಿವಾಜಿನಗರ, ಪುಣೆ",
+      submitBtn: "ಖಾತೆ ರಚಿಸಿ ಮತ್ತು SHG ನೋಡಿ",
+      submittingBtn: "ಖಾತೆ ರಚಿಸಲಾಗುತ್ತಿದೆ…",
+      emptyNameError: "ದಯವಿಟ್ಟು ಪೂರ್ಣ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.",
+      invalidPhoneError: "ಮಾನ್ಯವಾದ 10 ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ.",
+      failedError: "ಖಾತೆ ರಚಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.",
+      independentNote: "ಸ್ವತಂತ್ರ ಖರೀದಿದಾರ ಖಾತೆ — ಒಂದೇ ಗುಂಪಿಗೆ ಸೀಮಿತವಲ್ಲ.",
     },
     storefront: {
       eyebrow: "ಸಾರ್ವಜನಿಕ SHG ಸ್ಟೋರ್‌ಫ್ರಂಟ್",
@@ -988,6 +1164,10 @@ const BUYER_COPY_MAP: Record<BuyerCopyLocale, BuyerFeatureCopy> = {
       deliveryAddressLabel: "ವಿತರಣಾ ವಿಳಾಸ",
       budgetLabel: "ಅಂದಾಜು ಬಜೆಟ್ (₹, ಐಚ್ಛಿಕ)",
       photoUrlLabel: "ಉಲ್ಲೇಖ ಫೋಟೋ URL",
+      uploadPhotoLabel: "ಉಲ್ಲೇಖ ಚಿತ್ರ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ",
+      removePhotoBtn: "ತೆಗೆದುಹಾಕಿ",
+      photoUploadHint: "PNG/JPG/WebP ಗರಿಷ್ಠ 2 MB",
+      profileSyncedNote: "ನಿಮ್ಮ ಖರೀದಿದಾರ ಪ್ರೊಫೈಲ್‌ನಿಂದ ತುಂಬಲಾಗಿದೆ",
       notesLabel: "ವಿತರಣಾ ಸೂಚನೆಗಳು",
       sendRequestBtn: "ವಿನಂತಿ ಕಳುಹಿಸಿ",
       sendingBtn: "ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ…",

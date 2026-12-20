@@ -20,6 +20,13 @@ import { getBuyerCopy } from "@/lib/buyer-i18n";
 import { useI18n } from "@/lib/i18n";
 import { formatInrExact, marketplaceApi } from "@/lib/marketplace-api";
 import { useIsClientHydrated } from "@/lib/persisted-store";
+import {
+  getProductCategoryLabel,
+  PRODUCT_CATEGORY_CODES,
+  type ProductCategoryCode,
+  resolveCategoryForSubmit,
+  splitCategoryForForm,
+} from "@/lib/product-categories";
 import { useRole } from "@/lib/role-context";
 import { copyTextToClipboard } from "@/lib/share-slip";
 import { cn } from "@/lib/utils";
@@ -35,7 +42,8 @@ export default function ManageStorefrontPage() {
   const [store, setStore] = useState<StorefrontDetail | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
-  const [category, setCategory] = useState<"garments" | "food" | "handicrafts">("garments");
+  const [category, setCategory] = useState<ProductCategoryCode>("garments");
+  const [customCategory, setCustomCategory] = useState("");
   const [description, setDescription] = useState("");
   const [moq, setMoq] = useState(10);
   const [minPrice, setMinPrice] = useState("");
@@ -83,6 +91,7 @@ export default function ManageStorefrontPage() {
     setEditingId(null);
     setTitle("");
     setCategory("garments");
+    setCustomCategory("");
     setDescription("");
     setMoq(10);
     setMinPrice("");
@@ -91,9 +100,11 @@ export default function ManageStorefrontPage() {
   };
 
   const startEdit = (item: StorefrontCatalogItem) => {
+    const parsedCategory = splitCategoryForForm(item.category);
     setEditingId(item.id);
     setTitle(item.title);
-    setCategory(item.category);
+    setCategory(parsedCategory.selected);
+    setCustomCategory(parsedCategory.custom);
     setDescription(item.description ?? "");
     setMoq(item.moq);
     setMinPrice(item.approx_price_min);
@@ -110,13 +121,14 @@ export default function ManageStorefrontPage() {
       .split("\n")
       .map((s) => s.trim())
       .filter(Boolean);
+    const resolvedCategory = resolveCategoryForSubmit(category, customCategory);
     try {
       if (editingId) {
         await marketplaceApi.updateCatalogItem(
           editingId,
           {
             title: title.trim(),
-            category,
+            category: resolvedCategory,
             description: description.trim(),
             moq,
             approx_price_min: minPrice,
@@ -129,7 +141,7 @@ export default function ManageStorefrontPage() {
         await marketplaceApi.addCatalogItem(
           {
             title: title.trim(),
-            category,
+            category: resolvedCategory,
             description: description.trim(),
             moq,
             approx_price_min: minPrice,
@@ -261,14 +273,29 @@ export default function ManageStorefrontPage() {
             <span>{copy.categoryLabel}</span>
             <select
               value={category}
-              onChange={(e) => setCategory(e.target.value as "garments" | "food" | "handicrafts")}
+              onChange={(e) => setCategory(e.target.value as ProductCategoryCode)}
               className="h-10 w-full rounded-xl border border-border-warm bg-white px-3 text-sm"
             >
-              <option value="garments">{allCopy.categories.garments}</option>
-              <option value="food">{allCopy.categories.food}</option>
-              <option value="handicrafts">{allCopy.categories.handicrafts}</option>
+              {PRODUCT_CATEGORY_CODES.map((code) => (
+                <option key={code} value={code}>
+                  {allCopy.categories[code]}
+                </option>
+              ))}
             </select>
           </label>
+          {category === "other" && (
+            <label className="space-y-1 text-xs font-semibold text-ink-plum sm:col-span-2">
+              <span>{allCopy.customCategoryLabel} *</span>
+              <input
+                type="text"
+                required
+                value={customCategory}
+                onChange={(e) => setCustomCategory(e.target.value)}
+                placeholder={allCopy.customCategoryPlaceholder}
+                className="h-10 w-full rounded-xl border border-border-warm bg-white px-3 text-sm"
+              />
+            </label>
+          )}
           <label className="space-y-1 text-xs font-semibold text-ink-plum">
             <span>{copy.moqLabel} *</span>
             <input
@@ -377,7 +404,7 @@ export default function ManageStorefrontPage() {
                   <div className="flex items-start justify-between gap-2">
                     <span className="inline-flex items-center gap-1 rounded-full bg-canvas-peach px-2.5 py-0.5 text-[11px] font-semibold text-ink-plum">
                       <Package className="size-3 text-accent-terracotta" aria-hidden="true" />
-                      {allCopy.categories[item.category]}
+                      {getProductCategoryLabel(item.category, allCopy.categories)}
                     </span>
                     <button
                       type="button"

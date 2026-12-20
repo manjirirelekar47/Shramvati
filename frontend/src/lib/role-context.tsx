@@ -53,6 +53,15 @@ interface RoleContextValue {
     groupName: string;
     accessToken?: string;
   }) => DemoRole;
+  startCreatedBuyerSession: (session: {
+    buyerName: string;
+    buyerId: string;
+    groupId?: string;
+    accessToken?: string;
+    businessName?: string;
+    phone?: string;
+    deliveryAddress?: string;
+  }) => DemoRole;
   logout: () => void;
   isMockMode: boolean;
   canSwitchRole: boolean;
@@ -458,6 +467,75 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  const startCreatedBuyerSession = useCallback(
+    (session: {
+      buyerName: string;
+      buyerId: string;
+      groupId?: string;
+      accessToken?: string;
+      businessName?: string;
+      phone?: string;
+      deliveryAddress?: string;
+    }): DemoRole => {
+      if (session.accessToken) {
+        if (!session.accessToken.startsWith("demo.")) {
+          setClientDemoSessionMode(false);
+        }
+        setAuthToken(session.accessToken);
+      }
+      const trimmedName = session.buyerName.trim() || "Buyer";
+      const targetGroupId = session.groupId?.trim() || "00000000-0000-4000-8000-000000000000";
+      setRoleState("buyer");
+      setIsAuthenticated(true);
+      setDemoAccountName(trimmedName);
+      setGroupId(targetGroupId);
+      setGroupName("");
+      setJoinedViaInvite(false);
+      setUserProfileState({
+        user_id: session.buyerId,
+        group_id: targetGroupId,
+        role: "buyer",
+        canonical_role: "buyer",
+        display_name: trimmedName,
+        phone: session.phone ?? null,
+        profile_completed: Boolean(session.businessName || session.deliveryAddress),
+        skills: [],
+        daily_hours: 0,
+        available_for_orders: false,
+        upi_id: null,
+        shg_name: "",
+        village_area: "",
+        group_upi_id: null,
+        does_production: false,
+        inspection_specialties: [],
+        invite_codes: {},
+        business_name: session.businessName ?? "",
+        email: null,
+        delivery_address: session.deliveryAddress ?? "",
+        gst_number: null,
+        saved_shg_slugs: [],
+        updated_at: new Date().toISOString(),
+      });
+      setHasAuthToken(Boolean(getAuthToken()));
+
+      if (typeof window !== "undefined") {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, "buyer");
+          window.sessionStorage.setItem(LOGGED_IN_KEY, "true");
+          window.sessionStorage.setItem(LEGACY_SESSION_KEY, "active");
+          window.sessionStorage.removeItem(INVITE_SESSION_KEY);
+          window.localStorage.setItem(GROUP_ID_STORAGE_KEY, targetGroupId);
+          window.localStorage.removeItem(GROUP_NAME_STORAGE_KEY);
+          window.localStorage.setItem(ACCOUNT_NAME_STORAGE_KEY, trimmedName);
+        } catch {
+          // Ignore storage access errors in restricted browsers
+        }
+      }
+      return "buyer";
+    },
+    []
+  );
+
   const logout = useCallback(() => {
     setIsAuthenticated(false);
     setDemoAccountName("");
@@ -509,6 +587,7 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
       loginWithRole,
       joinWithInviteSession,
       startCreatedLeaderSession,
+      startCreatedBuyerSession,
       logout,
       isMockMode,
       canSwitchRole,
@@ -529,6 +608,7 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
       refreshUserProfile,
       role,
       setRole,
+      startCreatedBuyerSession,
       startCreatedLeaderSession,
       userProfile,
     ]

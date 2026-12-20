@@ -82,4 +82,47 @@ describe("Seeded Buyer Demo Data & Leader-Only Order Notifications", () => {
       )
     ).toBe(true);
   });
+
+  it("completes the full mock 4-role flow (Buyer -> Leader quote -> Buyer UTR -> Leader confirm -> fully_paid)", async () => {
+    // 1. Buyer places order via public storefront link (guest)
+    const created = await marketplaceApi.submitIncomingOrder({
+      order_source: "storefront_link",
+      shg_slug: "mahila-shakti-bachat-gat",
+      item: "Block-Printed Cushion Covers",
+      category: "handloom_textiles",
+      quantity: 20,
+      target_deadline: "2027-03-15",
+      buyer_name: "Ananya Deshmukh",
+      buyer_contact: "9823011299",
+      budget: "6000.00",
+    });
+    expect(created.id).toBeTruthy();
+
+    // 2. Leader immediately sees request & notification; sends quote
+    const incoming = await marketplaceApi.listIncomingOrders({ role: "leader" });
+    expect(incoming.some((r) => r.id === created.id)).toBe(true);
+    const quoted = await marketplaceApi.actOnIncomingOrder(
+      created.id,
+      { action: "accept_quote", quote_total: "6000.00", advance_pct: 30 },
+      { role: "leader" }
+    );
+    expect(quoted.status).toBe("quote_ready");
+
+    // 3. Buyer accepts quote & submits full 12-digit UTR proof
+    const orderId = quoted.internal_order_id ?? created.internal_order_id!;
+    await marketplaceApi.respondToShgQuote(created.id, { action: "accept" }, { role: "buyer" });
+    await marketplaceApi.submitBuyerPaymentProof(
+      orderId,
+      { amount: "6000.00", utr: "998877665544" },
+      { role: "buyer" }
+    );
+
+    // 4. Leader confirms UTR -> fully_paid unlocks Gate 3
+    await marketplaceApi.confirmBuyerPaymentProof(orderId, { role: "leader" });
+    const receivables = await marketplaceApi.listBuyerReceivables({ role: "leader" });
+    const updatedRow = receivables.find((r) => r.order_id === orderId);
+    expect(updatedRow?.payment_status).toBe("fully_paid");
+    expect(updatedRow?.balance_pending).toBe("0.00");
+    expect(updatedRow?.receipts?.length).toBeGreaterThanOrEqual(1);
+  });
 });
