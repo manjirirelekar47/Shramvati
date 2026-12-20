@@ -32,6 +32,7 @@ from app.core.sms import (
     verify_twilio_service_otp,
 )
 from app.db.pg_adapter import PostgresConnectionAdapter
+from app.db.marketplace import ensure_marketplace_schema, mark_balance_due, sync_ledger_total
 from app.engines.allocation_engine import (
     MemberCapacityProfile,
     TaskAllocationRequest,
@@ -230,6 +231,7 @@ class ShramvatiDatabase:
 
         self._init_schema()
         self._seed_if_empty()
+        ensure_marketplace_schema(self)
 
     @property
     def db_mode(self) -> str:
@@ -253,6 +255,10 @@ class ShramvatiDatabase:
             ("members", "mobile_e164", "TEXT"),
             ("members", "is_active", "INTEGER NOT NULL DEFAULT 1"),
             ("orders", "labor_rate_per_unit", "TEXT"),
+            ("orders", "buyer_actor_role", "TEXT NOT NULL DEFAULT 'buyer'"),
+            ("orders", "is_self_shg_order", "INTEGER NOT NULL DEFAULT 0"),
+            ("orders", "conflict_of_interest_note", "TEXT"),
+            ("orders", "buyer_contact", "TEXT"),
             ("quality_checks", "work_log_id", "TEXT"),
             ("quality_checks", "assignment_id", "TEXT"),
             ("quality_checks", "member_id", "TEXT"),
@@ -298,6 +304,7 @@ class ShramvatiDatabase:
         self._ensure_invite_schema_migrations()
         self._ensure_profile_schema_migrations()
         self._ensure_quality_costing_migrations()
+        ensure_marketplace_schema(self)
 
     def _ensure_quality_costing_migrations(self) -> None:
         """Add persisted order costing columns and member_quality_inspections table."""
@@ -531,6 +538,8 @@ class ShramvatiDatabase:
             "costing_snapshots",
             "material_stock",
             "buyer_payments",
+            "buyer_ledger",
+            "incoming_orders",
             "tool_calls",
             "agent_runs",
             "agent_memory",
@@ -1543,6 +1552,10 @@ class ShramvatiDatabase:
             qualityChecklist=checklist,
             items=items,
             buyerPaid=bool(r["buyer_paid"]),
+            buyerActorRole=str(r["buyer_actor_role"] or "buyer"),
+            isSelfShgOrder=bool(r["is_self_shg_order"]),
+            conflictOfInterestNote=r["conflict_of_interest_note"],
+            buyerContact=r["buyer_contact"],
             qualityPassed=bool(r["quality_passed"]),
             quorumApproved=bool(r["quorum_approved"]),
             createdAt=r["created_at"],
@@ -1567,6 +1580,12 @@ class ShramvatiDatabase:
         return self._row_to_order(r)
 
     def create_order(self, payload: CreateOrderInput, *, ctx: RequestContext) -> Order:
+        # Intake workers and request handlers share this connection. Hold the
+        # database lock through the order insert and its audit row.
+        with self._lock:
+            return self._create_order_locked(payload, ctx=ctx)
+
+    def _create_order_locked(self, payload: CreateOrderInput, *, ctx: RequestContext) -> Order:
         now = _utc_now()
         order_id = str(uuid.uuid4())
         code = f"ORD-{now[:4]}-{uuid.uuid4().hex[:4].upper()}"
@@ -2080,6 +2099,7 @@ class ShramvatiDatabase:
                     group_id,
                 ),
             )
+            sync_ledger_total(self, order_id, group_id, total_str)
         elif ptype in {"allocation_plan", "rescue_plan"}:
             alloc_plan = payload.get("allocation_plan") or {}
             assignments = alloc_plan.get("assignments") or []
@@ -7164,6 +7184,8 @@ class ShramvatiDatabase:
                 "UPDATE orders SET quality_passed = ?, updated_at = ? WHERE id = ? AND group_id = ?",
                 (1 if all_passed else 0, now, order_id, ctx.group_id),
             )
+            if all_passed:
+                mark_balance_due(self, order_id)
             self._recompute_order_payouts_locked(order_id, ctx.group_id)
             self._write_audit_event(
                 group_id=ctx.group_id,
@@ -7467,6 +7489,8 @@ class ShramvatiDatabase:
                 "UPDATE orders SET quality_passed = ?, updated_at = ? WHERE id = ? AND group_id = ?",
                 (1 if all_passed else 0, now, order_id, ctx.group_id),
             )
+            if all_passed:
+                mark_balance_due(self, order_id)
             self._recompute_order_payouts_locked(order_id, ctx.group_id)
             self._write_audit_event(
                 group_id=ctx.group_id,
@@ -8622,6 +8646,9 @@ class ShramvatiDatabase:
 
             qty = int(payload.resolved_quantity or order.quantity)
             ptype = payload.resolved_proposal_type
+            proposal_warnings = list(payload.warnings)
+            if order.isSelfShgOrder and order.conflictOfInterestNote:
+                proposal_warnings.append(order.conflictOfInterestNote)
             rec_price_str = payload.recommendedPrice or order.totalAmount
             rec_price_dec = round_money(rec_price_str, field_name="recommendedPrice")
             total_cost_str = payload.totalCost
@@ -8659,8 +8686,8 @@ class ShramvatiDatabase:
                 summary = f"Quote INR {format_inr(rec_price_dec)} for {qty} units."
 
             plain_explanation = (payload.plainExplanation or "").strip() or summary
-            if payload.warnings and not payload.plainExplanation:
-                plain_explanation = f"{summary} Warnings: {' '.join(payload.warnings)}"
+            if proposal_warnings and not payload.plainExplanation:
+                plain_explanation = f"{summary} Warnings: {' '.join(proposal_warnings)}"
 
             labor_rate_prop = (
                 str(payload.laborRatePerUnit)
@@ -8685,7 +8712,7 @@ class ShramvatiDatabase:
                 total_cost=total_cost_str,
                 recommended_price=rec_price_str,
                 buyer_offer=payload.buyerOffer,
-                warnings=list(payload.warnings),
+                warnings=proposal_warnings,
                 payload=merged_payload,
                 required_quorum=payload.requiredQuorum,
                 actor_id=ctx.user_id,
@@ -9712,6 +9739,8 @@ class ShramvatiDatabase:
                 "UPDATE orders SET quality_passed = ?, updated_at = ? WHERE id = ? AND group_id = ?",
                 (1 if quality_passed else 0, now, order_id, ctx.group_id),
             )
+            if quality_passed:
+                mark_balance_due(self, order_id)
             self._recompute_order_payouts_locked(order_id, ctx.group_id)
             self._write_audit_event(
                 group_id=ctx.group_id,
@@ -10099,6 +10128,11 @@ class ShramvatiDatabase:
             )
             self._conn.commit()
             return True
+
+
+# Keep the pre-rebrand import available for integrations and tests that still
+# use the original repository class name.
+UnnatiDatabase = ShramvatiDatabase
 
 
 _DB_INSTANCE: ShramvatiDatabase | None = None

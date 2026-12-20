@@ -363,7 +363,7 @@ def test_step3_full_golden_lifecycle_end_to_end() -> None:
     assert acct_res.status_code == 200
     acct_body = acct_res.json()
     assert acct_body["demoOnly"] is True
-    assert {a["role"] for a in acct_body["accounts"]} == {"leader", "member", "checker"}
+    assert {a["role"] for a in acct_body["accounts"]} == {"leader", "member", "checker", "buyer"}
 
     # Setup endpoints: groups and members
     groups_res = client.get("/api/groups")

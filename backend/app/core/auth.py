@@ -14,13 +14,14 @@ from fastapi import Header, HTTPException, Query, status
 
 from app.core.config import get_settings
 
-RoleName = Literal["leader", "member", "checker"]
+RoleName = Literal["leader", "member", "checker", "buyer"]
 
 DEMO_GROUP_ID = "11111111-1111-4111-8111-000000000001"
 DEMO_ACCOUNTS: dict[RoleName, tuple[str, str]] = {
     "leader": ("22222222-2222-4222-8222-000000000001", "Group Coordinator (Demo)"),
     "member": ("22222222-2222-4222-8222-000000000002", "SHG Member (Demo)"),
     "checker": ("22222222-2222-4222-8222-000000000003", "Quality Checker (Demo)"),
+    "buyer": ("22222222-2222-4222-8222-000000000004", "Buyer (Demo)"),
 }
 
 
@@ -63,6 +64,8 @@ def normalize_role(raw_role: str | None) -> RoleName:
         return "member"
     if cleaned in {"checker", "quality_checker", "qc"}:
         return "checker"
+    if cleaned == "buyer":
+        return "buyer"
     raise HTTPException(
         status_code=status.HTTP_403_FORBIDDEN,
         detail=f"Unsupported role: {raw_role!r}",

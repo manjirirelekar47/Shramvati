@@ -51,14 +51,14 @@ export const READ_ALOUD_HEADER_COPY: Record<Locale, ReadAloudHeaderCopy> = {
 
 export function buildLoginReadAloudSummary(params: {
   locale: Locale;
-  selectedRole: "leader" | "member" | "checker";
+  selectedRole: "leader" | "member" | "checker" | "buyer";
   subMode: string;
 }): string {
   const { locale, selectedRole, subMode } = params;
-  const roleNames: Record<Locale, Record<"leader" | "member" | "checker", string>> = {
-    en: { leader: "Leader", member: "Member", checker: "Quality Checker" },
-    mr: { leader: "नेता", member: "सदस्य", checker: "गुणवत्ता तपासनीस" },
-    hi: { leader: "लीडर", member: "सदस्य", checker: "गुणवत्ता जांचकर्ता" },
+  const roleNames: Record<Locale, Record<"leader" | "member" | "checker" | "buyer", string>> = {
+    en: { leader: "Leader", member: "Member", checker: "Quality Checker", buyer: "Buyer" },
+    mr: { leader: "नेता", member: "सदस्य", checker: "गुणवत्ता तपासनीस", buyer: "खरेदीदार" },
+    hi: { leader: "लीडर", member: "सदस्य", checker: "गुणवत्ता जांचकर्ता", buyer: "खरीदार" },
   };
   const roleLabel = roleNames[locale][selectedRole];
 

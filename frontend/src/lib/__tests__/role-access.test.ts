@@ -21,6 +21,8 @@ describe("Role-Based Access & Navigation", () => {
     expect(toDemoRole("quality_checker")).toBe("quality_checker");
     expect(toDemoRole("member")).toBe("member");
     expect(toDemoRole("leader")).toBe("leader");
+    expect(normalizeRoleKey("buyer")).toBe("buyer");
+    expect(toDemoRole("buyer")).toBe("buyer");
   });
 
   it("routes post-login to / (Home) and keeps workspace homes + scoped navigation per role", () => {
@@ -35,6 +37,9 @@ describe("Role-Based Access & Navigation", () => {
       "/proposals",
       "/payouts",
       "/agents",
+      "/incoming-requests",
+      "/buyer/receivables",
+      "/buyer",
     ]);
     expect(leaderNav.moreNav.map((n) => n.href)).toEqual([
       "/costing",
@@ -42,6 +47,7 @@ describe("Role-Based Access & Navigation", () => {
       "/approvals",
       "/announcements",
       "/evidence",
+      "/storefront/manage",
     ]);
 
     const memberNav = getRoleNavigation("member");
@@ -57,6 +63,7 @@ describe("Role-Based Access & Navigation", () => {
       "/work-offers",
       "/announcements",
       "/agents",
+      "/buyer",
     ]);
 
     const checkerNav = getRoleNavigation("quality_checker");
@@ -72,6 +79,7 @@ describe("Role-Based Access & Navigation", () => {
     expect(checkerNav.moreNav.map((n) => n.href)).toEqual([
       "/announcements",
       "/evidence",
+      "/buyer",
     ]);
   });
 
@@ -91,6 +99,10 @@ describe("Role-Based Access & Navigation", () => {
     expect(canRoleAccessPath("checker", "/orders/123")).toBe(true);
     expect(canRoleAccessPath("checker", "/payouts")).toBe(true);
     expect(canRoleAccessPath("checker", "/costing")).toBe(false);
+    expect(canRoleAccessPath("buyer", "/buyer/receivables")).toBe(true);
+    expect(canRoleAccessPath("buyer", "/shg/demo-enterprise-collective-a")).toBe(true);
+    expect(canRoleAccessPath("member", "/shg/demo-enterprise-collective-a")).toBe(true);
+    expect(getRoleNavigation("buyer").defaultHome).toBe("/buyer");
 
     expect(canRoleAccessPath("member", "/work-offers")).toBe(true);
     expect(canRoleAccessPath("leader", "/work-offers")).toBe(false);
@@ -120,7 +132,7 @@ describe("Role-Based Access & Navigation", () => {
     ]);
   });
 
-  it("provides full localized copy across EN, MR, and HI", () => {
+  it("provides localized copy across EN, MR, and HI", () => {
     for (const locale of ["en", "mr", "hi"] as const) {
       const loginCopy = getLoginPageCopy(locale);
       const guardCopy = getRouteGuardCopy(locale);
@@ -136,6 +148,7 @@ describe("Role-Based Access & Navigation", () => {
       expect(loginCopy.roleCards.leader.title.length).toBeGreaterThan(0);
       expect(loginCopy.roleCards.member.title.length).toBeGreaterThan(0);
       expect(loginCopy.roleCards.checker.title.length).toBeGreaterThan(0);
+      expect(loginCopy.roleCards.buyer.title.length).toBeGreaterThan(0);
       expect(loginCopy.roleCards.leader.cta.length).toBeGreaterThan(0);
       expect(loginCopy.roleCards.member.cta.length).toBeGreaterThan(0);
       expect(loginCopy.roleCards.checker.cta.length).toBeGreaterThan(0);

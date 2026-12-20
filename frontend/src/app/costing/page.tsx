@@ -236,9 +236,12 @@ export default function CostingPage() {
             : fetchedOrders;
         setLoadError(null);
         setOrders(scopedOrders);
+        const requestedOrderId = new URLSearchParams(window.location.search).get("orderId");
         if (scopedOrders.length > 0) {
           const nextSelected =
-            isNewShg
+            (requestedOrderId && scopedOrders.some((order) => order.id === requestedOrderId))
+              ? requestedOrderId
+              : isNewShg
               ? scopedOrders[0].id
               : findPreferredGoldenOrderId(scopedOrders);
           setSelectedOrderId((prev) =>

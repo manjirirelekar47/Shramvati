@@ -395,7 +395,7 @@ function writeMockProfilesMap(map: Record<string, ProfileMeResponse>): void {
 function resolveMockSessionUser(roleHint?: string): {
   userId: string;
   groupId: string;
-  canonicalRole: "leader" | "member" | "checker";
+  canonicalRole: "leader" | "member" | "checker" | "buyer";
 } {
   const tok = getAuthToken();
   if (tok) {
@@ -412,6 +412,8 @@ function resolveMockSessionUser(roleHint?: string): {
             ? "leader"
             : rawRole === "checker" || rawRole === "quality_checker"
             ? "checker"
+            : rawRole === "buyer"
+            ? "buyer"
             : "member";
         if (sub && gid) {
           return { userId: sub, groupId: gid, canonicalRole: canonical };
@@ -426,12 +428,16 @@ function resolveMockSessionUser(roleHint?: string): {
       ? "checker"
       : roleHint === "member"
       ? "member"
+      : roleHint === "buyer"
+      ? "buyer"
       : "leader";
   const userId =
     canonical === "leader"
       ? "22222222-2222-4222-8222-000000000001"
       : canonical === "member"
       ? "22222222-2222-4222-8222-000000000002"
+      : canonical === "buyer"
+      ? "22222222-2222-4222-8222-000000000004"
       : "22222222-2222-4222-8222-000000000003";
   return {
     userId,
@@ -3529,7 +3535,7 @@ export const apiClient = {
           id: p.user_id,
           groupId: p.group_id,
           name: p.display_name,
-          role: p.canonical_role,
+          role: p.canonical_role === "buyer" ? "member" : p.canonical_role,
           mobileNumber: extra?.mobileNumber ?? p.phone ?? null,
           skills: p.skills.map((s) => s.name),
           skillProfiles: p.skills,

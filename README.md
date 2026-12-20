@@ -49,19 +49,25 @@ And even when AI suggests a plan or quote, **nothing goes live without human maj
 
 ## What It Can Do
 
+- **Direct Buyer Ordering & Public Storefronts**: Leaders manage catalog items at `/storefront/manage`; public `/shg/[slug]` pages show sample photos, MOQ, INR price ranges, share links and QR codes. Guests and all four signed-in roles can send order requests without changing their current role.
+- **Incoming Requests & Pre-Check**: `/incoming-requests` records direct app, storefront and leader-entered requests, flags same-SHG orders for quorum review, and offers accept/quote, counter-quote and reason-required decline actions. The existing costing and allocation agents continue on accepted orders.
+- **Buyer Ledger & Payment Proof**: `/buyer/receivables` shows INR totals and balances. UPI proof uses a 12-digit UTR and requires leader confirmation. Razorpay links support partial advances and full settlement; signed webhook events are deduplicated and verified payments unlock Gate 3.
+
 - **Two Ways to Start (`/login`)**: Jump straight into the **Demo Workspace** (`Open Workspace`) OR hit **Create New SHG** to spin up a brand-new group from `0` with auto-generated `SHRAMVATI-MEM-*` and `SHRAMVATI-QC-*` invite codes. Members and Quality Checkers can join via invite code or Mobile SMS OTP.
-- **Role-Based Screens (`leader`, `member`, `checker`)**: Each role sees only what they need, in **English (`en`)**, **Marathi (`mr`)**, or **Hindi (`hi`)**, backed by both static dictionaries and cached live translation (`POST /api/translate`).
+- **Role-Based Screens (`leader`, `member`, `checker`, `buyer`)**: Each role sees its workspace in **English (`en`)**, **Marathi (`mr`)**, or **Hindi (`hi`)**. Existing leader, member and checker sessions can order as buyers without logging out, backed by both static dictionaries and cached live translation (`POST /api/translate`).
 - **Fair Costing & Custom Team Payments (`/costing`)**: Calculates raw materials, wastage, packaging/transport/overheads, coordination/QC fees, markup vs. margin, and buyer-offer loss alerts. Freshly created SHGs start completely at `0` (no hardcoded sample numbers), and you can pick official minimum-wage floors (`₹420` / `₹480` / `₹540` per day), enter a **Custom Rate (`₹/day`)**, or build a **Payment Breakdown for Everyone** (`Member / Role` rows that auto-sum Total Labour and Person-Days).
 - **Smart Work Sharing & Stock (`/allocation`)**: Matches order tasks to member skills and remaining capacity, tracks raw material stock (`material_stock`), and logs every leader override.
 - **Work Offers + Voice & 1-Tap Keypad Logging (`/work-offers`, `/work-log`)**: Members accept/respond to work offers, record daily output using voice transcripts/audio (`POST /api/voice/intake`, `POST /api/voice/intake-audio`) with prompt-injection stripping, or use keypad member IDs.
 - **3-Tier Precision Quality & Evidence (`/quality`, `/evidence`)**: Inspectors grade work into **Grade A**, **Rework**, or **Rejected** (with automatic rejection allowance caps and 10% stipend rules in `precision_engine.py`), resolve rework batches, and upload compressed proof photos.
 - **Democratic Group Voting (`/proposals`, `/approvals`)**: Majority quorum engine (`backend/app/approvals/quorum.py`) with strict deadline expiry and multilingual SMS reply parsing (`YES 1`, `NO 2`, `HAAN`, `HO`).
-- **3-Gate Locked Payouts + UPI QR (`/payouts`, `/buyer/[orderId]`)**: Money cannot be released (`409 Conflict`) until **Quality Passed** + **Buyer Paid** (confirmed via signed buyer milestone link) + **Quorum Approved** are all `true`. Supports UPI QR slips (`qrcode.react`), cash confirmations, CSV/print payout registers, and dispute tracking.
+- **4-Gate Locked Payouts + UPI QR (`/payouts`, `/buyer/[orderId]`)**: Work Done, Quality Passed, Buyer Paid and Quorum Approved remain explicit milestones; payout release still requires verified buyer payment, quality and quorum. Supports UPI QR slips (`qrcode.react`), cash confirmations, CSV/print payout registers, and dispute tracking.
 - **Interactive Guided Tour (`/tour` + Spotlight Overlays)**: Built-in step-by-step interactive walkthroughs for Leader, Member, and Quality Checker flows (`PreLoginIntroModal`, `LoginSpotlightOverlay`, `SpotlightTourOverlay`, `TourCompanionPill`), plus a `/tour` sandbox walkthrough.
 - **Neural Read-Aloud + Policy Q&A Assistant**: `edge-tts` audio summaries (`POST /api/tts`) on workspace pages plus a floating policy RAG drawer (`POST /api/rag/query`, `POST /api/rag/ingest-pdf`).
 - **Offline-First Sync (`Dexie` IndexedDB)**: Works even if signal drops mid-shift — actions queue locally with deterministic `Idempotency-Key` hashes and replay cleanly when back online.
 
 ---
+
+Buyer ordering API details are in [`docs/buyer-ordering.md`](docs/buyer-ordering.md).
 
 ## System Architecture
 

@@ -144,6 +144,39 @@ export const NAV_ROUTES: NavRouteItem[] = [
     icon: Camera,
     summary: "Photo records, batch packaging proof, and dispatch receipts",
   },
+  {
+    href: "/incoming-requests",
+    labelKey: "incoming",
+    group: "core",
+    owner: "Manjiri",
+    icon: Inbox,
+    primaryDesktop: true,
+    summary: "Leader inbox for public and direct buyer requests with AI pre-check results",
+  },
+  {
+    href: "/buyer/receivables",
+    labelKey: "receivables",
+    group: "core",
+    owner: "Manjiri",
+    icon: Wallet,
+    summary: "Exact-paise buyer payment ledger and pending UPI proof confirmations",
+  },
+  {
+    href: "/storefront/manage",
+    labelKey: "storefront",
+    group: "planning",
+    owner: "Manjiri",
+    icon: ShoppingBag,
+    summary: "Manage catalog items, prices, MOQs and sample photos for a public SHG storefront",
+  },
+  {
+    href: "/buyer",
+    labelKey: "buyerShop",
+    group: "core",
+    owner: "Manjiri",
+    icon: ShoppingBag,
+    summary: "Switch into buyer mode and browse public SHG storefronts without signing out",
+  },
 ];
 
 export const NAV_GROUP_ORDER: NavGroupKey[] = ["core", "planning", "execution"];

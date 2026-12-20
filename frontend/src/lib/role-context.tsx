@@ -19,9 +19,9 @@ import { toDemoRole } from "./role-access";
 import { readMigratedStorageItem } from "./brand";
 import type { ProfileMeResponse } from "../types/api";
 
-export type DemoRole = "leader" | "member" | "quality_checker";
+export type DemoRole = "leader" | "member" | "quality_checker" | "buyer";
 
-export const DEMO_ROLES: DemoRole[] = ["leader", "member", "quality_checker"];
+export const DEMO_ROLES: DemoRole[] = ["leader", "member", "quality_checker", "buyer"];
 export const DEFAULT_GROUP_ID = "11111111-1111-4111-8111-000000000001";
 export const AFTER_LOGIN_PROFILE_ROUTE = "/profile";
 
@@ -66,7 +66,7 @@ const GROUP_NAME_STORAGE_KEY = "shramvati_group_name";
 const INVITE_SESSION_KEY = "shramvati_joined_via_invite";
 
 function isValidRole(value: string | null): value is DemoRole {
-  return value === "leader" || value === "member" || value === "quality_checker";
+  return value === "leader" || value === "member" || value === "quality_checker" || value === "buyer";
 }
 
 function readStoredAuthState(): {

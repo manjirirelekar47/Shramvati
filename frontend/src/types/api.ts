@@ -713,7 +713,7 @@ export type ProfileMeResponse = {
   user_id: string;
   group_id: string;
   role: "leader" | "member" | "quality_checker";
-  canonical_role: "leader" | "member" | "checker";
+  canonical_role: "leader" | "member" | "checker" | "buyer";
   display_name: string;
   phone?: string | null;
   profile_completed: boolean;

@@ -82,9 +82,10 @@ const FALLBACK_ACCOUNTS: DemoAccountSummary[] = [
     displayName: "Quality Checker (Demo)",
     demoOnly: true,
   },
+  { memberId: "22222222-2222-4222-8222-000000000004", groupId: "11111111-1111-4111-8111-000000000001", role: "buyer", displayName: "Buyer (Demo)", demoOnly: true },
 ];
 
-const ROLE_ORDER: CanonicalRole[] = ["leader", "member", "checker"];
+const ROLE_ORDER: CanonicalRole[] = ["leader", "member", "checker", "buyer"];
 
 const ROLE_ICONS: Record<
   CanonicalRole,
@@ -93,6 +94,7 @@ const ROLE_ICONS: Record<
   leader: Users,
   member: UserRound,
   checker: ClipboardCheck,
+  buyer: Package,
 };
 
 const PILLAR_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {

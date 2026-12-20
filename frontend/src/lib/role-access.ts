@@ -2,7 +2,7 @@ import type { Locale } from "./i18n";
 import { NAV_ROUTES, type NavRouteItem } from "./navigation";
 import type { DemoRole } from "./role-context";
 
-export type CanonicalRole = "leader" | "member" | "checker";
+export type CanonicalRole = "leader" | "member" | "checker" | "buyer";
 
 export interface RoleAccessDefinition {
   role: CanonicalRole;
@@ -47,6 +47,7 @@ export function normalizeRoleKey(
 ): CanonicalRole {
   const cleaned = (role || "").trim().toLowerCase();
   if (cleaned === "member") return "member";
+  if (cleaned === "buyer") return "buyer";
   if (
     cleaned === "checker" ||
     cleaned === "quality_checker" ||
@@ -92,23 +93,24 @@ export const ROLE_ACCESS_MAP: Record<CanonicalRole, RoleAccessDefinition> = {
     "leader",
     "leader",
     "/orders",
-    ["/", "/orders", "/proposals", "/payouts", "/agents"],
-    ["/costing", "/allocation", "/approvals", "/announcements", "/evidence"]
+    ["/", "/orders", "/proposals", "/payouts", "/agents", "/incoming-requests", "/buyer/receivables", "/buyer"],
+    ["/costing", "/allocation", "/approvals", "/announcements", "/evidence", "/storefront/manage"]
   ),
   member: buildRoleDefinition(
     "member",
     "member",
     "/work-log",
     ["/", "/work-log", "/payouts", "/approvals"],
-    ["/work-offers", "/announcements", "/agents"]
+    ["/work-offers", "/announcements", "/agents", "/buyer"]
   ),
   checker: buildRoleDefinition(
     "checker",
     "quality_checker",
     "/quality",
     ["/", "/quality", "/orders", "/payouts", "/agents"],
-    ["/announcements", "/evidence"]
+    ["/announcements", "/evidence", "/buyer"]
   ),
+  buyer: buildRoleDefinition("buyer", "buyer", "/buyer", ["/buyer"], ["/orders"]),
 };
 
 export function normalizePathname(pathname: string): string {
@@ -123,7 +125,7 @@ export function canRoleAccessPath(
   pathname: string
 ): boolean {
   const normalizedPath = normalizePathname(pathname);
-  if (normalizedPath === "/buyer" || normalizedPath.startsWith("/buyer/")) {
+  if (normalizedPath === "/buyer" || normalizedPath.startsWith("/buyer/") || normalizedPath.startsWith("/shg/")) {
     return true;
   }
   if (normalizedPath === "/profile" || normalizedPath.startsWith("/profile/")) {
@@ -313,7 +315,7 @@ export function getLoginPageCopy(locale: Locale) {
       changeNumberCta: "नंबर बदला",
       otpSentNote: (masked: string) => `${masked} वर SMS द्वारे OTP पाठवला आहे.`,
       otpMockNote: (code: string) => `डेमो मोड SMS सिम्युलेशन · OTP: ${code}`,
-      footerPrompt: "श्रमवतीवर नवीन आहात?",
+      footerPrompt: "उन्नतीवर नवीन आहात?",
       footerAction: "तुमच्या गट प्रमुखांशी संपर्क साधा",
       footerHelpNote:
         "डेमो माहिती: येथे सर्व तीन भूमिका पासवर्डशिवाय तयार आहेत — वर कोणतीही भूमिका निवडा आणि 'पुढे जा' दाबा.",
@@ -330,7 +332,7 @@ export function getLoginPageCopy(locale: Locale) {
       registerGroupCta: "नवीन गट तयार करा",
       registeringGroupCta: "गट तयार होत आहे...",
       eyebrow: "सामायिक गट कार्यक्षेत्र • डेमो प्रवेश",
-      pageTitle: "श्रमवती डेमो लॉगिन",
+      pageTitle: "उन्नती डेमो लॉगिन",
       pageSubtitle:
         "एकाच थेट बचत गट ऑर्डरवर काम पाहण्यासाठी कोणतीही भूमिका निवडा. सर्व खाती काल्पनिक डेमो लॉगिन आहेत — पासवर्डची गरज नाही.",
       demoDisclaimerBadge: "काल्पनिक डेमो लॉगिन • पासवर्ड लागत नाही",
@@ -357,7 +359,8 @@ export function getLoginPageCopy(locale: Locale) {
           cta: "सदस्य म्हणून पुढे जा",
           workspaceBadge: "कामाची नोंद",
         },
-        checker: {
+        buyer: { title: "खरेदीदार", subtitle: "SHG उत्पादने", roleLabelFull: "खरेदीदार", description: "SHG कडून वस्तू शोधा आणि ऑर्डर करा", cta: "खरेदीदार म्हणून पुढे जा", workspaceBadge: "खरेदी" },
+      checker: {
           title: "गुणवत्ता तपासणीस",
           subtitle: "पाठवण्यापूर्वी तपासणी",
           roleLabelFull: "गुणवत्ता तपासणीस (तपासणी प्रमुख)",
@@ -413,7 +416,7 @@ export function getLoginPageCopy(locale: Locale) {
       changeNumberCta: "नंबर बदलें",
       otpSentNote: (masked: string) => `${masked} पर SMS द्वारा OTP भेजा गया है।`,
       otpMockNote: (code: string) => `डेमो मोड SMS सिमुलेशन · OTP: ${code}`,
-      footerPrompt: "श्रमवती पर नए हैं?",
+      footerPrompt: "उन्नति पर नए हैं?",
       footerAction: "अपने समूह प्रमुख से संपर्क करें",
       footerHelpNote:
         "डेमो नोट: डेमो मोड में सभी तीन भूमिकाएं बिना पासवर्ड के उपलब्ध हैं — कोई भी भूमिका चुनें और जारी रखें।",
@@ -430,7 +433,7 @@ export function getLoginPageCopy(locale: Locale) {
       registerGroupCta: "नया समूह बनाएं",
       registeringGroupCta: "समूह बन रहा है...",
       eyebrow: "साझा समूह कार्यक्षेत्र • डेमो प्रवेश",
-      pageTitle: "श्रमवती डेमो लॉगिन",
+      pageTitle: "उन्नति डेमो लॉगिन",
       pageSubtitle:
         "एक ही लाइव स्वयं सहायता समूह ऑर्डर डेटा देखने के लिए अपनी भूमिका चुनें। सभी खाते काल्पनिक डेमो लॉगिन हैं — पासवर्ड की आवश्यकता नहीं है।",
       demoDisclaimerBadge: "काल्पनिक डेमो लॉगिन • पासवर्ड जरूरी नहीं",
@@ -457,6 +460,7 @@ export function getLoginPageCopy(locale: Locale) {
           cta: "सदस्य के रूप में जारी रखें",
           workspaceBadge: "कार्य लॉग",
         },
+        buyer: { title: "खरीदार", subtitle: "SHG उत्पाद", roleLabelFull: "खरीदार", description: "SHG से उत्पाद खोजें और ऑर्डर करें", cta: "खरीदार के रूप में जारी रखें", workspaceBadge: "खरीद" },
         checker: {
           title: "गुणवत्ता निरीक्षक",
           subtitle: "डिस्पैच-पूर्व जांच",
@@ -512,7 +516,7 @@ export function getLoginPageCopy(locale: Locale) {
     changeNumberCta: "Change number",
     otpSentNote: (masked: string) => `SMS OTP sent to ${masked}.`,
     otpMockNote: (code: string) => `Demo mode SMS simulation · OTP: ${code}`,
-    footerPrompt: "New to SHRAMVATI?",
+    footerPrompt: "New to UNNATI?",
     footerAction: "Contact your group leader",
     footerHelpNote:
       "Demo note: All three fictional demo accounts open immediately without a password — pick any role above and press Continue.",
@@ -556,6 +560,7 @@ export function getLoginPageCopy(locale: Locale) {
         cta: "Continue as Member",
         workspaceBadge: "Work Log",
       },
+      buyer: { title: "Buyer", subtitle: "SHG Products", roleLabelFull: "Buyer", description: "Discover and order products from SHGs", cta: "Continue as Buyer", workspaceBadge: "Shop" },
       checker: {
         title: "Quality Checker",
         subtitle: "Pre-Dispatch Inspector",
