@@ -8,6 +8,8 @@ import json
 import re
 import threading
 import uuid
+from concurrent.futures import ThreadPoolExecutor
+from decimal import Decimal
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, AsyncIterator
@@ -23,6 +25,7 @@ from fastapi import (
     status,
 )
 from fastapi.responses import StreamingResponse
+import httpx
 
 from app.agents import resume_agent_workflow, run_agent_workflow
 from app.agents.tools import ToolExecutionContext, check_order_risk
@@ -39,6 +42,7 @@ from app.core.auth import (
 )
 from app.core.config import get_settings
 from app.core.sms import SmsDeliveryError
+from app.engines.money import to_decimal
 from app.llm.translate import translate_texts
 from app.db.database import (
     CrossGroupAccessError,
@@ -48,6 +52,8 @@ from app.db.database import (
     UnnatiDatabase,
     get_db,
 )
+from app.db import marketplace
+from app.schemas.marketplace import CatalogItemInput, IncomingActionInput, IncomingOrderInput, IncomingOrderRecord, PaymentProofInput, RazorpayLinkInput
 from app.rag import (
     SEED_DOCUMENTS,
     DocumentInput,
@@ -167,6 +173,207 @@ from app.voice import (
 )
 
 router = APIRouter()
+_ORDER_PRECHECK_EXECUTOR = ThreadPoolExecutor(max_workers=3, thread_name_prefix="shramvati-order-precheck")
+
+
+def _run_incoming_intake_agent(db: UnnatiDatabase, request_id: str, group_id: str, buyer_name: str, item: str, quantity: int, deadline: str) -> None:
+    ctx = RequestContext(user_id="incoming-order-precheck", group_id=group_id, role="leader", is_mock_mode=True)
+    try:
+        run_agent_workflow(trigger_event="voice_entry", ctx=ctx, language="en", input_payload={"transcript": f"Buyer {buyer_name} requested {quantity} units of {item}, deadline {deadline}. Review the intake fields and identify missing specification details."}, db=db)
+        with db._lock:
+            row = db._conn.execute("SELECT precheck_result_json FROM incoming_orders WHERE id=?",(request_id,)).fetchone()
+        if row:
+            current = json.loads(row["precheck_result_json"] or "{}")
+            current["intake_agent"] = "completed"
+            marketplace.set_precheck_result(db, request_id, current, "complete")
+    except Exception as exc:
+        with db._lock:
+            row = db._conn.execute("SELECT precheck_result_json FROM incoming_orders WHERE id=?",(request_id,)).fetchone()
+        if row:
+            current = json.loads(row["precheck_result_json"] or "{}")
+            current["intake_agent_error"] = str(exc)[:240]
+            marketplace.set_precheck_result(db, request_id, current, "review_required")
+
+
+def _run_order_pricing_allocation_agents(db: UnnatiDatabase, order_id: str, group_id: str, user_id: str, request_id: str) -> None:
+    ctx = RequestContext(user_id=user_id, group_id=group_id, role="leader", is_mock_mode=True)
+    results: dict[str, str] = {}
+    for name, trigger in (("pricing_agent", "order_created"), ("allocation_agent", "allocation_request")):
+        try:
+            run_agent_workflow(trigger_event=trigger, ctx=ctx, order_id=order_id, language="en", db=db)
+            results[name] = "completed; group review remains required"
+        except Exception as exc:
+            results[name] = f"review_required: {str(exc)[:200]}"
+    with db._lock:
+        row = db._conn.execute("SELECT precheck_result_json FROM incoming_orders WHERE id=?",(request_id,)).fetchone()
+    if row:
+        current = json.loads(row["precheck_result_json"] or "{}")
+        current.update(results)
+        marketplace.set_precheck_result(db, request_id, current, "complete" if all(v.startswith("completed") for v in results.values()) else "review_required")
+
+
+@router.get("/storefronts/{slug}", tags=["storefront"])
+def get_public_storefront(slug: str, db: UnnatiDatabase = Depends(get_db)) -> dict[str, Any]:
+    group = marketplace.group_for_slug(db, slug)
+    if not group:
+        raise HTTPException(status_code=404, detail="SHG storefront not found")
+    return {**group, "catalog": marketplace.catalog_list(db, group["id"])}
+
+
+@router.get("/storefronts", tags=["storefront"])
+def list_public_storefronts(db: UnnatiDatabase = Depends(get_db)) -> list[dict[str, str]]:
+    return marketplace.public_groups(db)
+
+
+@router.post("/storefronts/catalog", status_code=201, tags=["storefront"])
+def add_catalog_item(payload: CatalogItemInput, ctx: RequestContext = Depends(get_request_context), db: UnnatiDatabase = Depends(get_db)) -> dict[str, Any]:
+    if ctx.role != "leader":
+        raise HTTPException(status_code=403, detail="Only the SHG leader can manage the public catalog")
+    return marketplace.catalog_add(db, ctx.group_id, payload)
+
+
+@router.get("/storefronts/my-catalog", tags=["storefront"])
+def get_my_catalog(ctx: RequestContext = Depends(get_request_context), db: UnnatiDatabase = Depends(get_db)) -> dict[str, Any]:
+    group = next((g for g in marketplace.public_groups(db) if g["id"] == ctx.group_id), None)
+    if not group: raise HTTPException(status_code=404, detail="SHG group not found")
+    return {**group, "catalog": marketplace.catalog_list(db, ctx.group_id)}
+
+
+@router.post("/orders/incoming", response_model=IncomingOrderRecord, status_code=201, tags=["orders", "storefront"])
+def create_incoming_order(payload: IncomingOrderInput, authorization: str | None = Header(default=None, alias="Authorization"), demo_role: str | None = Header(default=None, alias="X-Demo-Role"), db: UnnatiDatabase = Depends(get_db)) -> IncomingOrderRecord:
+    ctx = get_request_context(authorization=authorization, demo_role=demo_role) if (authorization or demo_role) else None
+    if not ctx and payload.order_source != "storefront_link":
+        raise HTTPException(status_code=401, detail="Only storefront_link requests can be placed as a guest")
+    if payload.order_source == "leader_manual" and (not ctx or ctx.role != "leader"):
+        raise HTTPException(status_code=403, detail="leader_manual requests require a leader session")
+    slug = (payload.shg_slug or (marketplace.slugify("Demo SHG") if ctx else "")).strip()
+    group = marketplace.group_for_slug(db, slug) if slug else None
+    if not group and ctx:
+        group = next((g for g in marketplace.public_groups(db) if g["id"] == ctx.group_id), None)
+    if not group:
+        raise HTTPException(status_code=404, detail="SHG storefront not found")
+    role = "buyer" if not ctx else ("quality_checker" if ctx.role == "checker" else ctx.role)
+    try:
+        record = marketplace.create_incoming(db, group, payload, role, ctx.group_id if ctx else None)
+        _ORDER_PRECHECK_EXECUTOR.submit(_run_incoming_intake_agent, db, record["id"], group["id"], payload.buyer_name, payload.item, payload.quantity, payload.target_deadline)
+        return IncomingOrderRecord.model_validate(record)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.get("/orders/incoming", response_model=list[IncomingOrderRecord], tags=["orders"])
+def list_incoming_orders(ctx: RequestContext = Depends(get_request_context), db: UnnatiDatabase = Depends(get_db)) -> list[IncomingOrderRecord]:
+    if ctx.role != "leader": raise HTTPException(status_code=403, detail="Leader access required")
+    return [IncomingOrderRecord.model_validate(r) for r in marketplace.incoming_list(db, ctx.group_id)]
+
+
+@router.post("/orders/incoming/{request_id}/action", tags=["orders"])
+def act_on_incoming_order(request_id: str, payload: IncomingActionInput, ctx: RequestContext = Depends(get_request_context), db: UnnatiDatabase = Depends(get_db)) -> dict[str, Any]:
+    if ctx.role != "leader": raise HTTPException(status_code=403, detail="Leader access required")
+    try:
+        result = marketplace.update_incoming_action(db, request_id, ctx.group_id, payload.action, payload.reason, payload.quote_total)
+        incoming = result.get("request") or {}
+        order_id = result.get("internal_order_id")
+        if payload.action == "accept_quote" and not order_id:
+            group = next((g for g in marketplace.public_groups(db) if g["id"] == ctx.group_id), None)
+            if not group: raise LookupError("SHG group not found")
+            order = db.create_order(CreateOrderInput(title=str(incoming["item"]), category=str(incoming["category"]), quantity=int(incoming["quantity"]), unit="units", dueDate=str(incoming["target_deadline"]), buyerName=str(incoming["buyer_name"]), shgName=group["name"], notes=str(incoming["delivery_notes"]), totalAmount=payload.quote_total), ctx=ctx)
+            self_order = bool(incoming["is_self_shg_order"])
+            conflict_note = str(incoming["conflict_of_interest_note"] or "") if self_order else None
+            with db._lock:
+                db._conn.execute("UPDATE orders SET buyer_actor_role=?,is_self_shg_order=?,conflict_of_interest_note=?,buyer_contact=? WHERE id=?", (incoming["buyer_actor_role"], int(self_order), conflict_note, incoming["buyer_contact"], order.id))
+                db._conn.commit()
+            marketplace.link_internal_order(db, request_id, ctx.group_id, order.id)
+            marketplace.ledger_add(db, order.id, ctx.group_id, order.totalAmount)
+            result["internal_order_id"] = order.id
+            result["self_shg_quorum_conflict"] = conflict_note
+            _ORDER_PRECHECK_EXECUTOR.submit(_run_order_pricing_allocation_agents, db, order.id, ctx.group_id, ctx.user_id, request_id)
+        return result
+    except LookupError as exc: raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc: raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.get("/buyer/receivables", tags=["buyer"])
+def buyer_receivables(ctx: RequestContext = Depends(get_request_context), db: UnnatiDatabase = Depends(get_db)) -> list[dict[str, Any]]:
+    if ctx.role != "leader": raise HTTPException(status_code=403, detail="Leader access required")
+    return marketplace.ledger_list(db, ctx.group_id)
+
+
+@router.post("/buyer/orders/{order_id}/payment-proof", tags=["buyer"])
+def submit_buyer_payment_proof(order_id: str, payload: PaymentProofInput, token: str | None = Query(default=None), buyer_token_header: str | None = Header(default=None, alias="X-Buyer-Token"), authorization: str | None = Header(default=None, alias="Authorization"), demo_role: str | None = Header(default=None, alias="X-Demo-Role"), db: UnnatiDatabase = Depends(get_db)) -> dict[str, Any]:
+    raw_token = (token or buyer_token_header or "").strip()
+    if raw_token:
+        verify_buyer_payment_token(raw_token, order_id)
+    elif authorization or demo_role:
+        get_request_context(authorization=authorization, demo_role=demo_role)
+    else:
+        raise HTTPException(status_code=401, detail="Buyer payment token or authenticated session required")
+    try: return marketplace.confirm_proof(db, order_id, payload)
+    except ValueError as exc: raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.post("/buyer/orders/{order_id}/razorpay-link", tags=["buyer", "payments"])
+def create_razorpay_payment_link(order_id: str, payload: RazorpayLinkInput, ctx: RequestContext = Depends(get_request_context), db: UnnatiDatabase = Depends(get_db)) -> dict[str, Any]:
+    if ctx.role != "leader": raise HTTPException(status_code=403, detail="Leader access required")
+    settings = get_settings()
+    if not settings.razorpay_key_id or not settings.razorpay_key_secret:
+        raise HTTPException(status_code=503, detail="Razorpay payment link credentials are not configured")
+    order = db.get_order(order_id, group_id=ctx.group_id)
+    if not order: raise HTTPException(status_code=404, detail="Order not found")
+    amount = to_decimal(payload.amount)
+    if amount != to_decimal(order.totalAmount): raise HTTPException(status_code=422, detail="Payment link amount must match the exact order total")
+    first_minimum = to_decimal(payload.first_min_partial_amount) if payload.first_min_partial_amount else Decimal("0.00")
+    if payload.allow_partial and (first_minimum <= 0 or first_minimum > amount):
+        raise HTTPException(status_code=422, detail="A valid first minimum partial amount is required")
+    if not payload.allow_partial and payload.first_min_partial_amount:
+        raise HTTPException(status_code=422, detail="first_min_partial_amount requires allow_partial=true")
+    request_body: dict[str, Any] = {"amount": int(amount * 100), "currency":"INR", "accept_partial":payload.allow_partial, "reference_id":order.id, "description":f"Shramvati order {order.code}"}
+    if payload.allow_partial: request_body["first_min_partial_amount"] = int(first_minimum * 100)
+    customer: dict[str, str] = {}
+    if payload.buyer_email: customer["email"] = payload.buyer_email
+    if payload.buyer_phone: customer["contact"] = payload.buyer_phone
+    if customer: request_body["customer"] = customer
+    try:
+        response = httpx.post("https://api.razorpay.com/v1/payment_links", json=request_body, auth=(settings.razorpay_key_id, settings.razorpay_key_secret), timeout=15)
+        response.raise_for_status()
+        link = response.json()
+    except (httpx.HTTPError, ValueError) as exc:
+        raise HTTPException(status_code=502, detail="Razorpay payment link could not be created") from exc
+    link_url = str(link.get("short_url") or "")
+    if not link_url: raise HTTPException(status_code=502, detail="Razorpay response did not include a payment URL")
+    with db._lock:
+        db._conn.execute("UPDATE buyer_ledger SET razorpay_link_url=?,updated_at=? WHERE order_id=?", (link_url, datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"), order_id))
+        db._conn.commit()
+    return {"order_id": order_id, "payment_link_id": link.get("id"), "short_url": link_url, "allow_partial": payload.allow_partial, "first_min_partial_amount": payload.first_min_partial_amount}
+
+
+@router.post("/buyer/orders/{order_id}/confirm-proof", tags=["buyer"])
+def confirm_buyer_payment_proof(order_id: str, ctx: RequestContext = Depends(get_request_context), db: UnnatiDatabase = Depends(get_db)) -> dict[str, Any]:
+    if ctx.role != "leader": raise HTTPException(status_code=403, detail="Leader confirmation required")
+    try:
+        result = marketplace.approve_proof(db, order_id)
+        if result["payment_status"] == "fully_paid":
+            with db._lock:
+                db._write_audit_event(group_id=ctx.group_id,entity_type="order",entity_id=order_id,action="buyer_payment_gate3_unlocked",actor_id=ctx.user_id,actor_role=ctx.role,details={"source":"upi_proof","utr":result.get("utr"),"verified":True})
+                db._conn.commit()
+        return result
+    except LookupError as exc: raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc: raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.post("/webhooks/razorpay", tags=["payments"])
+async def razorpay_webhook(request: Request, x_razorpay_signature: str | None = Header(default=None, alias="X-Razorpay-Signature"), x_razorpay_event_id: str | None = Header(default=None, alias="x-razorpay-event-id"), db: UnnatiDatabase = Depends(get_db)) -> dict[str, Any]:
+    raw = await request.body()
+    settings = get_settings()
+    secret = getattr(settings, "razorpay_webhook_secret", "") or ""
+    if not marketplace.verify_razorpay_signature(raw, x_razorpay_signature, secret):
+        raise HTTPException(status_code=401, detail="Invalid Razorpay signature")
+    if not x_razorpay_event_id: raise HTTPException(status_code=400, detail="x-razorpay-event-id is required")
+    try: body = json.loads(raw)
+    except json.JSONDecodeError as exc: raise HTTPException(status_code=400, detail="Invalid JSON") from exc
+    event_type = str(body.get("event") or "")
+    applied = marketplace.apply_razorpay_event(db, x_razorpay_event_id, event_type, body)
+    return {"accepted": True, "applied": applied, "duplicate": not applied}
 
 _RAG_STORE_LOCK = threading.RLock()
 _RAG_STORES: dict[tuple[int, str], InMemoryVectorStore] = {}

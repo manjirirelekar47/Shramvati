@@ -2,7 +2,7 @@ import type { Locale } from "./i18n";
 import { NAV_ROUTES, type NavRouteItem } from "./navigation";
 import type { DemoRole } from "./role-context";
 
-export type CanonicalRole = "leader" | "member" | "checker";
+export type CanonicalRole = "leader" | "member" | "checker" | "buyer";
 
 export interface RoleAccessDefinition {
   role: CanonicalRole;
@@ -47,6 +47,7 @@ export function normalizeRoleKey(
 ): CanonicalRole {
   const cleaned = (role || "").trim().toLowerCase();
   if (cleaned === "member") return "member";
+  if (cleaned === "buyer") return "buyer";
   if (
     cleaned === "checker" ||
     cleaned === "quality_checker" ||
@@ -92,23 +93,24 @@ export const ROLE_ACCESS_MAP: Record<CanonicalRole, RoleAccessDefinition> = {
     "leader",
     "leader",
     "/orders",
-    ["/", "/orders", "/proposals", "/payouts", "/agents"],
-    ["/costing", "/allocation", "/approvals", "/announcements", "/evidence"]
+    ["/", "/orders", "/proposals", "/payouts", "/agents", "/incoming-requests", "/buyer/receivables", "/buyer"],
+    ["/costing", "/allocation", "/approvals", "/announcements", "/evidence", "/storefront/manage"]
   ),
   member: buildRoleDefinition(
     "member",
     "member",
     "/work-log",
     ["/", "/work-log", "/payouts", "/approvals"],
-    ["/work-offers", "/announcements", "/agents"]
+    ["/work-offers", "/announcements", "/agents", "/buyer"]
   ),
   checker: buildRoleDefinition(
     "checker",
     "quality_checker",
     "/quality",
     ["/", "/quality", "/orders", "/payouts", "/agents"],
-    ["/announcements", "/evidence"]
+    ["/announcements", "/evidence", "/buyer"]
   ),
+  buyer: buildRoleDefinition("buyer", "buyer", "/buyer", ["/buyer"], ["/orders"]),
 };
 
 export function normalizePathname(pathname: string): string {
@@ -123,7 +125,7 @@ export function canRoleAccessPath(
   pathname: string
 ): boolean {
   const normalizedPath = normalizePathname(pathname);
-  if (normalizedPath === "/buyer" || normalizedPath.startsWith("/buyer/")) {
+  if (normalizedPath === "/buyer" || normalizedPath.startsWith("/buyer/") || normalizedPath.startsWith("/shg/")) {
     return true;
   }
   if (normalizedPath === "/profile" || normalizedPath.startsWith("/profile/")) {
@@ -287,7 +289,7 @@ export function getLoginPageCopy(locale: Locale) {
       illustrationAlt:
         "तीन बचत गट महिला लॅपटॉपसमोर ऑर्डर, कापड, मसाल्याच्या बरण्या आणि हस्तकलेच्या टोपलीसोबत काम करताना",
       welcomePrefix: "स्वागत आहे",
-      welcomeBrand: "उन्नती",
+      welcomeBrand: "श्रमवती",
       welcomeSubtitle: "तुमच्या गट कार्यक्षेत्रात पुढे जा",
       demoModeBadge: "डेमो मोड · थेट नमुना माहिती",
       selectRoleLabel: "तुमची भूमिका निवडा",
@@ -357,7 +359,8 @@ export function getLoginPageCopy(locale: Locale) {
           cta: "सदस्य म्हणून पुढे जा",
           workspaceBadge: "कामाची नोंद",
         },
-        checker: {
+        buyer: { title: "खरेदीदार", subtitle: "SHG उत्पादने", roleLabelFull: "खरेदीदार", description: "SHG कडून वस्तू शोधा आणि ऑर्डर करा", cta: "खरेदीदार म्हणून पुढे जा", workspaceBadge: "खरेदी" },
+      checker: {
           title: "गुणवत्ता तपासणीस",
           subtitle: "पाठवण्यापूर्वी तपासणी",
           roleLabelFull: "गुणवत्ता तपासणीस (तपासणी प्रमुख)",
@@ -387,7 +390,7 @@ export function getLoginPageCopy(locale: Locale) {
       illustrationAlt:
         "लैपटॉप के सामने फोल्ड किए कपड़े, अचार जार और बुनी हुई टोकरी के साथ काम करती तीन स्वयं सहायता समूह की महिलाएं",
       welcomePrefix: "आपका स्वागत है",
-      welcomeBrand: "उन्नति",
+      welcomeBrand: "श्रमवती",
       welcomeSubtitle: "अपने समूह कार्यक्षेत्र में आगे बढ़ें",
       demoModeBadge: "डेमो मोड · लाइव नमूना डेटा",
       selectRoleLabel: "अपनी भूमिका चुनें",
@@ -457,6 +460,7 @@ export function getLoginPageCopy(locale: Locale) {
           cta: "सदस्य के रूप में जारी रखें",
           workspaceBadge: "कार्य लॉग",
         },
+        buyer: { title: "खरीदार", subtitle: "SHG उत्पाद", roleLabelFull: "खरीदार", description: "SHG से उत्पाद खोजें और ऑर्डर करें", cta: "खरीदार के रूप में जारी रखें", workspaceBadge: "खरीद" },
         checker: {
           title: "गुणवत्ता निरीक्षक",
           subtitle: "डिस्पैच-पूर्व जांच",
@@ -486,7 +490,7 @@ export function getLoginPageCopy(locale: Locale) {
     illustrationAlt:
       "Three Self-Help Group women collaborating around a laptop with folded handloom textiles, glass spice jars, and a woven basket",
     welcomePrefix: "Welcome to",
-    welcomeBrand: "UNNATI",
+    welcomeBrand: "Shramvati",
     welcomeSubtitle: "Continue to your group workspace",
     demoModeBadge: "Demo Mode · Live Sample Data",
     selectRoleLabel: "Select your role",
@@ -529,7 +533,7 @@ export function getLoginPageCopy(locale: Locale) {
     registerGroupCta: "Create SHG & Continue",
     registeringGroupCta: "Creating group...",
     eyebrow: "Shared SHG Workspace • Demo Sign-In",
-    pageTitle: "UNNATI Demo Login",
+    pageTitle: "Shramvati Demo Login",
     pageSubtitle:
       "Choose a role in one click to explore the same live group data through that role’s focused workspace. These are fictional demo accounts — no real password required.",
     demoDisclaimerBadge: "Fictional Demo Logins • No Password Required",
@@ -556,6 +560,7 @@ export function getLoginPageCopy(locale: Locale) {
         cta: "Continue as Member",
         workspaceBadge: "Work Log",
       },
+      buyer: { title: "Buyer", subtitle: "SHG Products", roleLabelFull: "Buyer", description: "Discover and order products from SHGs", cta: "Continue as Buyer", workspaceBadge: "Shop" },
       checker: {
         title: "Quality Checker",
         subtitle: "Pre-Dispatch Inspector",

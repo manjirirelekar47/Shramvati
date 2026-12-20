@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "UNNATI — Universal SHG Order Platform",
-    short_name: "UNNATI",
+    name: "Shramvati — Universal SHG Order Platform",
+    short_name: "Shramvati",
     description:
       "Bulk order management, fair costing, work tracking, and group-approved payouts for Women’s Self-Help Groups.",
     start_url: "/",

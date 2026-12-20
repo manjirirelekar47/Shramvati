@@ -74,7 +74,7 @@ def _resolve_sms_provider() -> str:
 class Settings:
     """Runtime configuration for the UNNATI FastAPI backend."""
 
-    app_name: str = "UNNATI Agentic Order Platform API"
+    app_name: str = "Shramvati Agentic Order Platform API"
     app_version: str = "0.1.0"
     api_prefix: str = "/api"
     mock_mode: bool = field(default_factory=_resolve_mock_mode)
@@ -98,6 +98,11 @@ class Settings:
             "unnati-local-dev-secret-change-in-prod",
         ).strip()
     )
+    razorpay_webhook_secret: str = field(
+        default_factory=lambda: os.getenv("RAZORPAY_WEBHOOK_SECRET", "").strip()
+    )
+    razorpay_key_id: str = field(default_factory=lambda: os.getenv("RAZORPAY_KEY_ID", "").strip())
+    razorpay_key_secret: str = field(default_factory=lambda: os.getenv("RAZORPAY_KEY_SECRET", "").strip())
     sms_provider: str = field(default_factory=_resolve_sms_provider)
     twilio_account_sid: str = field(
         default_factory=lambda: os.getenv("TWILIO_ACCOUNT_SID", "").strip()

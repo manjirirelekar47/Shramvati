@@ -173,7 +173,7 @@ export function RoleProfileView() {
   }, [copy.loadError, groupName, locale, reloadNonce, role, setUserProfile]);
 
   const effectiveRole: "leader" | "member" | "quality_checker" =
-    profile?.role ?? role;
+    profile?.role ?? (role === "buyer" ? "member" : role);
 
   const bannerConfig = useMemo(() => {
     if (effectiveRole === "leader") {

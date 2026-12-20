@@ -42,14 +42,14 @@ const devanagariSerif = Noto_Serif_Devanagari({
 const LOCALE_INIT_SCRIPT = `(function(){try{var l=window.localStorage.getItem("unnati_locale");if(l==="mr"||l==="hi"||l==="en"){document.documentElement.lang=l;}}catch(e){}})();`;
 
 export const metadata: Metadata = {
-  title: "UNNATI — Universal SHG Order Platform",
+  title: "Shramvati — Universal SHG Order Platform",
   description:
     "Organised bulk orders, fair costing, simple work tracking, and transparent group-approved payouts for Women’s Self-Help Groups.",
-  applicationName: "UNNATI",
+  applicationName: "Shramvati",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "UNNATI",
+    title: "Shramvati",
   },
 };
 

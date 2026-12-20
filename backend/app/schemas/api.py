@@ -136,6 +136,10 @@ class Order(BaseModel):
     buyerPaid: bool = False
     qualityPassed: bool = False
     quorumApproved: bool = False
+    buyerActorRole: str = "buyer"
+    isSelfShgOrder: bool = False
+    conflictOfInterestNote: str | None = None
+    buyerContact: str | None = None
     createdAt: str
     updatedAt: str
 
@@ -1643,7 +1647,7 @@ class AllocationApproveResponse(BaseModel):
 class DemoAccountItem(BaseModel):
     memberId: str
     groupId: str
-    role: Literal["leader", "member", "checker"]
+    role: Literal["leader", "member", "checker", "buyer"]
     displayName: str
     language: str
     demoOnly: bool = True
@@ -1657,7 +1661,7 @@ class DemoAccountsResponse(BaseModel):
 
 
 class AuthSessionInput(BaseModel):
-    role: Literal["leader", "member", "checker", "quality_checker"] = "leader"
+    role: Literal["leader", "member", "checker", "quality_checker", "buyer"] = "leader"
     memberId: str | None = None
     mobileNumber: str | None = Field(default=None, max_length=24)
 
@@ -1683,14 +1687,14 @@ class AuthSessionResponse(BaseModel):
     expiresIn: int = 86400
     memberId: str
     groupId: str
-    role: Literal["leader", "member", "checker"]
+    role: Literal["leader", "member", "checker", "buyer"]
     displayName: str
     profileCompleted: bool = True
 
 
 class OtpSendRequest(BaseModel):
     mobileNumber: str = Field(..., min_length=10, max_length=24)
-    role: Literal["leader", "member", "checker", "quality_checker"] = "leader"
+    role: Literal["leader", "member", "checker", "quality_checker", "buyer"] = "leader"
     memberId: str | None = None
 
 

@@ -164,6 +164,7 @@ def create_app() -> FastAPI:
         )
 
     app.include_router(api_router, prefix=settings.api_prefix)
+    app.include_router(api_router, prefix=f"{settings.api_prefix}/v1")
     return app
 
 

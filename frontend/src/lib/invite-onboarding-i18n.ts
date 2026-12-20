@@ -404,7 +404,7 @@ export function getInviteOnboardingCopy(locale: Locale): InviteOnboardingCopy {
 }
 
 export function getRoleSampleInviteCode(
-  role: "leader" | "member" | "checker" | "quality_checker"
+  role: "leader" | "member" | "checker" | "quality_checker" | "buyer"
 ): string {
   return role === "checker" || role === "quality_checker"
     ? "UNNATI-QC-482"
@@ -412,8 +412,8 @@ export function getRoleSampleInviteCode(
 }
 
 export function resolveSubModeForRoleSwitch(
-  previousRole: "leader" | "member" | "checker",
-  nextRole: "leader" | "member" | "checker",
+  previousRole: "leader" | "member" | "checker" | "buyer",
+  nextRole: "leader" | "member" | "checker" | "buyer",
   currentSubMode: LoginRoleSubMode
 ): LoginRoleSubMode {
   if (nextRole === "leader") {

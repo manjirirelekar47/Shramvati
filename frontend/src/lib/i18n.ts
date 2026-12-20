@@ -19,8 +19,8 @@ export const LOCALE_OPTIONS: LocaleOption[] = [
 
 const dictionaries = {
   en: {
-    brandName: "UNNATI",
-    brandTagline: "Organised Bulk Orders for Women’s Self-Help Groups",
+    brandName: "Shramvati",
+    brandTagline: "Fair Orders for Women’s Self-Help Groups",
     mockModeBadge: "Demo Mode",
     liveModeBadge: "Live",
     languageLabel: "Language",
@@ -34,11 +34,13 @@ const dictionaries = {
       leader: "Leader",
       member: "Member",
       quality_checker: "Quality Checker",
+      buyer: "Buyer",
     },
     roleDescriptions: {
       leader: "Reviews bulk orders, confirms quotes, and opens group payout approvals.",
       member: "Records daily work output and checks plain-language pay details.",
       quality_checker: "Inspects finished batches using each order’s own checklist.",
+      buyer: "Finds and orders products from SHG storefronts.",
     },
     navGroups: {
       core: "Order & Payout Hub",
@@ -61,6 +63,10 @@ const dictionaries = {
       tour: "Guided Tour",
       announcements: "Announcements",
       workOffers: "Work Offers",
+      incoming: "Incoming Requests",
+      receivables: "Buyer Receivables",
+      storefront: "Storefront Catalog",
+      buyerShop: "Buy as Buyer",
     },
     landing: {
       eyebrow: "Empowering Women’s Self-Help Groups",
@@ -165,7 +171,7 @@ const dictionaries = {
     },
   },
   mr: {
-    brandName: "उन्नती",
+    brandName: "श्रमवती",
     brandTagline: "महिला बचत गटांसाठी एकत्रित ऑर्डर मंच",
     mockModeBadge: "डेमो मोड",
     liveModeBadge: "लाइव्ह",
@@ -180,11 +186,13 @@ const dictionaries = {
       leader: "प्रमुख",
       member: "सदस्य",
       quality_checker: "गुणवत्ता तपासणीस",
+      buyer: "खरेदीदार",
     },
     roleDescriptions: {
       leader: "ऑर्डर तपासतात, दर मंजूर करतात आणि गटाचे पेमेंट खुले करतात.",
       member: "रोजचे काम नोंदवतात आणि स्वतःचे पेमेंट सोप्या भाषेत पाहतात.",
       quality_checker: "प्रत्येक ऑर्डरच्या यादीनुसार तयार मालाची तपासणी करतात.",
+      buyer: "बचत गटांच्या दुकानातून वस्तू शोधून ऑर्डर करतात.",
     },
     navGroups: {
       core: "ऑर्डर आणि पेमेंट",
@@ -207,6 +215,10 @@ const dictionaries = {
       tour: "मार्गदर्शक सहल",
       announcements: "घोषणा",
       workOffers: "कामाच्या संधी",
+      incoming: "आलेली मागणी",
+      receivables: "खरेदीदारांची येणी",
+      storefront: "स्टोअरफ्रंट कॅटलॉग",
+      buyerShop: "खरेदीदार म्हणून खरेदी",
     },
     landing: {
       eyebrow: "महिला बचत गट सक्षमीकरण",
@@ -308,7 +320,7 @@ const dictionaries = {
     },
   },
   hi: {
-    brandName: "उन्नति",
+    brandName: "श्रमवती",
     brandTagline: "महिला स्वयं सहायता समूहों के लिए संगठित ऑर्डर मंच",
     mockModeBadge: "डेमो मोड",
     liveModeBadge: "लाइव",
@@ -323,11 +335,13 @@ const dictionaries = {
       leader: "प्रमुख",
       member: "सदस्य",
       quality_checker: "गुणवत्ता निरीक्षक",
+      buyer: "खरीदार",
     },
     roleDescriptions: {
       leader: "थोक ऑर्डर देखती हैं, कीमत की पुष्टि करती हैं और समूह भुगतान खोलती हैं।",
       member: "रोज़ का काम दर्ज करती हैं और सरल शब्दों में अपनी कमाई देखती हैं।",
       quality_checker: "हर ऑर्डर की अपनी जांच सूची से तैयार माल की जांच करती हैं।",
+      buyer: "SHG स्टोरफ्रंट से उत्पाद खोजकर ऑर्डर करते हैं।",
     },
     navGroups: {
       core: "ऑर्डर और भुगतान",
@@ -350,6 +364,10 @@ const dictionaries = {
       tour: "गाइडेड टूर",
       announcements: "घोषणाएं",
       workOffers: "काम के प्रस्ताव",
+      incoming: "नए अनुरोध",
+      receivables: "खरीदारों की बकाया राशि",
+      storefront: "स्टोरफ्रंट कैटलॉग",
+      buyerShop: "खरीदार के रूप में खरीदें",
     },
     landing: {
       eyebrow: "महिला स्वयं सहायता समूह सशक्तिकरण",

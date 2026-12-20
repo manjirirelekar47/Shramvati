@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/assets/unnati-logo.jpg" alt="UNNATI Logo" width="220" />
+  <img src="docs/assets/unnati-logo.jpg" alt="Shramvati Logo" width="220" />
 </p>
 
-<h1 align="center">UNNATI — Agentic Order Platform for Women’s Self-Help Groups</h1>
+<h1 align="center">Shramvati — Agentic Order Platform for Women’s Self-Help Groups</h1>
 
 <p align="center">
   Bulk orders without chaos · Fair costing down to the paisa · Custom team &amp; member payouts · Voice logging in 3 languages · Human-voted approvals
@@ -14,11 +14,11 @@
 
 ---
 
-## Hey! What is UNNATI?
+## What is Shramvati?
 
 Imagine a Women's Self-Help Group (SHG) gets a big bulk order — like 100 cotton tote bags or 200 spice packs. Usually, everything happens on random paper notebooks and WhatsApp messages: nobody knows the true material cost, people forget who did how many units, someone gets underpaid, and payouts turn into arguments.
 
-**UNNATI** fixes that whole mess with one clean web app (that even works offline!). Here is the coolest engineering rule behind the whole project:
+**Shramvati** fixes that whole mess with one clean web app (that even works offline!). Here is the core engineering rule behind the whole project:
 
 > **AI never touches the math.**  
 > Gemini + LangGraph write plain-language explanations, extract spoken work logs, and check buyer specs via RAG — while **every rupee, piece rate, wage floor, quality cut, and payout split** is calculated by deterministic Python/TypeScript math engines using integer paise (`Decimal`) so nothing can ever hallucinate or round wrong.
@@ -49,14 +49,18 @@ And even when AI suggests a plan or quote, **nothing goes live without human maj
 
 ## What It Can Do
 
+- **Direct Buyer Ordering & Public Storefronts**: Leaders manage catalog items at `/storefront/manage`; public, shareable `/shg/[slug]` pages show sample photos, MOQ, INR price ranges, share links and QR codes. Guests and all four signed-in roles can place an order request without changing their current role.
+- **Incoming Requests & AI Pre-Check**: `/incoming-requests` records direct app, storefront link and leader-entered requests, flags same-SHG buying for explicit quorum review, and provides quote, counter-quote and reason-required decline actions. Accepted requests continue into the existing costing flow.
+- **Exact Buyer Ledger & Payment Proof**: `/buyer/receivables` shows exact INR totals and balances. UPI proof uses a 12-digit UTR and requires leader confirmation. Razorpay webhook handling verifies HMAC-SHA256 and deduplicates `x-razorpay-event-id`; verified full settlement sets Gate 3 (`buyer_paid`) idempotently.
+
 - **Two Ways to Start (`/login`)**: Jump straight into the **Demo Workspace** (`Open Workspace`) OR hit **Create New SHG** to spin up a brand-new group from `0` with auto-generated `UNNATI-MEM-*` and `UNNATI-QC-*` invite codes. Members and Quality Checkers can join via invite code or Mobile SMS OTP.
-- **Role-Based Screens (`leader`, `member`, `checker`)**: Each role sees only what they need, in **English (`en`)**, **Marathi (`mr`)**, or **Hindi (`hi`)**, backed by both static dictionaries and cached live translation (`POST /api/translate`).
+- **Role-Based Screens (`leader`, `member`, `checker`, `buyer`)**: Each role sees its workspace in **English (`en`)**, **Marathi (`mr`)**, or **Hindi (`hi`)**, backed by static dictionaries and cached live translation (`POST /api/translate`). An existing leader, member or checker can order in buyer mode without ending their session.
 - **Fair Costing & Custom Team Payments (`/costing`)**: Calculates raw materials, wastage, packaging/transport/overheads, coordination/QC fees, markup vs. margin, and buyer-offer loss alerts. Freshly created SHGs start completely at `0` (no hardcoded sample numbers), and you can pick official minimum-wage floors (`₹420` / `₹480` / `₹540` per day), enter a **Custom Rate (`₹/day`)**, or build a **Payment Breakdown for Everyone** (`Member / Role` rows that auto-sum Total Labour and Person-Days).
 - **Smart Work Sharing & Stock (`/allocation`)**: Matches order tasks to member skills and remaining capacity, tracks raw material stock (`material_stock`), and logs every leader override.
 - **Work Offers + Voice & 1-Tap Keypad Logging (`/work-offers`, `/work-log`)**: Members accept/respond to work offers, record daily output using voice transcripts/audio (`POST /api/voice/intake`, `POST /api/voice/intake-audio`) with prompt-injection stripping, or use keypad member IDs.
 - **3-Tier Precision Quality & Evidence (`/quality`, `/evidence`)**: Inspectors grade work into **Grade A**, **Rework**, or **Rejected** (with automatic rejection allowance caps and 10% stipend rules in `precision_engine.py`), resolve rework batches, and upload compressed proof photos.
 - **Democratic Group Voting (`/proposals`, `/approvals`)**: Majority quorum engine (`backend/app/approvals/quorum.py`) with strict deadline expiry and multilingual SMS reply parsing (`YES 1`, `NO 2`, `HAAN`, `HO`).
-- **3-Gate Locked Payouts + UPI QR (`/payouts`, `/buyer/[orderId]`)**: Money cannot be released (`409 Conflict`) until **Quality Passed** + **Buyer Paid** (confirmed via signed buyer milestone link) + **Quorum Approved** are all `true`. Supports UPI QR slips (`qrcode.react`), cash confirmations, CSV/print payout registers, and dispute tracking.
+- **4-Gate Locked Payouts + UPI QR (`/payouts`, `/buyer/[orderId]`)**: Work Done, Quality Passed, Buyer Paid and Quorum Approved remain explicit payout milestones. Payout release still requires quality, verified buyer payment and quorum. Supports UPI QR slips (`qrcode.react`), cash confirmations, CSV/print payout registers, and dispute tracking.
 - **Interactive Guided Tour (`/tour` + Spotlight Overlays)**: Built-in step-by-step interactive walkthroughs for Leader, Member, and Quality Checker flows (`PreLoginIntroModal`, `LoginSpotlightOverlay`, `SpotlightTourOverlay`, `TourCompanionPill`), plus a `/tour` sandbox walkthrough.
 - **Neural Read-Aloud + Policy Q&A Assistant**: `edge-tts` audio summaries (`POST /api/tts`) on workspace pages plus a floating policy RAG drawer (`POST /api/rag/query`, `POST /api/rag/ingest-pdf`).
 - **Offline-First Sync (`Dexie` IndexedDB)**: Works even if signal drops mid-shift — actions queue locally with deterministic `Idempotency-Key` hashes and replay cleanly when back online.
@@ -117,7 +121,8 @@ flowchart TB
 ### Non-Negotiable Engineering Guardrails
 - **Strict Tenant Isolation**: `group_id` comes from the verified server JWT (or demo context in mock mode). Trying to read/edit another group's order returns `403 Forbidden`.
 - **Exact Money Math**: Every amount uses Python `Decimal` (`ROUND_HALF_UP`) and integer paise (`backend/app/engines/money.py` mirrored in `frontend/src/lib/engines.ts`). Zero floating-point drift.
-- **Hard 3-Gate Payout Lock**: `quality_passed && buyer_paid && quorum_approved` must all pass before payouts can settle.
+- **Buyer Paid Is Gate 3**: `buyer_paid` changes only on verified full payment; final payout remains blocked unless quality and quorum gates also pass.
+- **Buyer Ordering API**: Versioned order, storefront and payment notes are in [`docs/buyer-ordering.md`](docs/buyer-ordering.md).
 
 ---
 

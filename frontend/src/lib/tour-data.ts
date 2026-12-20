@@ -17,6 +17,7 @@ export const TOUR_ROLE_PORTRAIT: Record<CanonicalRole, string> = {
   leader: "/images/tour/role-leader.webp",
   member: "/images/tour/role-member.webp",
   checker: "/images/tour/role-qc.webp",
+  buyer: "/images/tour/role-member.webp",
 };
 
 export const TOUR_WELCOME_HERO_IMAGE = "/images/tour/welcome-hero.webp";
@@ -535,6 +536,7 @@ export const TOUR_CHROME_COPY: Record<
       leader: "Leader",
       member: "Member",
       checker: "Quality Checker",
+      buyer: "Buyer",
     },
   },
   mr: {
@@ -562,6 +564,7 @@ export const TOUR_CHROME_COPY: Record<
       leader: "प्रमुख",
       member: "सदस्य",
       checker: "तपासणीस",
+      buyer: "खरेदीदार",
     },
   },
   hi: {
@@ -589,6 +592,7 @@ export const TOUR_CHROME_COPY: Record<
       leader: "प्रमुख",
       member: "सदस्य",
       checker: "निरीक्षक",
+      buyer: "खरीदार",
     },
   },
 };
@@ -1744,6 +1748,7 @@ export const ROLE_SPOTLIGHT_STEPS: Record<CanonicalRole, TourStepDefinition[]> =
       },
     },
   ],
+  buyer: [],
 };
 
 function mapStepToDirectoryCard(step: TourStepDefinition): TourQuickJumpCard {
@@ -1778,6 +1783,7 @@ export const ROLE_DIRECTORY_CARDS: Record<CanonicalRole, TourQuickJumpCard[]> = 
   leader: ROLE_SPOTLIGHT_STEPS.leader.map(mapStepToDirectoryCard),
   member: ROLE_SPOTLIGHT_STEPS.member.map(mapStepToDirectoryCard),
   checker: ROLE_SPOTLIGHT_STEPS.checker.map(mapStepToDirectoryCard),
+  buyer: [],
 };
 
 export const ORDER_JOURNEY_STRIP: OrderJourneyStage[] = [
