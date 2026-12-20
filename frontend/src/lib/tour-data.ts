@@ -337,17 +337,17 @@ export const LOGIN_SPOTLIGHT_STEPS: LoginSpotlightStep[] = [
       en: {
         badgeLabel: "Step 1 · Role",
         title: "Pick Your Role",
-        description: "Choose Leader, Member, or Quality Checker.",
+        description: "Choose Leader, Member, Quality Checker, or Buyer.",
       },
       mr: {
         badgeLabel: "पायरी १ · भूमिका",
         title: "तुमची भूमिका निवडा",
-        description: "प्रमुख, सदस्य किंवा गुणवत्ता तपासणीस निवडा.",
+        description: "प्रमुख, सदस्य, गुणवत्ता तपासणीस किंवा खरेदीदार निवडा.",
       },
       hi: {
         badgeLabel: "कदम 1 · भूमिका",
         title: "अपनी भूमिका चुनें",
-        description: "प्रमुख, सदस्य या गुणवत्ता निरीक्षक चुनें।",
+        description: "प्रमुख, सदस्य, गुणवत्ता निरीक्षक या खरीदार चुनें।",
       },
     },
   },
@@ -674,20 +674,122 @@ export const ROLE_SPOTLIGHT_STEPS: Record<CanonicalRole, TourStepDefinition[]> =
           areaLabel: "Main Navigation",
           title: "Record Buyer Orders",
           description: "Record buyer bulk orders by form, track readiness, and share buyer links.",
-          handoffShort: "Next: Price & check wage floor",
+          handoffShort: "Next: Review incoming buyer requests",
         },
         mr: {
           pageLabel: "ऑर्डर्स",
           areaLabel: "मुख्य मेनू",
           title: "नवीन ऑर्डर नोंदवा",
           description: "मोठ्या ऑर्डर नोंदवा, तयारीची प्रगती पहा आणि खरेदीदार लिंक द्या.",
-          handoffShort: "पुढे: योग्य दर व मजुरी तपासा",
+          handoffShort: "पुढे: आलेल्या ऑर्डर विनंत्या पहा",
         },
         hi: {
           pageLabel: "ऑर्डर",
           areaLabel: "मुख्य मेनू",
           title: "नया ऑर्डर दर्ज करें",
           description: "थोक ऑर्डर जोड़ें, तैयारी देखें और खरीदार लिंक साझा करें।",
+          handoffShort: "आगे: नए खरीदार अनुरोध देखें",
+        },
+      },
+    },
+    {
+      id: "leader-incoming-requests",
+      route: "/incoming-requests",
+      iconKey: "bell",
+      ownerRole: "leader",
+      targetSelectors: ['[data-testid="incoming-requests-section"]', "main h1", "main"],
+      nextHandoffRole: "buyer",
+      copy: {
+        en: {
+          pageLabel: "Incoming Requests",
+          areaLabel: "Orders Sub-tab",
+          title: "Review Incoming Buyer Requests",
+          description:
+            "Check AI capacity & wage-floor pre-checks on buyer orders, then send a quote, counter-quote, or decline.",
+          handoffShort: "Next: Track buyer receivables",
+        },
+        mr: {
+          pageLabel: "आलेल्या विनंत्या",
+          areaLabel: "ऑर्डर्स उप-टॅब",
+          title: "आलेल्या खरेदीदार विनंत्या तपासा",
+          description:
+            "क्षमता व किमान मजुरीची स्वयंचलित तपासणी पहा, नंतर कोटेशन, काऊंटर-कोट किंवा नकार द्या.",
+          handoffShort: "पुढे: खरेदीदार येणे पहा",
+        },
+        hi: {
+          pageLabel: "आए अनुरोध",
+          areaLabel: "ऑर्डर उप-टैब",
+          title: "नए खरीदार अनुरोध जांचें",
+          description:
+            "क्षमता व न्यूनतम मजदूरी प्री-चेक देखें और कोटेशन, काउंटर-कोट या अस्वीकार करें।",
+          handoffShort: "आगे: खरीदार बकाया देखें",
+        },
+      },
+    },
+    {
+      id: "leader-buyer-receivables",
+      route: "/buyer/receivables",
+      iconKey: "wallet",
+      ownerRole: "leader",
+      targetSelectors: ['[data-testid="receivables-kpi-strip"]', "main h1", "main"],
+      nextHandoffRole: "buyer",
+      copy: {
+        en: {
+          pageLabel: "Buyer Receivables",
+          areaLabel: "Orders Sub-tab",
+          title: "Verify Buyer UTRs & Balances",
+          description:
+            "Track advance paid and balance pending per buyer, and verify 12-digit UTR proofs in one tap to unlock Gate 3.",
+          handoffShort: "Next: Manage your SHG Catalog",
+        },
+        mr: {
+          pageLabel: "खरेदीदार येणे",
+          areaLabel: "ऑर्डर्स उप-टॅब",
+          title: "UTR पुरावे व बाकी रक्कम तपासा",
+          description:
+            "प्रत्येक खरेदीदाराचा अ‍ॅडव्हान्स व बाकी पहा आणि १२-अंकी UTR एका टॅपने मंजूर करा.",
+          handoffShort: "पुढे: बचत गट कॅटलॉग व्यवस्थापित करा",
+        },
+        hi: {
+          pageLabel: "खरीदार बकाया",
+          areaLabel: "ऑर्डर उप-टैब",
+          title: "UTR प्रमाण व शेष राशि जांचें",
+          description:
+            "हर खरीदार का एडवांस व बकाया देखें और 12-अंकीय UTR एक टैप में सत्यापित करें।",
+          handoffShort: "आगे: SHG कैटलॉग संभालें",
+        },
+      },
+    },
+    {
+      id: "leader-storefront-manage",
+      route: "/storefront/manage",
+      iconKey: "bag",
+      ownerRole: "leader",
+      targetSelectors: ['[data-testid="storefront-share-card"]', "main h1", "main"],
+      nextHandoffRole: "buyer",
+      copy: {
+        en: {
+          pageLabel: "Catalog",
+          areaLabel: "Main Navigation",
+          title: "Share Public SHG Storefront",
+          description:
+            "Add or toggle catalog items with MOQ and price range, then copy your public storefront link & QR for buyers.",
+          handoffShort: "Next: Price & check wage floor",
+        },
+        mr: {
+          pageLabel: "कॅटलॉग",
+          areaLabel: "मुख्य मेनू",
+          title: "सार्वजनिक स्टोअरफ्रंट शेअर करा",
+          description:
+            "MOQ व दरासह उत्पादने जोडा आणि खरेदीदारांसाठी स्टोअरफ्रंट लिंक व QR शेअर करा.",
+          handoffShort: "पुढे: योग्य दर व मजुरी तपासा",
+        },
+        hi: {
+          pageLabel: "कैटलॉग",
+          areaLabel: "मुख्य मेनू",
+          title: "पब्लिक SHG स्टोरफ्रंट साझा करें",
+          description:
+            "MOQ और दाम के साथ उत्पाद जोड़ें और खरीदारों के लिए स्टोरफ्रंट लिंक व QR साझा करें।",
           handoffShort: "आगे: दाम व मजदूरी जांचें",
         },
       },
@@ -978,21 +1080,21 @@ export const ROLE_SPOTLIGHT_STEPS: Record<CanonicalRole, TourStepDefinition[]> =
       copy: {
         en: {
           pageLabel: "Agents",
-          areaLabel: "Main Navigation",
+          areaLabel: "More Menu",
           title: "Run Early-Warning Scans",
           description: "Detect delays, quorum stalls, or low-margin risks in one tap.",
           handoffShort: "Next: Switch Language & Read Aloud",
         },
         mr: {
           pageLabel: "हालचाली",
-          areaLabel: "मुख्य मेनू",
+          areaLabel: "More मेनू",
           title: "दक्षता व इशारा तपासणी",
           description: "उशीर, कमी नफा किंवा मतदानातील अडथळे एका क्लिकमध्ये ओळखा.",
           handoffShort: "पुढे: भाषा बदला व वाचून ऐका",
         },
         hi: {
           pageLabel: "गतिविधि",
-          areaLabel: "मुख्य मेनू",
+          areaLabel: "More मेनू",
           title: "अर्ली-वॉर्निंग स्कैन चलाएं",
           description: "देरी, कम मार्जिन या वोट की रुकावट एक क्लिक में पकड़ें।",
           handoffShort: "आगे: भाषा बदलें व बोलकर सुनें",
@@ -1748,7 +1850,178 @@ export const ROLE_SPOTLIGHT_STEPS: Record<CanonicalRole, TourStepDefinition[]> =
       },
     },
   ],
-  buyer: [],
+  buyer: [
+    {
+      id: "buyer-profile",
+      route: "/profile",
+      iconKey: "user",
+      ownerRole: "buyer",
+      targetSelectors: ['[data-testid="profile-view-buyer"]', '[data-testid="save-buyer-profile-btn"]', "main"],
+      nextHandoffRole: "buyer",
+      copy: {
+        en: {
+          pageLabel: "Buyer Profile",
+          areaLabel: "Buyer Account",
+          title: "Set up your Buyer Profile",
+          description:
+            "Save your business name, delivery address, and optional GST/invoice info, check your live Order Summary stats, and revisit your Saved SHGs.",
+          handoffShort: "Next: Browse verified SHG storefronts",
+        },
+        mr: {
+          pageLabel: "खरेदीदार प्रोफाइल",
+          areaLabel: "खरेदीदार खाते",
+          title: "तुमचे खरेदीदार प्रोफाइल तयार करा",
+          description:
+            "संस्थेचे नाव, डिलिव्हरी पत्ता आणि ऐच्छिक GST माहिती जतन करा, ऑर्डर सारांश पहा आणि जतन केलेले बचत गट उघडा.",
+          handoffShort: "पुढे: बचत गट स्टोअरफ्रंट पहा",
+        },
+        hi: {
+          pageLabel: "खरीदार प्रोफ़ाइल",
+          areaLabel: "खरीदार खाता",
+          title: "अपनी खरीदार प्रोफ़ाइल सेट करें",
+          description:
+            "व्यवसाय का नाम, डिलीवरी पता और वैकल्पिक GST विवरण सहेजें, ऑर्डर सारांश देखें और सहेजे गए SHG खोलें।",
+          handoffShort: "आगे: SHG स्टोरफ्रंट देखें",
+        },
+      },
+    },
+    {
+      id: "buyer-browse-shgs",
+      route: "/buyer",
+      iconKey: "bag",
+      ownerRole: "buyer",
+      targetSelectors: ['[data-testid="buyer-browse-hero"]', "main h1", "main"],
+      nextHandoffRole: "buyer",
+      copy: {
+        en: {
+          pageLabel: "Browse SHGs",
+          areaLabel: "Storefront Directory",
+          title: "Discover verified SHG storefronts",
+          description:
+            "Search women's Self-Help Groups by name or village, compare MOQs and price ranges, bookmark favourites, and open any public storefront.",
+          handoffShort: "Next: Place a direct bulk order",
+        },
+        mr: {
+          pageLabel: "बचत गट पहा",
+          areaLabel: "स्टोअरफ्रंट यादी",
+          title: "सत्यापित बचत गट स्टोअरफ्रंट शोधा",
+          description:
+            "नावाने किंवा गावाने बचत गट शोधा, MOQ आणि दर तपासा, आवडते गट जतन करा आणि स्टोअरफ्रंट उघडा.",
+          handoffShort: "पुढे: थेट बल्क ऑर्डर द्या",
+        },
+        hi: {
+          pageLabel: "SHG देखें",
+          areaLabel: "स्टोरफ्रंट निर्देशिका",
+          title: "सत्यापित SHG स्टोरफ्रंट खोजें",
+          description:
+            "नाम या गांव से स्वयं सहायता समूह खोजें, MOQ और दाम देखें, पसंदीदा समूह सहेजें और स्टोरफ्रंट खोलें।",
+          handoffShort: "आगे: सीधा बल्क ऑर्डर दें",
+        },
+      },
+    },
+    {
+      id: "buyer-place-order",
+      route: "/buyer/place-order",
+      iconKey: "file",
+      ownerRole: "buyer",
+      targetSelectors: ['[data-testid="buyer-place-order-form"]', "form", "main h1", "main"],
+      nextHandoffRole: "leader",
+      copy: {
+        en: {
+          pageLabel: "Place Order",
+          areaLabel: "Direct Bulk Order",
+          title: "Send a custom bulk order request",
+          description:
+            "Pick an SHG and enter item, quantity, deadline, and budget. Every request runs an automatic capacity and wage-floor pre-check and notifies the SHG Leader.",
+          handoffShort: "Leader reviews pre-check & sends quote",
+        },
+        mr: {
+          pageLabel: "ऑर्डर द्या",
+          areaLabel: "थेट बल्क ऑर्डर",
+          title: "बल्क ऑर्डर विनंती पाठवा",
+          description:
+            "बचत गट निवडून वस्तू, संख्या, तारीख आणि बजेट भरा. प्रत्येक विनंतीची क्षमता व मजुरी तपासणी होऊन प्रमुखांना सूचना जाते.",
+          handoffShort: "प्रमुख कोटेशन पाठवतात",
+        },
+        hi: {
+          pageLabel: "ऑर्डर दें",
+          areaLabel: "सीधा बल्क ऑर्डर",
+          title: "कस्टम बल्क ऑर्डर अनुरोध भेजें",
+          description:
+            "SHG चुनें और उत्पाद, मात्रा, समय-सीमा व बजट भरें। हर अनुरोध की स्वचालित जांच होती है और प्रमुख को सूचना मिलती है।",
+          handoffShort: "प्रमुख कोटेशन भेजते हैं",
+        },
+      },
+    },
+    {
+      id: "buyer-my-orders",
+      route: "/buyer/orders",
+      iconKey: "camera",
+      ownerRole: "buyer",
+      targetSelectors: ['[data-testid="buyer-orders-section"]', "main h1", "main"],
+      nextHandoffRole: "buyer",
+      copy: {
+        en: {
+          pageLabel: "My Orders",
+          areaLabel: "Quotes & QC Proof",
+          title: "Accept quotes and track live QC proof",
+          description:
+            "Review SHG quotes and counter-quotes with advance terms, accept or decline in one tap, inspect uploaded QC proof photos, and open live order milestones.",
+          handoffShort: "Next: Track payments & receipts",
+        },
+        mr: {
+          pageLabel: "माझ्या ऑर्डर्स",
+          areaLabel: "कोटेशन व QC पुरावे",
+          title: "कोटेशन मंजूर करा आणि QC फोटो पहा",
+          description:
+            "बचत गटाचे कोटेशन व अ‍ॅडव्हान्स अटी तपासा, मंजूर किंवा नाकारा, आणि गुणवत्ता तपासणीचे थेट फोटो पहा.",
+          handoffShort: "पुढे: पेमेंट्स आणि पावत्या",
+        },
+        hi: {
+          pageLabel: "मेरे ऑर्डर",
+          areaLabel: "कोटेशन व QC प्रमाण",
+          title: "कोटेशन स्वीकारें और QC फोटो देखें",
+          description:
+            "SHG कोटेशन और एडवांस शर्तें जांचें, स्वीकार या अस्वीकार करें, और गुणवत्ता जांच के लाइव फोटो देखें।",
+          handoffShort: "आगे: भुगतान और रसीदें",
+        },
+      },
+    },
+    {
+      id: "buyer-payments",
+      route: "/buyer/payments",
+      iconKey: "wallet",
+      ownerRole: "buyer",
+      targetSelectors: ['[data-testid="buyer-payments-ledger"]', "main h1", "main"],
+      nextHandoffRole: null,
+      copy: {
+        en: {
+          pageLabel: "Payments",
+          areaLabel: "Payment Ledger",
+          title: "Pay safely and download receipts",
+          description:
+            "Track exact order totals, advance paid, and balance due. Pay via zero-fee UPI QR + 12-digit UTR proof (or Razorpay link when enabled) and print verified receipts.",
+          handoffShort: "Buyer tour complete!",
+        },
+        mr: {
+          pageLabel: "पेमेंट्स",
+          areaLabel: "पेमेंट लेजर",
+          title: "सुरक्षित पेमेंट करा आणि पावती घ्या",
+          description:
+            "एकूण रक्कम, भरलेला अ‍ॅडव्हान्स आणि बाकी रक्कम पहा. UPI QR + १२-अंकी UTR पुराव्याने पैसे भरा आणि सत्यापित पावती प्रिंट करा.",
+          handoffShort: "खरेदीदार सहल पूर्ण झाली!",
+        },
+        hi: {
+          pageLabel: "भुगतान",
+          areaLabel: "भुगतान लेजर",
+          title: "सुरक्षित भुगतान करें और रसीद पाएं",
+          description:
+            "कुल राशि, जमा एडवांस और शेष राशि ट्रैक करें। UPI QR + 12-अंकीय UTR प्रमाण से भुगतान करें और सत्यापित रसीद प्रिंट करें।",
+          handoffShort: "खरीदार टूर पूरा हुआ!",
+        },
+      },
+    },
+  ],
 };
 
 function mapStepToDirectoryCard(step: TourStepDefinition): TourQuickJumpCard {
@@ -1783,7 +2056,7 @@ export const ROLE_DIRECTORY_CARDS: Record<CanonicalRole, TourQuickJumpCard[]> = 
   leader: ROLE_SPOTLIGHT_STEPS.leader.map(mapStepToDirectoryCard),
   member: ROLE_SPOTLIGHT_STEPS.member.map(mapStepToDirectoryCard),
   checker: ROLE_SPOTLIGHT_STEPS.checker.map(mapStepToDirectoryCard),
-  buyer: [],
+  buyer: ROLE_SPOTLIGHT_STEPS.buyer.map(mapStepToDirectoryCard),
 };
 
 export const ORDER_JOURNEY_STRIP: OrderJourneyStage[] = [
@@ -1865,6 +2138,74 @@ export const ORDER_JOURNEY_STRIP: OrderJourneyStage[] = [
     },
   },
 ];
+
+export const BUYER_JOURNEY_STRIP: OrderJourneyStage[] = [
+  {
+    stepNumber: "1",
+    route: "/buyer",
+    role: "buyer",
+    iconKey: "bag",
+    copy: {
+      en: { shortLabel: "1. Browse SHGs", sampleStat: "Catalog & MOQ" },
+      mr: { shortLabel: "१. बचत गट पहा", sampleStat: "कॅटलॉग व MOQ" },
+      hi: { shortLabel: "1. SHG देखें", sampleStat: "कैटलॉग व MOQ" },
+    },
+  },
+  {
+    stepNumber: "2",
+    route: "/buyer/place-order",
+    role: "buyer",
+    iconKey: "calc",
+    copy: {
+      en: { shortLabel: "2. Place Order", sampleStat: "AI Pre-Check" },
+      mr: { shortLabel: "२. ऑर्डर द्या", sampleStat: "AI तपासणी" },
+      hi: { shortLabel: "2. ऑर्डर दें", sampleStat: "AI प्री-चेक" },
+    },
+  },
+  {
+    stepNumber: "3",
+    route: "/buyer/orders",
+    role: "buyer",
+    iconKey: "shield",
+    copy: {
+      en: { shortLabel: "3. Quotes & QC", sampleStat: "Live Proof" },
+      mr: { shortLabel: "३. कोटेशन व QC", sampleStat: "थेट फोटो" },
+      hi: { shortLabel: "3. कोटेशन व QC", sampleStat: "लाइव फोटो" },
+    },
+  },
+  {
+    stepNumber: "4",
+    route: "/buyer/payments",
+    role: "buyer",
+    iconKey: "wallet",
+    copy: {
+      en: { shortLabel: "4. Payments", sampleStat: "UPI / Receipts" },
+      mr: { shortLabel: "४. पेमेंट्स", sampleStat: "UPI / पावत्या" },
+      hi: { shortLabel: "4. भुगतान", sampleStat: "UPI / रसीद" },
+    },
+  },
+];
+
+export function clampTourStepIndex(stepIndex: number, totalSteps: number): number {
+  if (totalSteps <= 0) return 0;
+  if (!Number.isFinite(stepIndex)) return 0;
+  return Math.max(0, Math.min(Math.floor(stepIndex), totalSteps - 1));
+}
+
+export function getResumeStepIndex(
+  steps: TourStepDefinition[],
+  completedStepIds: string[]
+): number {
+  if (steps.length === 0) return 0;
+  const idx = steps.findIndex((step) => !completedStepIds.includes(step.id));
+  return idx >= 0 ? idx : 0;
+}
+
+export function getAccessibleTourRolesForRole(
+  role: string | CanonicalRole | null | undefined
+): CanonicalRole[] {
+  return [normalizeRoleKey(role)];
+}
 
 export function getTourStepsForRole(
   role: string | CanonicalRole | null | undefined

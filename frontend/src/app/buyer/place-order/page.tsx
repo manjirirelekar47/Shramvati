@@ -161,6 +161,7 @@ export default function BuyerPlaceOrderPage() {
 
       <form
         onSubmit={handleSubmit}
+        data-testid="buyer-place-order-form"
         className="space-y-4 rounded-3xl border border-border-warm bg-surface-ivory p-5 shadow-sm sm:p-7"
       >
         <div className="grid gap-4 sm:grid-cols-2">

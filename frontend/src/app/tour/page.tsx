@@ -31,6 +31,8 @@ import { canRoleAccessPath, type CanonicalRole } from "@/lib/role-access";
 import { useRole } from "@/lib/role-context";
 import { useTour } from "@/lib/tour-context";
 import {
+  BUYER_JOURNEY_STRIP,
+  getAccessibleTourRolesForRole,
   ORDER_JOURNEY_STRIP,
   ROLE_DIRECTORY_CARDS,
   TOUR_CHROME_COPY,
@@ -39,8 +41,6 @@ import {
 } from "@/lib/tour-data";
 import { TOUR_PAGE_COPY } from "@/lib/tour-page-i18n";
 import { cn } from "@/lib/utils";
-
-const ROLE_TABS: CanonicalRole[] = ["leader", "member", "checker"];
 
 const JOURNEY_ICONS: Record<OrderJourneyStage["iconKey"], typeof ShoppingBag> = {
   bag: ShoppingBag,
@@ -69,8 +69,10 @@ export default function TourPage() {
 
   const copy = TOUR_PAGE_COPY[locale];
   const chromeCopy = TOUR_CHROME_COPY[locale];
-
-  const [selectedRoleTab, setSelectedRoleTab] = useState<CanonicalRole>(canonicalRole);
+  const isBuyer = canonicalRole === "buyer";
+  const visibleRoleTabs = getAccessibleTourRolesForRole(canonicalRole);
+  const selectedRoleTab: CanonicalRole = visibleRoleTabs[0] ?? canonicalRole;
+  const activeJourneyStrip = isBuyer ? BUYER_JOURNEY_STRIP : ORDER_JOURNEY_STRIP;
 
   // Practice 1: Costing stepper (- / + ₹1,000)
   const [practiceMaterialCost, setPracticeMaterialCost] = useState<number>(8000);
@@ -108,10 +110,10 @@ export default function TourPage() {
 
   const pageReadAloudText = useMemo(
     () =>
-      `${copy.pageTitle}. ${copy.pageSubtitle} ${ORDER_JOURNEY_STRIP.map(
+      `${copy.pageTitle}. ${isBuyer ? copy.buyerPageSubtitle : copy.pageSubtitle} ${activeJourneyStrip.map(
         (s) => `${s.copy[locale].shortLabel}: ${s.copy[locale].sampleStat}`
       ).join(". ")}`,
-    [copy.pageSubtitle, copy.pageTitle, locale]
+    [activeJourneyStrip, copy.buyerPageSubtitle, copy.pageSubtitle, copy.pageTitle, isBuyer, locale]
   );
 
   usePageReadAloud(pageReadAloudText);
@@ -133,7 +135,9 @@ export default function TourPage() {
             <h1 className="font-serif text-2xl font-bold tracking-tight text-ink-plum sm:text-3xl">
               {copy.pageTitle}
             </h1>
-            <p className="text-sm text-ink-body">{copy.pageSubtitle}</p>
+            <p className="text-sm text-ink-body">
+              {isBuyer ? copy.buyerPageSubtitle : copy.pageSubtitle}
+            </p>
           </div>
 
           <div className="flex flex-wrap gap-2.5 lg:shrink-0">
@@ -163,28 +167,31 @@ export default function TourPage() {
         </div>
       </section>
 
-      {/* Clean Visual 7-Step Order Journey Timeline */}
+      {/* Clean Visual Order / Buyer Journey Timeline */}
       <section aria-labelledby="order-journey-heading" className="min-w-0 space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2
             id="order-journey-heading"
             className="font-serif text-xl font-bold text-ink-plum sm:text-2xl"
           >
-            {copy.journeyHeading}
+            {isBuyer ? copy.buyerJourneyHeading : copy.journeyHeading}
           </h2>
           <Badge
             variant="outline"
             className="border-border-warm bg-surface-ivory px-3 py-1 font-mono text-xs font-semibold text-ink-plum"
           >
-            {copy.journeySampleBadge}
+            {isBuyer ? copy.buyerJourneySampleBadge : copy.journeySampleBadge}
           </Badge>
         </div>
 
         <div
           data-testid="order-journey-strip"
-          className="flex w-full max-w-full snap-x snap-mandatory touch-pan-x gap-2.5 overflow-x-auto pb-2 lg:grid lg:grid-cols-7 lg:gap-2.5 lg:overflow-visible lg:pb-0"
+          className={cn(
+            "flex w-full max-w-full snap-x snap-mandatory touch-pan-x gap-2.5 overflow-x-auto pb-2 lg:grid lg:gap-2.5 lg:overflow-visible lg:pb-0",
+            isBuyer ? "lg:grid-cols-4" : "lg:grid-cols-7"
+          )}
         >
-          {ORDER_JOURNEY_STRIP.map((stage, idx) => {
+          {activeJourneyStrip.map((stage, idx) => {
             const stageCopy = stage.copy[locale];
             const StageIcon = JOURNEY_ICONS[stage.iconKey];
             const canOpen = canRoleAccessPath(role, stage.route);
@@ -234,7 +241,7 @@ export default function TourPage() {
                 ) : (
                   cardInner
                 )}
-                {idx < ORDER_JOURNEY_STRIP.length - 1 && (
+                {idx < activeJourneyStrip.length - 1 && (
                   <span
                     aria-hidden="true"
                     className="hidden lg:pointer-events-none lg:absolute lg:top-1/2 lg:-right-2.5 lg:z-10 lg:inline-flex lg:size-5 lg:-translate-y-1/2 lg:items-center lg:justify-center lg:rounded-full lg:border lg:border-border-warm lg:bg-canvas-peach lg:text-accent-terracotta"
@@ -264,7 +271,7 @@ export default function TourPage() {
             data-testid="tour-role-tablist"
             className="flex w-full flex-wrap gap-1.5 rounded-2xl border border-border-warm bg-surface-ivory p-1 sm:w-auto sm:rounded-full"
           >
-            {ROLE_TABS.map((r) => {
+            {visibleRoleTabs.map((r) => {
               const active = selectedRoleTab === r;
               return (
                 <button
@@ -273,9 +280,8 @@ export default function TourPage() {
                   role="tab"
                   aria-selected={active}
                   data-testid={`tour-role-tab-${r}`}
-                  onClick={() => setSelectedRoleTab(r)}
                   className={cn(
-                    "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-3.5 text-xs font-bold transition-colors sm:min-h-9",
+                    "inline-flex min-h-11 items-center gap-2 rounded-full px-3.5 text-xs font-bold transition-colors sm:min-h-9",
                     active
                       ? "bg-accent-terracotta text-white"
                       : "text-ink-plum hover:bg-canvas-peach"
@@ -332,17 +338,27 @@ export default function TourPage() {
                       </p>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-[11px] font-semibold text-ink-body/80">
                         {cardCopy.areaLabel}
                       </span>
                       {canOpen && (
-                        <Link
-                          href={card.route}
-                          className="inline-flex min-h-8 items-center rounded-full bg-accent-terracotta px-3 text-xs font-bold text-white transition-colors hover:bg-ink-plum"
-                        >
-                          {cardCopy.cta}
-                        </Link>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => startTour(idx)}
+                            data-testid={`tour-card-start-${card.id}`}
+                            className="inline-flex min-h-8 cursor-pointer items-center rounded-full border border-border-warm bg-canvas-peach px-2.5 text-[11px] font-bold text-ink-plum transition-colors hover:bg-accent-terracotta hover:text-white"
+                          >
+                            {copy.startFromStepBtn}
+                          </button>
+                          <Link
+                            href={card.route}
+                            className="inline-flex min-h-8 items-center rounded-full bg-accent-terracotta px-3 text-xs font-bold text-white transition-colors hover:bg-ink-plum"
+                          >
+                            {cardCopy.cta}
+                          </Link>
+                        </div>
                       )}
                     </div>
                   </CardContent>
@@ -391,7 +407,8 @@ export default function TourPage() {
         )}
       </section>
 
-      {/* 3 Simple Visual Practice Cards */}
+      {/* 3 Simple Visual Practice Cards (SHG internal roles only) */}
+      {!isBuyer && (
       <section aria-labelledby="practice-mode-heading" className="min-w-0 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2
@@ -623,6 +640,7 @@ export default function TourPage() {
           </Card>
         </div>
       </section>
+      )}
     </div>
   );
 }

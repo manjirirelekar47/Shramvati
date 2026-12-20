@@ -204,6 +204,8 @@ export function SpotlightTourOverlay() {
     isTourActive,
     currentStepIndex,
     currentStep,
+    completedStepIds,
+    jumpToStep,
     nextStep,
     prevStep,
     skipTour,
@@ -211,11 +213,10 @@ export function SpotlightTourOverlay() {
   } = useTour();
 
   const cardRef = useRef<HTMLDivElement>(null);
-  const [viewport, setViewport] = useState<{ width: number; height: number }>(() =>
-    typeof window !== "undefined"
-      ? { width: window.innerWidth, height: window.innerHeight }
-      : { width: 1280, height: 800 }
-  );
+  const [viewport, setViewport] = useState<{ width: number; height: number }>({
+    width: 1280,
+    height: 800,
+  });
   const [settledState, setSettledState] = useState<{
     stepId: string;
     rect: TargetRect;
@@ -405,8 +406,14 @@ export function SpotlightTourOverlay() {
         if (!cancelled) updateCurrentMeasurement();
       });
     };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        skipTour();
+      }
+    };
     window.addEventListener("scroll", handleSync, { passive: true });
     window.addEventListener("resize", handleSync);
+    window.addEventListener("keydown", handleKeyDown);
 
     return () => {
       cancelled = true;
@@ -414,8 +421,27 @@ export function SpotlightTourOverlay() {
       if (resizeObserver) resizeObserver.disconnect();
       window.removeEventListener("scroll", handleSync);
       window.removeEventListener("resize", handleSync);
+      window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [currentStep, isRouteSynced, isTourActive, updateCurrentMeasurement]);
+  }, [currentStep, isRouteSynced, isTourActive, skipTour, updateCurrentMeasurement]);
+
+  // Also keep Escape working and viewport synced while transitioning between routes
+  useEffect(() => {
+    if (typeof window === "undefined" || !isTourActive) return;
+    const syncViewport = () => {
+      setViewport({ width: window.innerWidth, height: window.innerHeight });
+    };
+    syncViewport();
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") skipTour();
+    };
+    window.addEventListener("resize", syncViewport);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("resize", syncViewport);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isTourActive, skipTour]);
 
   if (!isTourActive || !currentStep) return null;
 
@@ -458,7 +484,7 @@ export function SpotlightTourOverlay() {
     <div
       data-testid="spotlight-tour-overlay"
       data-transitioning={isTransitioning ? "true" : "false"}
-      className="fixed inset-0 z-50 print:hidden"
+      className="pointer-events-none fixed inset-0 z-50 print:hidden"
       aria-live="polite"
     >
       {/* Continuous Warm Light Backdrop + Crisp Terracotta Target Ring when settled */}
@@ -467,7 +493,7 @@ export function SpotlightTourOverlay() {
           key={currentStep.id}
           aria-hidden="true"
           onClick={skipTour}
-          className="pointer-events-auto fixed rounded-2xl border-2 border-accent-terracotta ring-4 ring-accent-terracotta/35"
+          className="pointer-events-auto fixed z-50 rounded-2xl border-2 border-accent-terracotta ring-4 ring-accent-terracotta/35"
           style={{
             top: targetRect.top,
             left: targetRect.left,
@@ -482,7 +508,7 @@ export function SpotlightTourOverlay() {
           aria-hidden="true"
           onClick={skipTour}
           style={{ backgroundColor: "rgba(78, 26, 43, 0.16)" }}
-          className="fixed inset-0 backdrop-blur-[2px] transition-opacity duration-200"
+          className="pointer-events-auto fixed inset-0 z-50 backdrop-blur-[2px] transition-opacity duration-200"
         />
       )}
 
@@ -495,11 +521,11 @@ export function SpotlightTourOverlay() {
         data-testid="spotlight-step-card"
         style={isDesktop ? desktopCardStyle : undefined}
         className={cn(
-          "fixed z-50 flex flex-col overflow-hidden border border-border-warm bg-surface-ivory shadow-[0_20px_50px_-12px_rgba(78,26,43,0.22)] transition-[top,left,opacity] duration-200",
+          "pointer-events-auto fixed z-[60] flex flex-col overflow-hidden border border-border-warm bg-surface-ivory shadow-[0_20px_50px_-12px_rgba(78,26,43,0.22)] transition-[top,left,opacity] duration-200",
           isDesktop
             ? "max-w-sm rounded-3xl"
             : "inset-x-3 bottom-[calc(76px+env(safe-area-inset-bottom))] max-h-[calc(100dvh-160px)] overflow-y-auto rounded-3xl",
-          isTransitioning ? "opacity-80" : "opacity-100"
+          isTransitioning ? "opacity-90" : "opacity-100"
         )}
       >
         {/* 1. Compact Top Row: Step pill + Skip */}
@@ -566,31 +592,78 @@ export function SpotlightTourOverlay() {
           </button>
 
           {/* 5. Compact 1-Line Handoff Pill */}
-          <div className="flex items-center gap-2 rounded-full border border-border-warm bg-canvas-peach/60 px-3 py-1.5 text-xs font-semibold text-ink-plum">
-            {currentStep.nextHandoffRole ? (
-              <span className="flex shrink-0 items-center gap-1">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={TOUR_ROLE_PORTRAIT[currentStep.ownerRole]}
-                  alt={chromeCopy.roleLabels[currentStep.ownerRole]}
-                  className="size-6 rounded-full border border-border-warm object-cover object-top"
+          <div className="flex items-center justify-between gap-2 rounded-full border border-border-warm bg-canvas-peach/60 px-3 py-1.5 text-xs font-semibold text-ink-plum">
+            <div className="flex min-w-0 items-center gap-2">
+              {currentStep.nextHandoffRole ? (
+                <span className="flex shrink-0 items-center gap-1">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={TOUR_ROLE_PORTRAIT[currentStep.ownerRole]}
+                    alt={chromeCopy.roleLabels[currentStep.ownerRole]}
+                    className="size-6 rounded-full border border-border-warm object-cover object-top"
+                  />
+                  <ArrowRight className="size-3 text-accent-terracotta" aria-hidden="true" />
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={TOUR_ROLE_PORTRAIT[currentStep.nextHandoffRole]}
+                    alt={chromeCopy.roleLabels[currentStep.nextHandoffRole]}
+                    className="size-6 rounded-full border border-border-warm object-cover object-top"
+                  />
+                </span>
+              ) : (
+                <CheckCircle2
+                  className="size-4 shrink-0 text-[#244D32]"
+                  aria-hidden="true"
                 />
-                <ArrowRight className="size-3 text-accent-terracotta" aria-hidden="true" />
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={TOUR_ROLE_PORTRAIT[currentStep.nextHandoffRole]}
-                  alt={chromeCopy.roleLabels[currentStep.nextHandoffRole]}
-                  className="size-6 rounded-full border border-border-warm object-cover object-top"
-                />
-              </span>
-            ) : (
-              <CheckCircle2
-                className="size-4 shrink-0 text-[#244D32]"
-                aria-hidden="true"
-              />
+              )}
+              <span className="truncate">{stepCopy.handoffShort}</span>
+            </div>
+            {!isRouteSynced && (
+              <button
+                type="button"
+                onClick={() => jumpToStep(currentStepIndex)}
+                data-testid="spotlight-open-route-btn"
+                className="shrink-0 cursor-pointer rounded-full bg-accent-terracotta px-2.5 py-0.5 text-[11px] font-bold text-white hover:bg-ink-plum"
+              >
+                {stepCopy.pageLabel} →
+              </button>
             )}
-            <span className="truncate">{stepCopy.handoffShort}</span>
           </div>
+
+          {/* Clickable Step-Selector Dots / Pills */}
+          {steps.length > 1 && (
+            <div
+              role="tablist"
+              aria-label="Guide steps"
+              data-testid="spotlight-step-dots"
+              className="flex flex-wrap items-center justify-center gap-1.5 pt-0.5"
+            >
+              {steps.map((stepItem, idx) => {
+                const isActive = idx === currentStepIndex;
+                const isDone = completedStepIds.includes(stepItem.id);
+                return (
+                  <button
+                    key={stepItem.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    aria-label={`${idx + 1}. ${stepItem.copy[locale].pageLabel}`}
+                    title={`${idx + 1}. ${stepItem.copy[locale].pageLabel}`}
+                    data-testid={`spotlight-step-dot-${idx}`}
+                    onClick={() => jumpToStep(idx)}
+                    className={cn(
+                      "h-2.5 cursor-pointer rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-plum",
+                      isActive
+                        ? "w-6 bg-accent-terracotta"
+                        : isDone
+                        ? "w-2.5 bg-[#244D32]/65 hover:bg-[#244D32]"
+                        : "w-2.5 bg-border-warm hover:bg-accent-terracotta/60"
+                    )}
+                  />
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* 6. Clean Footer: Back + Rose-Terracotta Next */}

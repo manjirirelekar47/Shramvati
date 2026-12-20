@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import { Compass, Map, Play, Sparkles, Volume2, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useTour } from "@/lib/tour-context";
@@ -21,6 +21,17 @@ export function WelcomeTourModal() {
     totalSteps,
   } = useTour();
 
+  useEffect(() => {
+    if (!welcomeModalOpen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        dismissWelcome("explore");
+      }
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [dismissWelcome, welcomeModalOpen]);
+
   if (!welcomeModalOpen) return null;
 
   const copy = TOUR_CHROME_COPY[locale];
@@ -32,8 +43,13 @@ export function WelcomeTourModal() {
       aria-modal="true"
       aria-labelledby="welcome-tour-modal-title"
       data-testid="welcome-tour-modal"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          dismissWelcome("explore");
+        }
+      }}
       style={{ backgroundColor: "rgba(78, 26, 43, 0.16)" }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 backdrop-blur-[2px] sm:p-5 print:hidden"
+      className="fixed inset-0 z-[60] flex items-center justify-center p-3 backdrop-blur-[2px] sm:p-5 print:hidden"
     >
       <div className="relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-border-warm bg-surface-ivory shadow-[0_24px_60px_-14px_rgba(78,26,43,0.22)]">
         {/* Hero Header */}
