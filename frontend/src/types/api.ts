@@ -712,7 +712,7 @@ export type SkillProficiencyItem = {
 export type ProfileMeResponse = {
   user_id: string;
   group_id: string;
-  role: "leader" | "member" | "quality_checker";
+  role: "leader" | "member" | "quality_checker" | "buyer";
   canonical_role: "leader" | "member" | "checker" | "buyer";
   display_name: string;
   phone?: string | null;

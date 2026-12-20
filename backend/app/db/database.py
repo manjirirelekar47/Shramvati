@@ -5892,6 +5892,31 @@ class ShramvatiDatabase:
                 (ctx.user_id, ctx.group_id),
             ).fetchone()
             if not member_row:
+                if ctx.role == "buyer":
+                    grp_row = self._conn.execute(
+                        "SELECT * FROM groups WHERE id = ?",
+                        (ctx.group_id,),
+                    ).fetchone()
+                    return ProfileMeResponse(
+                        user_id=str(ctx.user_id),
+                        group_id=str(ctx.group_id),
+                        role="buyer",
+                        canonical_role="buyer",
+                        display_name="Buyer (Demo)",
+                        phone=None,
+                        profile_completed=True,
+                        skills=[],
+                        daily_hours=0.0,
+                        available_for_orders=False,
+                        upi_id=None,
+                        shg_name=str(grp_row["name"]) if grp_row else "Shramvati Marketplace",
+                        village_area=str(grp_row["village_area"] or "") if grp_row else "",
+                        group_upi_id=grp_row["group_upi_id"] if grp_row else None,
+                        does_production=False,
+                        inspection_specialties=[],
+                        invite_codes={},
+                        updated_at=_utc_now(),
+                    )
                 raise DomainValidationError(
                     "Profile record not found for the authenticated user."
                 )
@@ -5957,6 +5982,31 @@ class ShramvatiDatabase:
                 (ctx.user_id, ctx.group_id),
             ).fetchone()
             if not member_row:
+                if ctx.role == "buyer":
+                    grp_row = self._conn.execute(
+                        "SELECT * FROM groups WHERE id = ?",
+                        (ctx.group_id,),
+                    ).fetchone()
+                    return ProfileMeResponse(
+                        user_id=str(ctx.user_id),
+                        group_id=str(ctx.group_id),
+                        role="buyer",
+                        canonical_role="buyer",
+                        display_name="Buyer (Demo)",
+                        phone=None,
+                        profile_completed=True,
+                        skills=[],
+                        daily_hours=0.0,
+                        available_for_orders=False,
+                        upi_id=None,
+                        shg_name=str(grp_row["name"]) if grp_row else "Shramvati Marketplace",
+                        village_area=str(grp_row["village_area"] or "") if grp_row else "",
+                        group_upi_id=grp_row["group_upi_id"] if grp_row else None,
+                        does_production=False,
+                        inspection_specialties=[],
+                        invite_codes={},
+                        updated_at=_utc_now(),
+                    )
                 raise DomainValidationError(
                     "Profile record not found for the authenticated user."
                 )

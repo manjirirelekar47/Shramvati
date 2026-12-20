@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
@@ -172,8 +173,13 @@ export function RoleProfileView() {
     };
   }, [copy.loadError, groupName, locale, reloadNonce, role, setUserProfile]);
 
+  const rawProfileRole = profile?.role;
   const effectiveRole: "leader" | "member" | "quality_checker" =
-    profile?.role ?? (role === "buyer" ? "member" : role);
+    rawProfileRole && rawProfileRole !== "buyer"
+      ? rawProfileRole
+      : role === "buyer"
+      ? "member"
+      : role;
 
   const bannerConfig = useMemo(() => {
     if (effectiveRole === "leader") {
@@ -753,6 +759,90 @@ export function RoleProfileView() {
   );
 
   const RolePillIcon = bannerConfig.PillIcon;
+
+  if (role === "buyer" || profile?.role === "buyer") {
+    const buyerDisplayName =
+      profile?.display_name && profile.canonical_role === "buyer"
+        ? profile.display_name
+        : "Buyer (Demo)";
+    const buyerHeading =
+      locale === "mr"
+        ? "खरेदीदार प्रोफाइल"
+        : locale === "hi"
+        ? "खरीदार प्रोफ़ाइल"
+        : "Buyer Profile";
+    const buyerSubtitle =
+      locale === "mr"
+        ? "महिला बचत गटांचे कॅटलॉग पहा, थेट ऑर्डर द्या आणि तुमचे टप्पा पेमेंट ट्रॅक करा."
+        : locale === "hi"
+        ? "महिला स्वयं सहायता समूहों के कैटलॉग देखें, सीधे ऑर्डर दें और चरणबद्ध भुगतान ट्रैक करें।"
+        : "Browse SHG storefronts, place direct bulk orders, and track milestone payments.";
+    const browseCta =
+      locale === "mr"
+        ? "बचत गट स्टोअरफ्रंट पहा"
+        : locale === "hi"
+        ? "एसएचजी स्टोरफ्रंट देखें"
+        : "Browse SHG Storefronts";
+    const directOrderCta =
+      locale === "mr"
+        ? "थेट ऑर्डर द्या"
+        : locale === "hi"
+        ? "सीधे ऑर्डर दें"
+        : "Open Demo Storefront";
+
+    return (
+      <div
+        className="mx-auto w-full max-w-3xl space-y-6"
+        data-testid="profile-view-buyer"
+      >
+        <div className="mx-auto max-w-xl space-y-2 text-center">
+          <span className="mx-auto inline-flex size-11 items-center justify-center rounded-2xl border border-[#EEDBD0] bg-[#FCECE4] text-[#A84A32] shadow-xs">
+            <ShoppingBag className="size-5" aria-hidden="true" />
+          </span>
+          <h1 className="font-serif text-2xl font-bold tracking-tight text-ink-plum sm:text-3xl">
+            {buyerHeading}
+          </h1>
+          <p className="text-xs leading-relaxed text-ink-body sm:text-sm">
+            {buyerSubtitle}
+          </p>
+        </div>
+
+        <div className="rounded-3xl border border-border-warm bg-white p-6 shadow-sm sm:p-8 space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border-warm/60 pb-5">
+            <div>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FCECE4] px-3 py-1 text-xs font-semibold text-[#A84A32]">
+                <ShoppingBag className="size-3.5" />
+                {buyerHeading}
+              </span>
+              <h2 className="mt-2 text-xl font-bold text-ink-plum">
+                {buyerDisplayName}
+              </h2>
+              <p className="mt-1 text-xs text-ink-body">
+                Role: <span className="font-semibold">buyer</span>
+              </p>
+            </div>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Link
+              href="/buyer"
+              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-accent-terracotta px-5 py-3 text-sm font-semibold text-white hover:opacity-95"
+            >
+              <ShoppingBag className="size-4" />
+              {browseCta}
+            </Link>
+            <Link
+              href="/shg/demo-enterprise-collective-a"
+              className="inline-flex items-center justify-center gap-2 rounded-2xl border border-border-warm bg-canvas-peach/50 px-5 py-3 text-sm font-semibold text-ink-plum hover:bg-canvas-peach"
+            >
+              <ArrowRight className="size-4" />
+              {directOrderCta}
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

@@ -276,12 +276,15 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
   const setRole = useCallback(
     (next: DemoRole) => {
       setRoleState(next);
+      setUserProfileState(null);
       if (isMockModeEnabled()) {
         const mockId =
           next === "leader"
             ? "22222222-2222-4222-8222-000000000001"
             : next === "member"
             ? "22222222-2222-4222-8222-000000000002"
+            : next === "buyer"
+            ? "22222222-2222-4222-8222-000000000004"
             : "22222222-2222-4222-8222-000000000003";
         const canonical = next === "quality_checker" ? "checker" : next;
         const tok = `demo.${btoa(
@@ -314,6 +317,21 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
       setGroupName("");
       setJoinedViaInvite(false);
       setUserProfileState(null);
+      if (isMockModeEnabled()) {
+        const mockId =
+          normalized === "leader"
+            ? "22222222-2222-4222-8222-000000000001"
+            : normalized === "member"
+            ? "22222222-2222-4222-8222-000000000002"
+            : normalized === "buyer"
+            ? "22222222-2222-4222-8222-000000000004"
+            : "22222222-2222-4222-8222-000000000003";
+        const canonical = normalized === "quality_checker" ? "checker" : normalized;
+        const tok = `demo.${btoa(
+          JSON.stringify({ sub: mockId, group_id: DEFAULT_GROUP_ID, role: canonical })
+        )}.demo`;
+        setAuthToken(tok);
+      }
       setHasAuthToken(Boolean(getAuthToken()));
 
       if (typeof window !== "undefined") {
