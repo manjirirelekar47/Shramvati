@@ -4,10 +4,14 @@ export interface TourPageCopy {
   eyebrow: string;
   pageTitle: string;
   pageSubtitle: string;
+  buyerPageSubtitle: string;
   startSpotlightBtn: string;
   replayIntroBtn: string;
   journeyHeading: string;
+  buyerJourneyHeading: string;
   journeySampleBadge: string;
+  buyerJourneySampleBadge: string;
+  startFromStepBtn: string;
   rolesSectionTitle: string;
   spotlightStepsHeading: string;
   supportingPagesHeading: string;
@@ -47,10 +51,14 @@ export const TOUR_PAGE_COPY: Record<Locale, TourPageCopy> = {
     eyebrow: "Visual Guide",
     pageTitle: "How SHRAMVATI Works",
     pageSubtitle: "7 clear steps from order to payout — tap below to explore or practice.",
+    buyerPageSubtitle: "4 simple steps from browsing SHG storefronts to verified receipts.",
     startSpotlightBtn: "Start Guided Tour",
     replayIntroBtn: "Replay Intro",
     journeyHeading: "Order Journey",
+    buyerJourneyHeading: "Buyer Journey",
     journeySampleBadge: "Sample · ORD-2026-101",
+    buyerJourneySampleBadge: "Direct SHG Sourcing",
+    startFromStepBtn: "Guide me",
     rolesSectionTitle: "Pick a Role",
     spotlightStepsHeading: "Main Tour Steps",
     supportingPagesHeading: "Extra Quick Pages",
@@ -88,10 +96,14 @@ export const TOUR_PAGE_COPY: Record<Locale, TourPageCopy> = {
     eyebrow: "सोपे मार्गदर्शन",
     pageTitle: "श्रमवती कसे काम करते",
     pageSubtitle: "ऑर्डरपासून पेमेंटपर्यंत ७ सोपे टप्पे — खाली पाहून सराव करा.",
+    buyerPageSubtitle: "बचत गट शोधण्यापासून पावती डाउनलोड करण्यापर्यंत ४ सोपे टप्पे.",
     startSpotlightBtn: "सहल सुरू करा",
     replayIntroBtn: "पुन्हा ओळख पहा",
     journeyHeading: "ऑर्डरचा प्रवास",
+    buyerJourneyHeading: "खरेदीदाराचा प्रवास",
     journeySampleBadge: "नमुना · ORD-2026-101",
+    buyerJourneySampleBadge: "थेट बचत गट खरेदी",
+    startFromStepBtn: "मार्गदर्शन",
     rolesSectionTitle: "भूमिका निवडा",
     spotlightStepsHeading: "मुख्य सहल टप्पे",
     supportingPagesHeading: "इतर जलद पाने",
@@ -129,10 +141,14 @@ export const TOUR_PAGE_COPY: Record<Locale, TourPageCopy> = {
     eyebrow: "विज़ुअल गाइड",
     pageTitle: "श्रमवती कैसे काम करता है",
     pageSubtitle: "ऑर्डर से भुगतान तक 7 आसान कदम — नीचे देखें और अभ्यास करें।",
+    buyerPageSubtitle: "SHG स्टोरफ्रंट देखने से सत्यापित रसीद तक 4 आसान कदम।",
     startSpotlightBtn: "टूर शुरू करें",
     replayIntroBtn: "परिचय फिर देखें",
     journeyHeading: "ऑर्डर की यात्रा",
+    buyerJourneyHeading: "खरीदार यात्रा",
     journeySampleBadge: "नमूना · ORD-2026-101",
+    buyerJourneySampleBadge: "सीधी SHG खरीद",
+    startFromStepBtn: "गाइड करें",
     rolesSectionTitle: "भूमिका चुनें",
     spotlightStepsHeading: "मुख्य टूर कदम",
     supportingPagesHeading: "अन्य त्वरित पेज",

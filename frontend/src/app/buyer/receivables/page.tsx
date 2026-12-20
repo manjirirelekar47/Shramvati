@@ -155,7 +155,10 @@ export default function BuyerReceivablesPage() {
       </div>
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div
+        data-testid="receivables-kpi-strip"
+        className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+      >
         <div className="rounded-2xl border border-border-warm bg-surface-ivory p-4">
           <p className="text-xs font-medium text-muted-foreground">{copy.totalReceivable}</p>
           <p className="mt-1 font-sans text-2xl font-bold text-ink-plum tabular-nums">

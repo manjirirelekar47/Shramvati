@@ -2,20 +2,16 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   Building2,
   Check,
   FileText,
-  Globe,
   Loader2,
-  LogOut,
   Mail,
   MapPin,
   Package,
   Phone,
-  RefreshCw,
   ShoppingBag,
   Store,
   UserRound,
@@ -23,16 +19,14 @@ import {
 } from "lucide-react";
 import { apiClient } from "@/lib/api";
 import { getBuyerCopy } from "@/lib/buyer-i18n";
-import { LOCALE_OPTIONS, type Locale, useI18n } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
 import { formatInrExact, marketplaceApi, toPaise } from "@/lib/marketplace-api";
 import { useRole } from "@/lib/role-context";
-import { cn } from "@/lib/utils";
 import type { ProfileMeResponse, PublicShgSummary } from "@/types/api";
 
 export function BuyerProfileView() {
-  const router = useRouter();
-  const { locale, setLocale } = useI18n();
-  const { role, setRole, setUserProfile, logout, canSwitchRole } = useRole();
+  const { locale } = useI18n();
+  const { role, setUserProfile } = useRole();
   const copy = useMemo(() => getBuyerCopy(locale).buyerProfile, [locale]);
 
   const [profile, setProfile] = useState<ProfileMeResponse | null>(null);
@@ -406,60 +400,6 @@ export function BuyerProfileView() {
             ))}
           </div>
         )}
-      </div>
-
-      {/* Language & Account Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-border-warm bg-surface-ivory p-5 sm:p-6">
-        <div className="space-y-2">
-          <p className="inline-flex items-center gap-1.5 text-xs font-bold text-ink-plum">
-            <Globe className="size-4 text-accent-terracotta" aria-hidden="true" />
-            <span>{copy.languageTitle}</span>
-          </p>
-          <div className="inline-flex items-center rounded-full border border-border-warm bg-white p-0.5">
-            {LOCALE_OPTIONS.map((opt) => (
-              <button
-                key={opt.code}
-                type="button"
-                onClick={() => setLocale(opt.code as Locale)}
-                className={cn(
-                  "min-h-9 cursor-pointer rounded-full px-3 text-xs font-semibold transition-colors",
-                  locale === opt.code
-                    ? "bg-ink-plum text-white"
-                    : "text-ink-plum hover:bg-canvas-peach/60"
-                )}
-              >
-                {opt.shortLabel === "EN" ? "EN" : opt.nativeLabel}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {canSwitchRole && (
-            <button
-              type="button"
-              onClick={() => {
-                setRole("leader");
-                router.push("/profile");
-              }}
-              className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border border-border-warm bg-white px-4 text-xs font-semibold text-ink-plum hover:bg-canvas-peach"
-            >
-              <RefreshCw className="size-3.5 text-accent-terracotta" aria-hidden="true" />
-              <span>{copy.switchRoleCta}</span>
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              logout();
-              router.push("/login");
-            }}
-            className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border border-border-warm bg-white px-4 text-xs font-semibold text-ink-plum hover:bg-canvas-peach"
-          >
-            <LogOut className="size-3.5 text-accent-terracotta" aria-hidden="true" />
-            <span>{copy.logoutCta}</span>
-          </button>
-        </div>
       </div>
     </div>
   );

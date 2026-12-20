@@ -71,6 +71,7 @@ import {
   getRouteGuardCopy,
   getSwitchAccountCopy,
   isBuyerOrderMilestonePath,
+  normalizePathname,
   toDemoRole,
 } from "@/lib/role-access";
 import {
@@ -101,7 +102,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const tourWantsMoreOpen =
     isTourActive &&
     Boolean(currentStep?.openMoreMenu) &&
-    pathname === currentStep?.route;
+    normalizePathname(pathname) === normalizePathname(currentStep?.route ?? "");
   const drawerOpen = drawerPathname === pathname;
   const moreOpen = morePathname === pathname || tourWantsMoreOpen;
   const setDrawerOpen = (next: boolean | ((prev: boolean) => boolean)) => {
@@ -859,7 +860,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 data-testid="header-help-and-tour"
                 className="flex min-w-0 shrink-0 items-center justify-end gap-1 sm:gap-2"
               >
-                {readyForClientRole && isSignedInSession && !isBuyerRole && (
+                {readyForClientRole && isSignedInSession && (
                   <button
                     type="button"
                     onClick={() => {
@@ -1073,8 +1074,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
       </main>
 
-      {/* Interactive Onboarding Tour & Companion Pill (internal SHG workspace only) */}
-      {!hideWorkspaceChrome && isSignedInSession && !isBuyerRole && <TourWorkspaceMount />}
+      {/* Interactive Onboarding Tour & Companion Pill (all signed-in roles including Buyer) */}
+      {!hideWorkspaceChrome && isSignedInSession && <TourWorkspaceMount />}
 
       {/* Warm Editorial Footer (hidden during initial auth check and on print/PDF) */}
       {!showAuthPending && <Footer hasMobileBottomNav={!hideWorkspaceChrome} />}

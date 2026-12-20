@@ -109,7 +109,7 @@ export default function BuyerPaymentsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div data-testid="buyer-payments-ledger" className="space-y-6">
       <div className="space-y-1.5">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-canvas-peach px-3 py-1 text-xs font-semibold text-accent-terracotta">
           <CreditCard className="size-3.5" aria-hidden="true" />

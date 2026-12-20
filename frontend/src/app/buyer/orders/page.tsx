@@ -98,7 +98,7 @@ export default function BuyerMyOrdersPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div data-testid="buyer-orders-section" className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1.5">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-canvas-peach px-3 py-1 text-xs font-semibold text-accent-terracotta">

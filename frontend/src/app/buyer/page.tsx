@@ -86,7 +86,10 @@ export default function BuyerBrowseShgsPage() {
   return (
     <div className="space-y-6">
       {/* Hero Banner */}
-      <section className="rounded-3xl border border-border-warm bg-gradient-to-br from-[#FFF4EC] via-[#FDECE1] to-surface-ivory p-6 sm:p-8">
+      <section
+        data-testid="buyer-browse-hero"
+        className="rounded-3xl border border-border-warm bg-gradient-to-br from-[#FFF4EC] via-[#FDECE1] to-surface-ivory p-6 sm:p-8"
+      >
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="max-w-2xl space-y-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1 text-xs font-semibold text-accent-terracotta">

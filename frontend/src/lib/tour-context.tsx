@@ -14,12 +14,16 @@ import { useI18n } from "@/lib/i18n";
 import { useIsClientHydrated, usePersistedSetting } from "@/lib/persisted-store";
 import { useReadAloud } from "@/lib/read-aloud-context";
 import {
+  canRoleAccessPath,
+  isBuyerOrderMilestonePath,
   normalizePathname,
   normalizeRoleKey,
   type CanonicalRole,
 } from "@/lib/role-access";
 import { useRole } from "@/lib/role-context";
 import {
+  clampTourStepIndex,
+  getResumeStepIndex,
   getTourProgressStorageKey,
   getTourStepsForRole,
   getWelcomeSeenStorageKey,
@@ -54,6 +58,7 @@ interface TourContextValue {
   readStepsAloud: boolean;
   resetNotice: string | null;
   startTour: (stepIndex?: number) => void;
+  jumpToStep: (stepIndex: number) => void;
   nextStep: () => void;
   prevStep: () => void;
   skipTour: () => void;
@@ -64,6 +69,7 @@ interface TourContextValue {
   replayAllTours: () => void;
   markStepCompleted: (stepId: string) => void;
   clearResetNotice: () => void;
+  resumeStepIndex: number;
 }
 
 const TourContext = createContext<TourContextValue | undefined>(undefined);
@@ -134,19 +140,22 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
     manualWelcomeOpen: false,
   });
 
-  const isLoginOrBuyer =
-    pathname === "/login" ||
-    pathname.startsWith("/login/") ||
-    pathname === "/buyer" ||
-    pathname.startsWith("/buyer/");
+  const isLoginPage = pathname === "/login" || pathname.startsWith("/login/");
+  const isPublicStorefront = pathname.startsWith("/shg/");
+  const isGuestMilestone =
+    isBuyerOrderMilestonePath(pathname) &&
+    (!isAuthenticated || canonicalRole !== "buyer");
+  const isTourHiddenRoute = isLoginPage || isPublicStorefront || isGuestMilestone;
 
   const ready = clientHydrated && isHydrated;
 
   // Derived active tour & welcome states (automatically resets cleanly when role switches)
   const isRoleMatched = runtime.role === canonicalRole;
   const isTourActive =
-    ready && isAuthenticated && !isLoginOrBuyer && isRoleMatched && runtime.active;
-  const currentStepIndex = isRoleMatched ? runtime.stepIndex : 0;
+    ready && isAuthenticated && !isTourHiddenRoute && isRoleMatched && runtime.active;
+  const currentStepIndex = isRoleMatched
+    ? clampTourStepIndex(runtime.stepIndex, steps.length)
+    : 0;
 
   const completedStepIds = useMemo(() => {
     void storageTick;
@@ -167,13 +176,13 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
   }, [canonicalRole, ready, storageTick]);
 
   const welcomeModalOpen = useMemo(() => {
-    if (!ready || !isAuthenticated || isLoginOrBuyer) return false;
+    if (!ready || !isAuthenticated || isTourHiddenRoute) return false;
     if (isRoleMatched && runtime.manualWelcomeOpen) return true;
     if (isTourActive || pathname === "/tour") return false;
     return !welcomeSeenForRole;
   }, [
     isAuthenticated,
-    isLoginOrBuyer,
+    isTourHiddenRoute,
     isRoleMatched,
     isTourActive,
     pathname,
@@ -219,27 +228,46 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
 
   const navigateIfNeeded = useCallback(
     (targetRoute: string) => {
-      if (pathname !== targetRoute) {
+      if (!canRoleAccessPath(canonicalRole, targetRoute)) {
+        return;
+      }
+      if (normalizePathname(pathname) !== normalizePathname(targetRoute)) {
         router.push(targetRoute);
       }
     },
-    [pathname, router]
+    [canonicalRole, pathname, router]
+  );
+
+  const jumpToStep = useCallback(
+    (stepIndex: number) => {
+      if (steps.length === 0) return;
+      const bounded = clampTourStepIndex(stepIndex, steps.length);
+      const target = steps[bounded];
+      if (!target) return;
+      stop();
+      setRuntime({
+        role: canonicalRole,
+        active: true,
+        stepIndex: bounded,
+        manualWelcomeOpen: false,
+      });
+      navigateIfNeeded(target.route);
+    },
+    [canonicalRole, navigateIfNeeded, steps, stop]
   );
 
   const startTour = useCallback(
     (stepIndex = 0) => {
-      const bounded = Math.max(
-        0,
-        Math.min(stepIndex, Math.max(0, steps.length - 1))
-      );
+      if (steps.length === 0) return;
+      const bounded = clampTourStepIndex(stepIndex, steps.length);
       const target = steps[bounded];
       if (!target) return;
+      stop();
       try {
         window.localStorage.setItem(getWelcomeSeenStorageKey(canonicalRole), "1");
       } catch {
         // Ignore storage error
       }
-      markStepCompleted(target.id);
       setRuntime({
         role: canonicalRole,
         active: true,
@@ -249,7 +277,7 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
       setStorageTick((n) => n + 1);
       navigateIfNeeded(target.route);
     },
-    [canonicalRole, markStepCompleted, navigateIfNeeded, steps]
+    [canonicalRole, navigateIfNeeded, steps, stop]
   );
 
   const finishTour = useCallback(() => {
@@ -298,6 +326,7 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
     }
     const nextIdx = currentStepIndex + 1;
     const nextTarget = steps[nextIdx];
+    stop();
     setRuntime({
       role: canonicalRole,
       active: true,
@@ -305,7 +334,6 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
       manualWelcomeOpen: false,
     });
     if (nextTarget) {
-      markStepCompleted(nextTarget.id);
       navigateIfNeeded(nextTarget.route);
     }
   }, [
@@ -321,6 +349,7 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
     if (currentStepIndex <= 0) return;
     const prevIdx = currentStepIndex - 1;
     const prevTarget = steps[prevIdx];
+    stop();
     setRuntime({
       role: canonicalRole,
       active: true,
@@ -330,16 +359,17 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
     if (prevTarget) {
       navigateIfNeeded(prevTarget.route);
     }
-  }, [canonicalRole, currentStepIndex, navigateIfNeeded, steps]);
+  }, [canonicalRole, currentStepIndex, navigateIfNeeded, steps, stop]);
 
   const openWelcomeModal = useCallback(() => {
+    stop();
     setRuntime({
       role: canonicalRole,
       active: false,
       stepIndex: 0,
       manualWelcomeOpen: true,
     });
-  }, [canonicalRole]);
+  }, [canonicalRole, stop]);
 
   const dismissWelcome = useCallback(
     (choice: "tour" | "visual" | "explore") => {
@@ -387,7 +417,7 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
         window.localStorage.removeItem(LOGIN_TOUR_SEEN_STORAGE_KEY);
         window.localStorage.removeItem(INTRO_SEEN_STORAGE_KEY);
         window.localStorage.removeItem("shramvati_intro_seen_v1");
-        for (const candidate of ["leader", "member", "checker"] as const) {
+        for (const candidate of ["leader", "member", "checker", "buyer"] as const) {
           window.localStorage.removeItem(getWelcomeSeenStorageKey(candidate));
           window.localStorage.removeItem(getTourProgressStorageKey(candidate));
         }
@@ -411,6 +441,11 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
     [completedStepIds, steps]
   );
 
+  const resumeStepIndex = useMemo(
+    () => getResumeStepIndex(steps, completedStepIds),
+    [completedStepIds, steps]
+  );
+
   const value = useMemo<TourContextValue>(
     () => ({
       canonicalRole,
@@ -425,6 +460,7 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
       readStepsAloud,
       resetNotice,
       startTour,
+      jumpToStep,
       nextStep,
       prevStep,
       skipTour,
@@ -435,6 +471,7 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
       replayAllTours,
       markStepCompleted,
       clearResetNotice,
+      resumeStepIndex,
     }),
     [
       canonicalRole,
@@ -446,6 +483,7 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
       dismissWelcome,
       finishTour,
       isTourActive,
+      jumpToStep,
       markStepCompleted,
       nextStep,
       openWelcomeModal,
@@ -453,6 +491,7 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
       readStepsAloud,
       replayAllTours,
       resetNotice,
+      resumeStepIndex,
       skipTour,
       startTour,
       steps,

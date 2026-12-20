@@ -202,7 +202,10 @@ export default function ManageStorefrontPage() {
 
       {/* Shareable Storefront Link + QR */}
       {store && (
-        <section className="flex flex-wrap items-center justify-between gap-5 rounded-3xl border border-border-warm bg-gradient-to-br from-[#FFF4EC] via-[#FDECE1] to-surface-ivory p-5 sm:p-6">
+        <section
+          data-testid="storefront-share-card"
+          className="flex flex-wrap items-center justify-between gap-5 rounded-3xl border border-border-warm bg-gradient-to-br from-[#FFF4EC] via-[#FDECE1] to-surface-ivory p-5 sm:p-6"
+        >
           <div className="min-w-0 flex-1 space-y-2">
             <h2 className="font-serif text-xl font-bold text-ink-plum">
               {copy.storefrontCardTitle}

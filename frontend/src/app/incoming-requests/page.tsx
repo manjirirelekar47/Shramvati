@@ -133,7 +133,7 @@ export default function IncomingRequestsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div data-testid="incoming-requests-section" className="space-y-6">
       <LeaderOrdersSubTabs />
 
       <div className="space-y-1.5">
