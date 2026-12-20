@@ -3312,7 +3312,7 @@ export const apiClient = {
       const groupMap = readMockGroupInvitesMap();
       const grpState = groupMap[groupId];
       const existing = profilesMap[userId];
-      if (existing) {
+      if (existing && existing.canonical_role === canonicalRole) {
         return {
           ...existing,
           shg_name: grpState?.groupName ?? existing.shg_name,
@@ -3330,6 +3330,8 @@ export const apiClient = {
           ? "quality_checker"
           : canonicalRole === "leader"
           ? "leader"
+          : canonicalRole === "buyer"
+          ? "buyer"
           : "member";
       return {
         user_id: userId,
@@ -3341,6 +3343,8 @@ export const apiClient = {
             ? "Group Coordinator (Demo)"
             : canonicalRole === "checker"
             ? "Quality Checker (Demo)"
+            : canonicalRole === "buyer"
+            ? "Buyer (Demo)"
             : "SHG Member (Demo)",
         phone: null,
         profile_completed: true,

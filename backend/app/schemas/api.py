@@ -1042,8 +1042,8 @@ class SkillProficiencyItem(BaseModel):
 class ProfileMeResponse(BaseModel):
     user_id: str
     group_id: str
-    role: Literal["leader", "member", "quality_checker"]
-    canonical_role: Literal["leader", "member", "checker"]
+    role: Literal["leader", "member", "quality_checker", "buyer"]
+    canonical_role: Literal["leader", "member", "checker", "buyer"]
     display_name: str
     phone: str | None = None
     profile_completed: bool = False
