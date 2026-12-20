@@ -53,7 +53,16 @@ from app.db.database import (
     get_db,
 )
 from app.db import marketplace
-from app.schemas.marketplace import CatalogItemInput, IncomingActionInput, IncomingOrderInput, IncomingOrderRecord, PaymentProofInput, RazorpayLinkInput
+from app.schemas.marketplace import (
+    BuyerQuoteResponseInput,
+    CatalogItemInput,
+    CatalogItemUpdateInput,
+    IncomingActionInput,
+    IncomingOrderInput,
+    IncomingOrderRecord,
+    PaymentProofInput,
+    RazorpayLinkInput,
+)
 from app.rag import (
     SEED_DOCUMENTS,
     DocumentInput,
@@ -203,16 +212,23 @@ def _run_order_pricing_allocation_agents(db: ShramvatiDatabase, order_id: str, g
         marketplace.set_precheck_result(db, request_id, current, "complete" if all(v.startswith("completed") for v in results.values()) else "review_required")
 
 
+@router.get("/storefronts/my-catalog", tags=["storefront"])
+def get_my_catalog(ctx: RequestContext = Depends(get_request_context), db: ShramvatiDatabase = Depends(get_db)) -> dict[str, Any]:
+    group = next((g for g in marketplace.public_groups(db) if g["id"] == ctx.group_id), None)
+    if not group: raise HTTPException(status_code=404, detail="SHG group not found")
+    return {**group, "catalog": marketplace.catalog_list(db, ctx.group_id, include_inactive=True)}
+
+
 @router.get("/storefronts/{slug}", tags=["storefront"])
 def get_public_storefront(slug: str, db: ShramvatiDatabase = Depends(get_db)) -> dict[str, Any]:
     group = marketplace.group_for_slug(db, slug)
     if not group:
         raise HTTPException(status_code=404, detail="SHG storefront not found")
-    return {**group, "catalog": marketplace.catalog_list(db, group["id"])}
+    return {**group, "catalog": marketplace.catalog_list(db, group["id"], include_inactive=False)}
 
 
 @router.get("/storefronts", tags=["storefront"])
-def list_public_storefronts(db: ShramvatiDatabase = Depends(get_db)) -> list[dict[str, str]]:
+def list_public_storefronts(db: ShramvatiDatabase = Depends(get_db)) -> list[dict[str, Any]]:
     return marketplace.public_groups(db)
 
 
@@ -223,21 +239,38 @@ def add_catalog_item(payload: CatalogItemInput, ctx: RequestContext = Depends(ge
     return marketplace.catalog_add(db, ctx.group_id, payload)
 
 
-@router.get("/storefronts/my-catalog", tags=["storefront"])
-def get_my_catalog(ctx: RequestContext = Depends(get_request_context), db: ShramvatiDatabase = Depends(get_db)) -> dict[str, Any]:
-    group = next((g for g in marketplace.public_groups(db) if g["id"] == ctx.group_id), None)
-    if not group: raise HTTPException(status_code=404, detail="SHG group not found")
-    return {**group, "catalog": marketplace.catalog_list(db, ctx.group_id)}
+@router.patch("/storefronts/catalog/{item_id}", tags=["storefront"])
+@router.put("/storefronts/catalog/{item_id}", tags=["storefront"])
+def update_catalog_item(item_id: str, payload: CatalogItemUpdateInput, ctx: RequestContext = Depends(get_request_context), db: ShramvatiDatabase = Depends(get_db)) -> dict[str, Any]:
+    if ctx.role != "leader":
+        raise HTTPException(status_code=403, detail="Only the SHG leader can manage the public catalog")
+    try:
+        return marketplace.catalog_update(db, ctx.group_id, item_id, payload)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.delete("/storefronts/catalog/{item_id}", status_code=204, response_class=Response, tags=["storefront"])
+def delete_catalog_item(item_id: str, ctx: RequestContext = Depends(get_request_context), db: ShramvatiDatabase = Depends(get_db)) -> Response:
+    if ctx.role != "leader":
+        raise HTTPException(status_code=403, detail="Only the SHG leader can manage the public catalog")
+    try:
+        marketplace.catalog_delete(db, ctx.group_id, item_id)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return Response(status_code=204)
 
 
 @router.post("/orders/incoming", response_model=IncomingOrderRecord, status_code=201, tags=["orders", "storefront"])
 def create_incoming_order(payload: IncomingOrderInput, authorization: str | None = Header(default=None, alias="Authorization"), demo_role: str | None = Header(default=None, alias="X-Demo-Role"), db: ShramvatiDatabase = Depends(get_db)) -> IncomingOrderRecord:
     ctx = get_request_context(authorization=authorization, demo_role=demo_role) if (authorization or demo_role) else None
-    if not ctx and payload.order_source != "storefront_link":
+    if not ctx and payload.order_source not in {"storefront_link"}:
         raise HTTPException(status_code=401, detail="Only storefront_link requests can be placed as a guest")
     if payload.order_source == "leader_manual" and (not ctx or ctx.role != "leader"):
         raise HTTPException(status_code=403, detail="leader_manual requests require a leader session")
-    slug = (payload.shg_slug or (marketplace.slugify("Demo SHG") if ctx else "")).strip()
+    slug = (payload.shg_slug or "").strip()
     group = marketplace.group_for_slug(db, slug) if slug else None
     if not group and ctx:
         group = next((g for g in marketplace.public_groups(db) if g["id"] == ctx.group_id), None)
@@ -245,13 +278,40 @@ def create_incoming_order(payload: IncomingOrderInput, authorization: str | None
         raise HTTPException(status_code=404, detail="SHG storefront not found")
     role = "buyer" if not ctx else ("quality_checker" if ctx.role == "checker" else ctx.role)
     try:
-        record = marketplace.create_incoming(db, group, payload, role, ctx.group_id if ctx else None)
+        record = marketplace.create_incoming(
+            db,
+            group,
+            payload,
+            role,
+            ctx.group_id if ctx else None,
+            buyer_user_id=ctx.user_id if ctx else None,
+        )
         system_ctx = RequestContext(user_id="incoming-order-intake", group_id=group["id"], role="leader", is_mock_mode=True)
         with db._lock:
-            draft = db.create_order(CreateOrderInput(title=payload.item.strip(), category=payload.category, categoryLabel=payload.category, quantity=payload.quantity, unit="units", dueDate=payload.target_deadline, buyerName=payload.buyer_name.strip(), shgName=group["name"], notes=payload.delivery_notes, totalAmount=payload.budget), ctx=system_ctx)
+            draft = db.create_order(
+                CreateOrderInput(
+                    title=payload.item.strip(),
+                    category=payload.category,
+                    categoryLabel=payload.category,
+                    quantity=payload.quantity,
+                    unit="units",
+                    dueDate=payload.target_deadline,
+                    buyerName=payload.buyer_name.strip(),
+                    shgName=group["name"],
+                    notes=payload.delivery_notes,
+                    totalAmount=payload.budget,
+                ),
+                ctx=system_ctx,
+            )
             conflict_note = record["conflict_of_interest_note"] if record["is_self_shg_order"] else None
-            db._conn.execute("UPDATE orders SET buyer_actor_role=?,is_self_shg_order=?,conflict_of_interest_note=?,buyer_contact=? WHERE id=?",(role,int(record["is_self_shg_order"]),conflict_note,payload.buyer_contact,draft.id))
-            db._conn.execute("UPDATE incoming_orders SET internal_order_id=? WHERE id=? AND group_id=?",(draft.id,record["id"],group["id"]))
+            db._conn.execute(
+                "UPDATE orders SET order_source=?, buyer_actor_role=?, is_self_shg_order=?, conflict_of_interest_note=?, buyer_contact=? WHERE id=?",
+                (payload.order_source, role, int(record["is_self_shg_order"]), conflict_note, payload.buyer_contact, draft.id),
+            )
+            db._conn.execute(
+                "UPDATE incoming_orders SET internal_order_id=? WHERE id=? AND group_id=?",
+                (draft.id, record["id"], group["id"]),
+            )
             db._conn.commit()
         record["internal_order_id"] = draft.id
         _ORDER_PRECHECK_EXECUTOR.submit(_run_order_pricing_allocation_agents, db, draft.id, group["id"], "incoming-order-intake", record["id"])
@@ -266,30 +326,141 @@ def list_incoming_orders(ctx: RequestContext = Depends(get_request_context), db:
     return [IncomingOrderRecord.model_validate(r) for r in marketplace.incoming_list(db, ctx.group_id)]
 
 
+@router.get("/leader/notifications", tags=["leader", "notifications"])
+def get_leader_notifications(ctx: RequestContext = Depends(get_request_context), db: ShramvatiDatabase = Depends(get_db)) -> dict[str, Any]:
+    if ctx.role != "leader":
+        raise HTTPException(status_code=403, detail="Only the SHG leader can access buyer order notifications")
+    return marketplace.list_leader_notifications(db, ctx.group_id)
+
+
+@router.post("/leader/notifications/read-all", tags=["leader", "notifications"])
+def read_all_leader_notifications(ctx: RequestContext = Depends(get_request_context), db: ShramvatiDatabase = Depends(get_db)) -> dict[str, Any]:
+    if ctx.role != "leader":
+        raise HTTPException(status_code=403, detail="Only the SHG leader can update buyer order notifications")
+    updated = marketplace.mark_all_leader_notifications_read(db, ctx.group_id)
+    return {"updated": updated}
+
+
+@router.post("/leader/notifications/{notification_id}/read", tags=["leader", "notifications"])
+def read_leader_notification(notification_id: str, ctx: RequestContext = Depends(get_request_context), db: ShramvatiDatabase = Depends(get_db)) -> dict[str, Any]:
+    if ctx.role != "leader":
+        raise HTTPException(status_code=403, detail="Only the SHG leader can update buyer order notifications")
+    ok = marketplace.mark_leader_notification_read(db, ctx.group_id, notification_id)
+    if not ok:
+        raise HTTPException(status_code=404, detail="Notification not found")
+    return {"ok": True, "id": notification_id}
+
+
 @router.post("/orders/incoming/{request_id}/action", tags=["orders"])
 def act_on_incoming_order(request_id: str, payload: IncomingActionInput, ctx: RequestContext = Depends(get_request_context), db: ShramvatiDatabase = Depends(get_db)) -> dict[str, Any]:
     if ctx.role != "leader": raise HTTPException(status_code=403, detail="Leader access required")
     try:
-        result = marketplace.update_incoming_action(db, request_id, ctx.group_id, payload.action, payload.reason, payload.quote_total)
+        result = marketplace.update_incoming_action(
+            db,
+            request_id,
+            ctx.group_id,
+            payload.action,
+            payload.reason,
+            payload.quote_total,
+            advance_pct=payload.advance_pct,
+            proposed_deadline=payload.proposed_deadline,
+        )
         incoming = result.get("request") or {}
         order_id = result.get("internal_order_id")
         if payload.action == "accept_quote" and not order_id:
             group = next((g for g in marketplace.public_groups(db) if g["id"] == ctx.group_id), None)
             if not group: raise LookupError("SHG group not found")
-            order = db.create_order(CreateOrderInput(title=str(incoming["item"]), category=str(incoming["category"]), quantity=int(incoming["quantity"]), unit="units", dueDate=str(incoming["target_deadline"]), buyerName=str(incoming["buyer_name"]), shgName=group["name"], notes=str(incoming["delivery_notes"]), totalAmount=payload.quote_total), ctx=ctx)
+            order = db.create_order(CreateOrderInput(title=str(incoming["item"]), category=str(incoming["category"]), quantity=int(incoming["quantity"]), unit="units", dueDate=str(payload.proposed_deadline or incoming["target_deadline"]), buyerName=str(incoming["buyer_name"]), shgName=group["name"], notes=str(incoming["delivery_notes"]), totalAmount=payload.quote_total), ctx=ctx)
             self_order = bool(incoming["is_self_shg_order"])
             conflict_note = str(incoming["conflict_of_interest_note"] or "") if self_order else None
             with db._lock:
-                db._conn.execute("UPDATE orders SET buyer_actor_role=?,is_self_shg_order=?,conflict_of_interest_note=?,buyer_contact=? WHERE id=?", (incoming["buyer_actor_role"], int(self_order), conflict_note, incoming["buyer_contact"], order.id))
+                db._conn.execute("UPDATE orders SET order_source=?, buyer_actor_role=?, is_self_shg_order=?, conflict_of_interest_note=?, buyer_contact=?, advance_pct=? WHERE id=?", (incoming.get("order_source", "storefront_link"), incoming["buyer_actor_role"], int(self_order), conflict_note, incoming["buyer_contact"], payload.advance_pct, order.id))
                 db._conn.commit()
             marketplace.link_internal_order(db, request_id, ctx.group_id, order.id)
-            marketplace.ledger_add(db, order.id, ctx.group_id, order.totalAmount)
+            marketplace.ledger_add(db, order.id, ctx.group_id, order.totalAmount, advance_pct=payload.advance_pct)
             result["internal_order_id"] = order.id
             result["self_shg_quorum_conflict"] = conflict_note
             _ORDER_PRECHECK_EXECUTOR.submit(_run_order_pricing_allocation_agents, db, order.id, ctx.group_id, ctx.user_id, request_id)
+        elif payload.action == "accept_quote" and order_id:
+            quote_amt = payload.quote_total or incoming.get("budget")
+            if quote_amt:
+                marketplace.sync_ledger_total(db, str(order_id), ctx.group_id, quote_amt, advance_pct=payload.advance_pct)
         return result
     except LookupError as exc: raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ValueError as exc: raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.get("/buyer/my-orders", tags=["buyer"])
+def list_buyer_my_orders(ctx: RequestContext = Depends(get_request_context), db: ShramvatiDatabase = Depends(get_db)) -> list[dict[str, Any]]:
+    bp = marketplace.buyer_profile_get(db, str(ctx.user_id))
+    contact = bp.get("phone") or bp.get("email")
+    return marketplace.buyer_orders_list(db, buyer_user_id=str(ctx.user_id), buyer_contact=contact)
+
+
+@router.get("/buyer/payments", tags=["buyer"])
+def list_buyer_my_payments(ctx: RequestContext = Depends(get_request_context), db: ShramvatiDatabase = Depends(get_db)) -> list[dict[str, Any]]:
+    bp = marketplace.buyer_profile_get(db, str(ctx.user_id))
+    contact = bp.get("phone") or bp.get("email")
+    orders = marketplace.buyer_orders_list(db, buyer_user_id=str(ctx.user_id), buyer_contact=contact)
+    return [o for o in orders if o.get("internal_order_id") and o.get("ledger")]
+
+
+@router.post("/buyer/requests/{request_id}/respond-quote", tags=["buyer"])
+def respond_to_shg_quote(request_id: str, payload: BuyerQuoteResponseInput, ctx: RequestContext = Depends(get_request_context), db: ShramvatiDatabase = Depends(get_db)) -> dict[str, Any]:
+    try:
+        return marketplace.buyer_respond_quote(db, request_id, payload.action, payload.reason)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.get("/payments/razorpay-status", tags=["payments"])
+def razorpay_status() -> dict[str, Any]:
+    settings = get_settings()
+    return {
+        "configured": bool(settings.razorpay_key_id and settings.razorpay_key_secret),
+        "webhook_configured": bool(settings.razorpay_webhook_secret),
+    }
+
+
+@router.get("/buyer/orders/{order_id}/evidence", tags=["buyer"])
+def get_buyer_order_evidence(
+    order_id: str,
+    token: str | None = Query(default=None),
+    buyer_token_header: str | None = Header(default=None, alias="X-Buyer-Token"),
+    authorization: str | None = Header(default=None, alias="Authorization"),
+    demo_role: str | None = Header(default=None, alias="X-Demo-Role"),
+    db: ShramvatiDatabase = Depends(get_db),
+) -> list[dict[str, Any]]:
+    raw_token = (token or buyer_token_header or "").strip()
+    if raw_token:
+        verify_buyer_payment_token(raw_token, order_id)
+    elif authorization or demo_role:
+        get_request_context(authorization=authorization, demo_role=demo_role)
+    else:
+        raise HTTPException(status_code=401, detail="Buyer token or authenticated session required")
+    with db._lock:
+        try:
+            rows = db._conn.execute(
+                "SELECT id, order_id, proof_type, caption, file_name, image_data_url, created_at "
+                "FROM evidence_proofs WHERE order_id = ? ORDER BY created_at DESC",
+                (order_id,),
+            ).fetchall()
+        except Exception:
+            rows = []
+    return [
+        {
+            "id": str(r["id"]),
+            "order_id": str(r["order_id"]),
+            "stage": str(r["proof_type"]),
+            "caption": str(r["caption"] or ""),
+            "file_name": str(r["file_name"] or ""),
+            "photo_url": str(r["image_data_url"]),
+            "created_at": str(r["created_at"]),
+        }
+        for r in rows
+    ]
 
 
 @router.get("/buyer/receivables", tags=["buyer"])
@@ -339,18 +510,19 @@ def create_razorpay_payment_link(order_id: str, payload: RazorpayLinkInput, ctx:
     except (httpx.HTTPError, ValueError) as exc:
         raise HTTPException(status_code=502, detail="Razorpay payment link could not be created") from exc
     link_url = str(link.get("short_url") or "")
+    link_id = str(link.get("id") or "")
     if not link_url: raise HTTPException(status_code=502, detail="Razorpay response did not include a payment URL")
     with db._lock:
-        db._conn.execute("UPDATE buyer_ledger SET razorpay_link_url=?,updated_at=? WHERE order_id=?", (link_url, datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"), order_id))
+        db._conn.execute("UPDATE buyer_ledger SET razorpay_link_id=?, razorpay_link_url=?, updated_at=? WHERE order_id=?", (link_id, link_url, datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"), order_id))
         db._conn.commit()
-    return {"order_id": order_id, "payment_link_id": link.get("id"), "short_url": link_url, "allow_partial": payload.allow_partial, "first_min_partial_amount": payload.first_min_partial_amount}
+    return {"order_id": order_id, "payment_link_id": link_id, "short_url": link_url, "allow_partial": payload.allow_partial, "first_min_partial_amount": payload.first_min_partial_amount}
 
 
 @router.post("/buyer/orders/{order_id}/confirm-proof", tags=["buyer"])
 def confirm_buyer_payment_proof(order_id: str, ctx: RequestContext = Depends(get_request_context), db: ShramvatiDatabase = Depends(get_db)) -> dict[str, Any]:
     if ctx.role != "leader": raise HTTPException(status_code=403, detail="Leader confirmation required")
     try:
-        result = marketplace.approve_proof(db, order_id)
+        result = marketplace.approve_proof(db, order_id, group_id=ctx.group_id, verified_by=ctx.user_id)
         if result["payment_status"] == "fully_paid":
             with db._lock:
                 db._write_audit_event(group_id=ctx.group_id,entity_type="order",entity_id=order_id,action="buyer_payment_gate3_unlocked",actor_id=ctx.user_id,actor_role=ctx.role,details={"source":"upi_proof","utr":result.get("utr"),"verified":True})
