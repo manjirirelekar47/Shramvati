@@ -1,4 +1,4 @@
-"""Allow-listed deterministic tools wrapping UNNATI engines, RAG, voice, and DB."""
+"""Allow-listed deterministic tools wrapping SHRAMVATI engines, RAG, voice, and DB."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Any, Callable, Sequence
 
-from app.db.database import UnnatiDatabase, get_db
+from app.db.database import ShramvatiDatabase, get_db
 from app.engines.allocation_engine import (
     AllocationWeights,
     MemberCapacityProfile,
@@ -241,7 +241,7 @@ def recommend_allocation(
     required_skill: str,
     quantity_required: int,
     due_date: str,
-    db: UnnatiDatabase | None = None,
+    db: ShramvatiDatabase | None = None,
     fairness_vs_speed: float | None = None,
 ) -> dict[str, Any]:
     """Recommend fair member allocation strictly from server-scoped SHG group members."""
@@ -278,7 +278,7 @@ def check_order_readiness(
     *,
     context: ToolExecutionContext,
     order_id: str,
-    db: UnnatiDatabase | None = None,
+    db: ShramvatiDatabase | None = None,
     checkpoints_passed: bool | None = None,
 ) -> dict[str, Any]:
     """Check order production and dispatch readiness strictly inside context.group_id."""
@@ -332,7 +332,7 @@ def calculate_payout(
     *,
     context: ToolExecutionContext,
     order_id: str,
-    db: UnnatiDatabase | None = None,
+    db: ShramvatiDatabase | None = None,
 ) -> dict[str, Any]:
     """Compute member payouts via app.engines.payout_engine from verified DB records."""
     database = db or get_db()
@@ -462,7 +462,7 @@ def calculate_payout(
 
 def _build_group_rag_store(
     *,
-    db: UnnatiDatabase | None = None,
+    db: ShramvatiDatabase | None = None,
     group_id: str | None = None,
 ) -> InMemoryVectorStore | None:
     if db is None:
@@ -492,7 +492,7 @@ def search_documents(
     language: str = "en",
     include_checklist: bool = True,
     context: ToolExecutionContext | None = None,
-    db: UnnatiDatabase | None = None,
+    db: ShramvatiDatabase | None = None,
 ) -> dict[str, Any]:
     """Query buyer specs and group policies via app.rag.retriever."""
     active_db = db or (get_db() if context is not None else None)
@@ -562,7 +562,7 @@ def lookup_order_and_members(
     *,
     context: ToolExecutionContext,
     order_id: str | None = None,
-    db: UnnatiDatabase | None = None,
+    db: ShramvatiDatabase | None = None,
 ) -> dict[str, Any]:
     """Read verified orders, members, tasks, quality, and pricing from DB inside group_id."""
     database = db or get_db()
@@ -585,7 +585,7 @@ def check_order_risk(
     *,
     context: ToolExecutionContext,
     order_id: str | None = None,
-    db: UnnatiDatabase | None = None,
+    db: ShramvatiDatabase | None = None,
     days_remaining_override: int | None = None,
     stalled_assignment_count_override: int | None = None,
     buyer_payment_overdue_override: bool | None = None,
@@ -702,7 +702,7 @@ def create_pending_proposal(
     payload: dict[str, Any] | None = None,
     required_quorum: int = 3,
     expires_days: int = 7,
-    db: UnnatiDatabase | None = None,
+    db: ShramvatiDatabase | None = None,
 ) -> dict[str, Any]:
     """Create a pending group-approval proposal. Never mutates approved orders or payouts."""
     database = db or get_db()
@@ -738,7 +738,7 @@ class ToolExecutor:
     def __init__(
         self,
         *,
-        db: UnnatiDatabase | None = None,
+        db: ShramvatiDatabase | None = None,
         gateway: LLMGateway | None = None,
         context: ToolExecutionContext,
     ) -> None:

@@ -104,7 +104,7 @@ def run_evaluation(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Run UNNATI multilingual voice intake evaluation.")
+    parser = argparse.ArgumentParser(description="Run SHRAMVATI multilingual voice intake evaluation.")
     parser.add_argument("--dataset", type=Path, default=DEFAULT_DATASET_PATH)
     parser.add_argument("--output", type=Path, default=DEFAULT_REPORT_PATH)
     args = parser.parse_args(argv)

@@ -39,7 +39,7 @@ const POLICY_CHUNKS: SeedPolicyChunk[] = [
     excerpt:
       "Unskilled: ₹420/day (₹52.50/hr); Semi-skilled: ₹480/day (₹60.00/hr); Skilled: ₹540/day (₹67.50/hr) based on an 8-hour workday (MH-MWA-2026-GARMENT-Z2).",
     answerEn:
-      "Under MH-MWA-2026-GARMENT-Z2 (Zone II), the statutory daily wage floors (8-hour day) are ₹420.00/day for unskilled helpers, ₹480.00/day for semi-skilled workers, and ₹540.00/day for skilled tailors/cutters. UNNATI's Fair-Cost Calculator warns automatically if effective daily labour falls below these floors.",
+      "Under MH-MWA-2026-GARMENT-Z2 (Zone II), the statutory daily wage floors (8-hour day) are ₹420.00/day for unskilled helpers, ₹480.00/day for semi-skilled workers, and ₹540.00/day for skilled tailors/cutters. SHRAMVATI's Fair-Cost Calculator warns automatically if effective daily labour falls below these floors.",
     answerMr:
       "MH-MWA-2026-GARMENT-Z2 नुसार ८ तासांच्या दिवसासाठी किमान वेतन दर: अकुशल ₹४२०/दिन, अर्ध-कुशल ₹४८०/दिन आणि कुशल ₹५४०/दिन. मजुरी यापेक्षा कमी असल्यास फेअर-कॉस्ट कॅल्क्युलेटर चेतावणी देतो.",
     answerHi:
@@ -146,7 +146,7 @@ const POLICY_CHUNKS: SeedPolicyChunk[] = [
     excerpt:
       "Default allocation weighting is 40% skill match, 35% available capacity, and 25% workload balance. No member can exceed remaining capacity, and material shortfalls trigger alerts.",
     answerEn:
-      "UNNATI distributes work using a 40% skill match, 35% available capacity, and 25% workload-balance weighting. Members cannot be assigned past remaining capacity, material stock lots track purchased vs. consumed quantities for shortfalls, and every leader edit is audit-logged.",
+      "SHRAMVATI distributes work using a 40% skill match, 35% available capacity, and 25% workload-balance weighting. Members cannot be assigned past remaining capacity, material stock lots track purchased vs. consumed quantities for shortfalls, and every leader edit is audit-logged.",
     answerMr:
       "काम वाटपासाठी ४०% कौशल्य, ३५% उपलब्ध क्षमता आणि २५% समान भार हे प्रमाण वापरले जाते. क्षमतेपेक्षा जास्त काम दिले जात नाही, कच्च्या मालाचा साठा तपासला जातो आणि प्रमुखांचे सर्व बदल ऑडिट लॉगमध्ये नोंदवले जातात.",
     answerHi:
@@ -175,15 +175,15 @@ const POLICY_CHUNKS: SeedPolicyChunk[] = [
     excerpt:
       "Three SHG roles share live data: Leader coordinates orders/costing/payouts, Member logs work and votes YES/NO, Checker inspects quality. Buyers confirm payment via /buyer/{orderId}.",
     answerEn:
-      "UNNATI has 3 SHG roles: Leader (orders, fair costing, allocation, payout release), Member (voice/keypad work logs, payout breakdown, YES/NO votes & disputes), and Quality Checker (batch inspection & dispatch gate). Buyers get a read-only Milestone Portal (/buyer/{orderId}) to track progress and confirm payment.",
+      "SHRAMVATI has 3 SHG roles: Leader (orders, fair costing, allocation, payout release), Member (voice/keypad work logs, payout breakdown, YES/NO votes & disputes), and Quality Checker (batch inspection & dispatch gate). Buyers get a read-only Milestone Portal (/buyer/{orderId}) to track progress and confirm payment.",
     answerMr:
-      "उन्नतीमध्ये ३ भूमिका आहेत: प्रमुख (ऑर्डर, खर्च हिशोब, काम वाटप व पेमेंट), सदस्य (आवाज/कीपॅड काम नोंद, मोबदला व मत), आणि गुणवत्ता तपासणीस (तपासणी व पाठवण्याची तयारी). खरेदीदार /buyer/{orderId} पोर्टलवरून प्रगती पाहून पेमेंट पुष्टी करू शकतात.",
+      "श्रमवतीमध्ये ३ भूमिका आहेत: प्रमुख (ऑर्डर, खर्च हिशोब, काम वाटप व पेमेंट), सदस्य (आवाज/कीपॅड काम नोंद, मोबदला व मत), आणि गुणवत्ता तपासणीस (तपासणी व पाठवण्याची तयारी). खरेदीदार /buyer/{orderId} पोर्टलवरून प्रगती पाहून पेमेंट पुष्टी करू शकतात.",
     answerHi:
-      "उन्नति में 3 भूमिकाएं हैं: प्रमुख (ऑर्डर, लागत, बंटवारा व भुगतान), सदस्य (वॉइस/कीपैड कार्य लॉग, भुगतान व YES/NO वोट), और गुणवत्ता निरीक्षक (जांच व डिस्पैच गेट)। खरीदार /buyer/{orderId} पोर्टल से प्रगति देख सकते हैं और भुगतान की पुष्टि कर सकते हैं।",
+      "श्रमवती में 3 भूमिकाएं हैं: प्रमुख (ऑर्डर, लागत, बंटवारा व भुगतान), सदस्य (वॉइस/कीपैड कार्य लॉग, भुगतान व YES/NO वोट), और गुणवत्ता निरीक्षक (जांच व डिस्पैच गेट)। खरीदार /buyer/{orderId} पोर्टल से प्रगति देख सकते हैं और भुगतान की पुष्टि कर सकते हैं।",
   },
   {
-    doc_id: "doc_unnati_platform_faq",
-    title: "UNNATI Platform Workflow & Feature Guide",
+    doc_id: "doc_shramvati_platform_faq",
+    title: "SHRAMVATI Platform Workflow & Feature Guide",
     doc_type: "faq",
     section: "Quality Check, Grades (A / Rework / Rejected) & Checker Role",
     keywords: [
@@ -246,7 +246,7 @@ const POLICY_CHUNKS: SeedPolicyChunk[] = [
   },
   {
     doc_id: "doc_faq_mr_hi",
-    title: "UNNATI Marathi & Hindi How-To FAQ (बचत गट मार्गदर्शक)",
+    title: "SHRAMVATI Marathi & Hindi How-To FAQ (बचत गट मार्गदर्शक)",
     doc_type: "faq",
     section: "Offline Queue, Voice Intake & Pricing Markup vs Margin",
     keywords: [
@@ -308,7 +308,7 @@ const MOCK_STOPWORDS = new Set([
   "the",
   "this",
   "to",
-  "unnati",
+  "shramvati",
   "was",
   "what",
   "whats",
@@ -373,7 +373,7 @@ function scoreMockChunks(
     .slice(0, topK);
 }
 
-const CUSTOM_RAG_STORAGE_KEY = "unnati_custom_rag_docs_v1";
+const CUSTOM_RAG_STORAGE_KEY = "shramvati_custom_rag_docs_v1";
 let memoryCustomChunks: SeedPolicyChunk[] = [];
 
 function readCustomMockChunks(): SeedPolicyChunk[] {

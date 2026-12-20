@@ -1,4 +1,4 @@
-"""FastAPI router package for UNNATI."""
+"""FastAPI router package for SHRAMVATI."""
 
 from app.api.routes import router
 

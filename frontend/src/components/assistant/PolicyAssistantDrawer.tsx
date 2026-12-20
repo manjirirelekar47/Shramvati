@@ -203,7 +203,7 @@ const DRAWER_COPY: Record<
   en: {
     triggerLabel: "Policy Help",
     shortLabel: "Help",
-    title: "UNNATI Policy & Costing Assistant",
+    title: "SHRAMVATI Policy & Costing Assistant",
     subtitle:
       "Ask about minimum wage floors (MH-MWA-2026), quality specs, costing rules, or group quorum — answered from official SHG docs.",
     inputLabel: "Ask a policy or costing question",
@@ -227,7 +227,7 @@ const DRAWER_COPY: Record<
   mr: {
     triggerLabel: "नियम मदत",
     shortLabel: "मदत",
-    title: "उन्नती नियम व खर्च सहाय्यक",
+    title: "श्रमवती नियम व खर्च सहाय्यक",
     subtitle:
       "किमान वेतन दर (MH-MWA-2026), गुणवत्ता तपासणी, खर्च हिशोब किंवा गट कोरमबद्दल प्रश्न विचारा.",
     inputLabel: "नियम किंवा खर्चाबद्दल प्रश्न विचारा",
@@ -250,7 +250,7 @@ const DRAWER_COPY: Record<
   hi: {
     triggerLabel: "नियम सहायता",
     shortLabel: "सहायता",
-    title: "उन्नति नीति और लागत सहायक",
+    title: "श्रमवती नीति और लागत सहायक",
     subtitle:
       "न्यूनतम मजदूरी (MH-MWA-2026), गुणवत्ता मानक, लागत नियम या समूह कोरम के बारे में पूछें।",
     inputLabel: "नीति या लागत से जुड़ा प्रश्न पूछें",

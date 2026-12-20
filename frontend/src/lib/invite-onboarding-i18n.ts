@@ -136,10 +136,10 @@ const INVITE_COPY: Record<Locale, InviteOnboardingCopy> = {
       phoneLabel: "Mobile Number",
       phonePlaceholder: "10-digit mobile",
       codeLabel: "Group Invite Code",
-      codePlaceholder: "e.g. UNNATI-QC-482 or UNNATI-MEM-482",
+      codePlaceholder: "e.g. SHRAMVATI-QC-482 or SHRAMVATI-MEM-482",
       sampleHintLabel: "Try a sample code:",
-      sampleQcLabel: "Quality Checker (UNNATI-QC-482)",
-      sampleMemLabel: "SHG Member (UNNATI-MEM-482)",
+      sampleQcLabel: "Quality Checker (SHRAMVATI-QC-482)",
+      sampleMemLabel: "SHG Member (SHRAMVATI-MEM-482)",
       submitCta: "Join Group Workspace",
       submittingCta: "Joining workspace...",
       emptyNameError: "Please enter your full name.",
@@ -148,9 +148,9 @@ const INVITE_COPY: Record<Locale, InviteOnboardingCopy> = {
         "Please enter a valid 10-digit Indian mobile number (e.g. 9823011223).",
       joinFailedError: "Could not join with that invite code. Please verify and try again.",
       roleMismatchQcForMember:
-        "This code belongs to the Quality Checker role. Select Quality Checker above or enter a Member code (UNNATI-MEM-...).",
+        "This code belongs to the Quality Checker role. Select Quality Checker above or enter a Member code (SHRAMVATI-MEM-...).",
       roleMismatchMemForChecker:
-        "This code belongs to the SHG Member role. Select Member above or enter a Quality Checker code (UNNATI-QC-...).",
+        "This code belongs to the SHG Member role. Select Member above or enter a Quality Checker code (SHRAMVATI-QC-...).",
     },
     leaderCard: {
       title: "Invite Your Team & Keypad Roster",
@@ -236,10 +236,10 @@ const INVITE_COPY: Record<Locale, InviteOnboardingCopy> = {
       phoneLabel: "मोबाईल नंबर",
       phonePlaceholder: "१० अंकी नंबर",
       codeLabel: "गट आमंत्रण कोड",
-      codePlaceholder: "उदा. UNNATI-QC-482 किंवा UNNATI-MEM-482",
+      codePlaceholder: "उदा. SHRAMVATI-QC-482 किंवा SHRAMVATI-MEM-482",
       sampleHintLabel: "नमुना कोड वापरून पहा:",
-      sampleQcLabel: "गुणवत्ता तपासनीस (UNNATI-QC-482)",
-      sampleMemLabel: "बचत गट सदस्य (UNNATI-MEM-482)",
+      sampleQcLabel: "गुणवत्ता तपासनीस (SHRAMVATI-QC-482)",
+      sampleMemLabel: "बचत गट सदस्य (SHRAMVATI-MEM-482)",
       submitCta: "गट कार्यक्षेत्रात सामील व्हा",
       submittingCta: "गटाशी जोडत आहे...",
       emptyNameError: "कृपया तुमचे पूर्ण नाव लिहा.",
@@ -248,9 +248,9 @@ const INVITE_COPY: Record<Locale, InviteOnboardingCopy> = {
         "कृपया वैध १० अंकी भारतीय मोबाईल नंबर लिहा (उदा. 9823011223).",
       joinFailedError: "हा आमंत्रण कोड वैध नाही. कृपया पुन्हा तपासा.",
       roleMismatchQcForMember:
-        "हा कोड गुणवत्ता तपासनीस भूमिकेचा आहे. वर गुणवत्ता तपासनीस निवडा किंवा सदस्य कोड (UNNATI-MEM-...) टाका.",
+        "हा कोड गुणवत्ता तपासनीस भूमिकेचा आहे. वर गुणवत्ता तपासनीस निवडा किंवा सदस्य कोड (SHRAMVATI-MEM-...) टाका.",
       roleMismatchMemForChecker:
-        "हा कोड सदस्य भूमिकेचा आहे. वर सदस्य निवडा किंवा गुणवत्ता तपासनीस कोड (UNNATI-QC-...) टाका.",
+        "हा कोड सदस्य भूमिकेचा आहे. वर सदस्य निवडा किंवा गुणवत्ता तपासनीस कोड (SHRAMVATI-QC-...) टाका.",
     },
     leaderCard: {
       title: "टीम आमंत्रण आणि कीपॅड फोन यादी",
@@ -336,10 +336,10 @@ const INVITE_COPY: Record<Locale, InviteOnboardingCopy> = {
       phoneLabel: "मोबाइल नंबर",
       phonePlaceholder: "10 अंकों का नंबर",
       codeLabel: "समूह आमंत्रण कोड",
-      codePlaceholder: "उदा. UNNATI-QC-482 या UNNATI-MEM-482",
+      codePlaceholder: "उदा. SHRAMVATI-QC-482 या SHRAMVATI-MEM-482",
       sampleHintLabel: "नमूना कोड आज़माएं:",
-      sampleQcLabel: "गुणवत्ता निरीक्षक (UNNATI-QC-482)",
-      sampleMemLabel: "समूह सदस्य (UNNATI-MEM-482)",
+      sampleQcLabel: "गुणवत्ता निरीक्षक (SHRAMVATI-QC-482)",
+      sampleMemLabel: "समूह सदस्य (SHRAMVATI-MEM-482)",
       submitCta: "समूह कार्यक्षेत्र से जुड़ें",
       submittingCta: "समूह से जोड़ रहे हैं...",
       emptyNameError: "कृपया अपना पूरा नाम लिखें।",
@@ -348,9 +348,9 @@ const INVITE_COPY: Record<Locale, InviteOnboardingCopy> = {
         "कृपया सही 10 अंकों का भारतीय मोबाइल नंबर लिखें (उदा. 9823011223)।",
       joinFailedError: "आमंत्रण कोड मान्य नहीं है। कृपया कोड जांच कर पुनः प्रयास करें।",
       roleMismatchQcForMember:
-        "यह कोड गुणवत्ता निरीक्षक भूमिका का है। ऊपर गुणवत्ता निरीक्षक चुनें या सदस्य कोड (UNNATI-MEM-...) डालें।",
+        "यह कोड गुणवत्ता निरीक्षक भूमिका का है। ऊपर गुणवत्ता निरीक्षक चुनें या सदस्य कोड (SHRAMVATI-MEM-...) डालें।",
       roleMismatchMemForChecker:
-        "यह कोड समूह सदस्य भूमिका का है। ऊपर सदस्य चुनें या गुणवत्ता निरीक्षक कोड (UNNATI-QC-...) डालें।",
+        "यह कोड समूह सदस्य भूमिका का है। ऊपर सदस्य चुनें या गुणवत्ता निरीक्षक कोड (SHRAMVATI-QC-...) डालें।",
     },
     leaderCard: {
       title: "टीम आमंत्रण और कीपैड सदस्य सूची",
@@ -407,8 +407,8 @@ export function getRoleSampleInviteCode(
   role: "leader" | "member" | "checker" | "quality_checker" | "buyer"
 ): string {
   return role === "checker" || role === "quality_checker"
-    ? "UNNATI-QC-482"
-    : "UNNATI-MEM-482";
+    ? "SHRAMVATI-QC-482"
+    : "SHRAMVATI-MEM-482";
 }
 
 export function resolveSubModeForRoleSwitch(

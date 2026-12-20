@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
-from app.db.database import UnnatiDatabase, get_db
+from app.db.database import ShramvatiDatabase, get_db
 from app.main import create_app
 from app.mocks.seed_data import GROUP_1_ID, GROUP_2_ID
 
 
-def _make_client() -> tuple[TestClient, UnnatiDatabase]:
-    db = UnnatiDatabase(db_path=":memory:")
+def _make_client() -> tuple[TestClient, ShramvatiDatabase]:
+    db = ShramvatiDatabase(db_path=":memory:")
     app = create_app()
     app.dependency_overrides[get_db] = lambda: db
     return TestClient(app), db
@@ -26,8 +26,8 @@ def test_get_seeded_group_invites_and_create_new_group_invites() -> None:
     assert res.status_code == 200
     body = res.json()
     assert body["groupId"] == GROUP_1_ID
-    assert body["inviteCodes"]["quality_checker"] == "UNNATI-QC-482"
-    assert body["inviteCodes"]["member"] == "UNNATI-MEM-482"
+    assert body["inviteCodes"]["quality_checker"] == "SHRAMVATI-QC-482"
+    assert body["inviteCodes"]["member"] == "SHRAMVATI-MEM-482"
     assert len(body["codes"]) == 2
     assert len(body["members"]) >= 4
 
@@ -45,9 +45,9 @@ def test_get_seeded_group_invites_and_create_new_group_invites() -> None:
     assert cbody["group_name"] == "Sakhi Mahila Bachat Gat"
     assert cbody["leader_name"] == "Rekha Deshmukh"
     assert cbody["role"] == "leader"
-    assert cbody["invites"]["quality_checker"].startswith("UNNATI-QC-")
-    assert cbody["invites"]["member"].startswith("UNNATI-MEM-")
-    assert cbody["invites"]["quality_checker"] != "UNNATI-QC-482"
+    assert cbody["invites"]["quality_checker"].startswith("SHRAMVATI-QC-")
+    assert cbody["invites"]["member"].startswith("SHRAMVATI-MEM-")
+    assert cbody["invites"]["quality_checker"] != "SHRAMVATI-QC-482"
     assert cbody["accessToken"]
 
     # Leader of newly created SHG can inspect their own invites using the returned bearer token
@@ -100,8 +100,8 @@ def test_rotate_group_invites_and_reject_old_codes() -> None:
     rbody = rotated.json()
     new_qc = rbody["inviteCodes"]["quality_checker"]
     new_mem = rbody["inviteCodes"]["member"]
-    assert new_qc.startswith("UNNATI-QC-")
-    assert new_mem.startswith("UNNATI-MEM-")
+    assert new_qc.startswith("SHRAMVATI-QC-")
+    assert new_mem.startswith("SHRAMVATI-MEM-")
     assert new_qc != old_qc
     assert new_mem != old_mem
 
@@ -139,7 +139,7 @@ def test_join_invite_for_quality_checker_and_member() -> None:
     qc_res = client.post(
         "/api/auth/join-invite",
         json={
-            "invite_code": "  unnati-qc-482 ",
+            "invite_code": "  shramvati-qc-482 ",
             "member_name": "Sunita Patil",
             "phone": "9876543210",
             "preferred_language": "mr",
@@ -159,7 +159,7 @@ def test_join_invite_for_quality_checker_and_member() -> None:
     mem_res = client.post(
         "/api/auth/join-invite",
         json={
-            "invite_code": "UNNATI-MEM-482",
+            "invite_code": "SHRAMVATI-MEM-482",
             "member_name": "Kavita Shinde",
             "phone": "+91 9823011223",
             "preferred_language": "hi",
@@ -212,7 +212,7 @@ def test_join_invite_rejects_invalid_or_empty_code_and_bad_phone() -> None:
     bad_phone = client.post(
         "/api/auth/join-invite",
         json={
-            "invite_code": "UNNATI-MEM-482",
+            "invite_code": "SHRAMVATI-MEM-482",
             "member_name": "Meera",
             "phone": "12345",
             "preferred_language": "en",
@@ -273,8 +273,8 @@ def test_keypad_member_registration_and_permissions() -> None:
 
 
 def test_expected_role_mismatch_and_sqlite_file_persistence(tmp_path) -> None:
-    db_file = str(tmp_path / "unnati_persist_test.db")
-    db1 = UnnatiDatabase(db_path=db_file)
+    db_file = str(tmp_path / "shramvati_persist_test.db")
+    db1 = ShramvatiDatabase(db_path=db_file)
     app1 = create_app()
     app1.dependency_overrides[get_db] = lambda: db1
     client1 = TestClient(app1)
@@ -283,7 +283,7 @@ def test_expected_role_mismatch_and_sqlite_file_persistence(tmp_path) -> None:
     mismatch_qc_for_member = client1.post(
         "/api/auth/join-invite",
         json={
-            "invite_code": "UNNATI-QC-482",
+            "invite_code": "SHRAMVATI-QC-482",
             "member_name": "Kavita",
             "phone": "9823011223",
             "preferred_language": "mr",
@@ -297,7 +297,7 @@ def test_expected_role_mismatch_and_sqlite_file_persistence(tmp_path) -> None:
     mismatch_mem_for_qc = client1.post(
         "/api/auth/join-invite",
         json={
-            "invite_code": "UNNATI-MEM-482",
+            "invite_code": "SHRAMVATI-MEM-482",
             "member_name": "Meena",
             "phone": "9823011224",
             "preferred_language": "hi",
@@ -352,8 +352,8 @@ def test_expected_role_mismatch_and_sqlite_file_persistence(tmp_path) -> None:
 
     db1._conn.close()
 
-    # Re-open SQLite file with a brand new UnnatiDatabase instance
-    db2 = UnnatiDatabase(db_path=db_file)
+    # Re-open SQLite file with a brand new ShramvatiDatabase instance
+    db2 = ShramvatiDatabase(db_path=db_file)
     app2 = create_app()
     app2.dependency_overrides[get_db] = lambda: db2
     client2 = TestClient(app2)

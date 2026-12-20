@@ -84,6 +84,7 @@ class IncomingOrderInput(BaseModel):
 
 class IncomingOrderRecord(BaseModel):
     id: str
+    internal_order_id: str | None = None
     shg_slug: str
     order_source: str
     item: str

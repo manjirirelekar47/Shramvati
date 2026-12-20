@@ -40,7 +40,7 @@ export function buildUpiPaymentUri({
   const formattedAmount = numericAmount.toFixed(2);
   const cleanName = (payeeName ?? "").trim() || "SHG Member";
   const cleanOrderRef = (orderId ?? "").trim() || "Order";
-  const cleanNote = (note ?? "").trim() || `UNNATI Payout ${cleanOrderRef}`;
+  const cleanNote = (note ?? "").trim() || `SHRAMVATI Payout ${cleanOrderRef}`;
 
   return `upi://pay?pa=${encodeURIComponent(trimmedUpi)}&pn=${encodeURIComponent(
     cleanName

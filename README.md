@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/assets/unnati-logo.jpg" alt="Shramvati Logo" width="220" />
+  <img src="docs/assets/shramvati-logo.png" alt="SHRAMVATI Logo" width="220" />
 </p>
 
-<h1 align="center">Shramvati — Agentic Order Platform for Women’s Self-Help Groups</h1>
+<h1 align="center">SHRAMVATI — Every Effort. Shared Growth.</h1>
 
 <p align="center">
   Bulk orders without chaos · Fair costing down to the paisa · Custom team &amp; member payouts · Voice logging in 3 languages · Human-voted approvals
@@ -14,11 +14,11 @@
 
 ---
 
-## What is Shramvati?
+## Hey! What is SHRAMVATI?
 
 Imagine a Women's Self-Help Group (SHG) gets a big bulk order — like 100 cotton tote bags or 200 spice packs. Usually, everything happens on random paper notebooks and WhatsApp messages: nobody knows the true material cost, people forget who did how many units, someone gets underpaid, and payouts turn into arguments.
 
-**Shramvati** fixes that whole mess with one clean web app (that even works offline!). Here is the core engineering rule behind the whole project:
+**SHRAMVATI** fixes that whole mess with one clean web app (that even works offline!). Here is the coolest engineering rule behind the whole project:
 
 > **AI never touches the math.**  
 > Gemini + LangGraph write plain-language explanations, extract spoken work logs, and check buyer specs via RAG — while **every rupee, piece rate, wage floor, quality cut, and payout split** is calculated by deterministic Python/TypeScript math engines using integer paise (`Decimal`) so nothing can ever hallucinate or round wrong.
@@ -49,27 +49,29 @@ And even when AI suggests a plan or quote, **nothing goes live without human maj
 
 ## What It Can Do
 
-- **Direct Buyer Ordering & Public Storefronts**: Leaders manage catalog items at `/storefront/manage`; public, shareable `/shg/[slug]` pages show sample photos, MOQ, INR price ranges, share links and QR codes. Guests and all four signed-in roles can place an order request without changing their current role.
-- **Incoming Requests & AI Pre-Check**: `/incoming-requests` records direct app, storefront link and leader-entered requests, flags same-SHG buying for explicit quorum review, and provides quote, counter-quote and reason-required decline actions. Accepted requests continue into the existing costing flow.
-- **Exact Buyer Ledger & Payment Proof**: `/buyer/receivables` shows exact INR totals and balances. UPI proof uses a 12-digit UTR and requires leader confirmation. Razorpay webhook handling verifies HMAC-SHA256 and deduplicates `x-razorpay-event-id`; verified full settlement sets Gate 3 (`buyer_paid`) idempotently.
+- **Direct Buyer Ordering & Public Storefronts**: Leaders manage catalog items at `/storefront/manage`; public `/shg/[slug]` pages show sample photos, MOQ, INR price ranges, share links and QR codes. Guests and all four signed-in roles can send order requests without changing their current role.
+- **Incoming Requests & Pre-Check**: `/incoming-requests` records direct app, storefront and leader-entered requests, flags same-SHG orders for quorum review, and offers accept/quote, counter-quote and reason-required decline actions. The existing costing and allocation agents continue on accepted orders.
+- **Buyer Ledger & Payment Proof**: `/buyer/receivables` shows INR totals and balances. UPI proof uses a 12-digit UTR and requires leader confirmation. Razorpay links support partial advances and full settlement; signed webhook events are deduplicated and verified payments unlock Gate 3.
 
-- **Two Ways to Start (`/login`)**: Jump straight into the **Demo Workspace** (`Open Workspace`) OR hit **Create New SHG** to spin up a brand-new group from `0` with auto-generated `UNNATI-MEM-*` and `UNNATI-QC-*` invite codes. Members and Quality Checkers can join via invite code or Mobile SMS OTP.
-- **Role-Based Screens (`leader`, `member`, `checker`, `buyer`)**: Each role sees its workspace in **English (`en`)**, **Marathi (`mr`)**, or **Hindi (`hi`)**, backed by static dictionaries and cached live translation (`POST /api/translate`). An existing leader, member or checker can order in buyer mode without ending their session.
+- **Two Ways to Start (`/login`)**: Jump straight into the **Demo Workspace** (`Open Workspace`) OR hit **Create New SHG** to spin up a brand-new group from `0` with auto-generated `SHRAMVATI-MEM-*` and `SHRAMVATI-QC-*` invite codes. Members and Quality Checkers can join via invite code or Mobile SMS OTP.
+- **Role-Based Screens (`leader`, `member`, `checker`, `buyer`)**: Each role sees its workspace in **English (`en`)**, **Marathi (`mr`)**, or **Hindi (`hi`)**. Existing leader, member and checker sessions can order as buyers without logging out, backed by both static dictionaries and cached live translation (`POST /api/translate`).
 - **Fair Costing & Custom Team Payments (`/costing`)**: Calculates raw materials, wastage, packaging/transport/overheads, coordination/QC fees, markup vs. margin, and buyer-offer loss alerts. Freshly created SHGs start completely at `0` (no hardcoded sample numbers), and you can pick official minimum-wage floors (`₹420` / `₹480` / `₹540` per day), enter a **Custom Rate (`₹/day`)**, or build a **Payment Breakdown for Everyone** (`Member / Role` rows that auto-sum Total Labour and Person-Days).
 - **Smart Work Sharing & Stock (`/allocation`)**: Matches order tasks to member skills and remaining capacity, tracks raw material stock (`material_stock`), and logs every leader override.
 - **Work Offers + Voice & 1-Tap Keypad Logging (`/work-offers`, `/work-log`)**: Members accept/respond to work offers, record daily output using voice transcripts/audio (`POST /api/voice/intake`, `POST /api/voice/intake-audio`) with prompt-injection stripping, or use keypad member IDs.
 - **3-Tier Precision Quality & Evidence (`/quality`, `/evidence`)**: Inspectors grade work into **Grade A**, **Rework**, or **Rejected** (with automatic rejection allowance caps and 10% stipend rules in `precision_engine.py`), resolve rework batches, and upload compressed proof photos.
 - **Democratic Group Voting (`/proposals`, `/approvals`)**: Majority quorum engine (`backend/app/approvals/quorum.py`) with strict deadline expiry and multilingual SMS reply parsing (`YES 1`, `NO 2`, `HAAN`, `HO`).
-- **4-Gate Locked Payouts + UPI QR (`/payouts`, `/buyer/[orderId]`)**: Work Done, Quality Passed, Buyer Paid and Quorum Approved remain explicit payout milestones. Payout release still requires quality, verified buyer payment and quorum. Supports UPI QR slips (`qrcode.react`), cash confirmations, CSV/print payout registers, and dispute tracking.
+- **4-Gate Locked Payouts + UPI QR (`/payouts`, `/buyer/[orderId]`)**: Work Done, Quality Passed, Buyer Paid and Quorum Approved remain explicit milestones; payout release still requires verified buyer payment, quality and quorum. Supports UPI QR slips (`qrcode.react`), cash confirmations, CSV/print payout registers, and dispute tracking.
 - **Interactive Guided Tour (`/tour` + Spotlight Overlays)**: Built-in step-by-step interactive walkthroughs for Leader, Member, and Quality Checker flows (`PreLoginIntroModal`, `LoginSpotlightOverlay`, `SpotlightTourOverlay`, `TourCompanionPill`), plus a `/tour` sandbox walkthrough.
 - **Neural Read-Aloud + Policy Q&A Assistant**: `edge-tts` audio summaries (`POST /api/tts`) on workspace pages plus a floating policy RAG drawer (`POST /api/rag/query`, `POST /api/rag/ingest-pdf`).
 - **Offline-First Sync (`Dexie` IndexedDB)**: Works even if signal drops mid-shift — actions queue locally with deterministic `Idempotency-Key` hashes and replay cleanly when back online.
 
 ---
 
+Buyer ordering API details are in [`docs/buyer-ordering.md`](docs/buyer-ordering.md).
+
 ## System Architecture
 
-Think of UNNATI as three clear layers talking to each other: a **Next.js 16 PWA** in the browser, a **FastAPI server** running deterministic math + LangGraph AI workflows, and a **SQLite / PostgreSQL database** keeping everything isolated per SHG (`group_id`).
+Think of SHRAMVATI as three clear layers talking to each other: a **Next.js 16 PWA** in the browser, a **FastAPI server** running deterministic math + LangGraph AI workflows, and a **SQLite / PostgreSQL database** keeping everything isolated per SHG (`group_id`).
 
 ```mermaid
 flowchart TB
@@ -121,8 +123,7 @@ flowchart TB
 ### Non-Negotiable Engineering Guardrails
 - **Strict Tenant Isolation**: `group_id` comes from the verified server JWT (or demo context in mock mode). Trying to read/edit another group's order returns `403 Forbidden`.
 - **Exact Money Math**: Every amount uses Python `Decimal` (`ROUND_HALF_UP`) and integer paise (`backend/app/engines/money.py` mirrored in `frontend/src/lib/engines.ts`). Zero floating-point drift.
-- **Buyer Paid Is Gate 3**: `buyer_paid` changes only on verified full payment; final payout remains blocked unless quality and quorum gates also pass.
-- **Buyer Ordering API**: Versioned order, storefront and payment notes are in [`docs/buyer-ordering.md`](docs/buyer-ordering.md).
+- **Hard 3-Gate Payout Lock**: `quality_passed && buyer_paid && quorum_approved` must all pass before payouts can settle.
 
 ---
 
@@ -177,7 +178,7 @@ flowchart TD
 
 ## Backend Architecture
 
-The backend (`backend/app/`) is a **FastAPI** modular monolith. Out of the box it runs on SQLite (`database/unnati.db`), and it can also run against PostgreSQL/Supabase via `pg_adapter.py`.
+The backend (`backend/app/`) is a **FastAPI** modular monolith. Out of the box it runs on SQLite (`database/shramvati.db`), and it can also run against PostgreSQL/Supabase via `pg_adapter.py`.
 
 ```mermaid
 flowchart TB
@@ -265,7 +266,7 @@ sequenceDiagram
     actor Group as SHG Members
     actor Checker as Quality Checker
     actor Buyer as Institutional Buyer
-    participant App as UNNATI Platform
+    participant App as SHRAMVATI Platform
 
     Leader->>App: 1. Create Order + Quality Checklist (/orders)
     Leader->>App: 2. Calculate Cost, Custom Wage Floor & Team Pay (/costing)
@@ -284,7 +285,7 @@ sequenceDiagram
 ### 3. Onboarding, Create New SHG & Invite Flow
 
 1. On `/login`, each role has **2 clear workspace options**:
-   - **Leader**: **Open Workspace** (existing/demo SHG) OR **Create New SHG** (`POST /api/groups/create`), which provisions an isolated `group_id`, fresh empty workspace, and unique `UNNATI-MEM-*` & `UNNATI-QC-*` invite codes.
+   - **Leader**: **Open Workspace** (existing/demo SHG) OR **Create New SHG** (`POST /api/groups/create`), which provisions an isolated `group_id`, fresh empty workspace, and unique `SHRAMVATI-MEM-*` & `SHRAMVATI-QC-*` invite codes.
    - **Member / Quality Checker**: **Direct Login** OR **Join with Invite** (`POST /api/auth/join-invite`), validating the invite code role before issuing a group-scoped JWT.
 2. First-time sign-ins route to `/profile` (`GET|PUT /api/profile/me`) to complete name, skills, UPI ID, and (for leaders) view/rotate invite codes and register keypad-only members.
 
@@ -355,9 +356,9 @@ Open [http://localhost:3000](http://localhost:3000).
 
 **Backend (`backend/.env`)**
 - `MOCK_MODE` — `"true"` for `X-Demo-Role` + mock AI/SMS fallback; `"false"` enforces JWT auth
-- `DATABASE_URL` — Optional PostgreSQL/Supabase URL (leave blank to use SQLite at `UNNATI_DB_PATH=database/unnati.db`)
+- `DATABASE_URL` — Optional PostgreSQL/Supabase URL (leave blank to use SQLite at `SHRAMVATI_DB_PATH=database/shramvati.db (legacy UNNATI_DB_PATH supported)`)
 - `CORS_ORIGINS` — Allowed browser origins (`https://unnati-two.vercel.app`, `http://localhost:3000`)
-- `UNNATI_AUTH_SECRET` — Secret key for signing JWTs, OTP hashes, and buyer tokens
+- `SHRAMVATI_AUTH_SECRET` — Secret key for signing JWTs, OTP hashes, and buyer tokens
 - `GEMINI_API_KEY` — Google Gemini key for live LLM/RAG/voice/translation (optional when `MOCK_MODE=true`)
 - `SMS_PROVIDER` — `"mock"`, `"twilio"`, `"msg91"`, or `"fast2sms"`
 

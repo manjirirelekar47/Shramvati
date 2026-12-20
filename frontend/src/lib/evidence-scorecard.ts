@@ -281,7 +281,7 @@ export function createDemoCompressedPhoto(params: {
     ctx.strokeRect(44, 44, 872, 552);
     ctx.fillStyle = "#4E1A2B";
     ctx.font = "bold 36px sans-serif";
-    ctx.fillText(`UNNATI SHG Proof • ${params.orderCode}`, 84, 130);
+    ctx.fillText(`SHRAMVATI SHG Proof • ${params.orderCode}`, 84, 130);
     ctx.fillStyle = "#393136";
     ctx.font = "28px sans-serif";
     ctx.fillText(`Type: ${params.proofType.replace("_", " ").toUpperCase()}`, 84, 210);

@@ -14,7 +14,7 @@ import {
 } from "../tour-data";
 import { TOUR_PAGE_COPY } from "../tour-page-i18n";
 
-describe("UNNATI Guided Tour & /tour Visual Journey", () => {
+describe("SHRAMVATI Guided Tour & /tour Visual Journey", () => {
   it("allows /tour access for leader, member, and quality_checker while keeping /quality excluded for leader", () => {
     expect(canRoleAccessPath("leader", "/tour")).toBe(true);
     expect(canRoleAccessPath("member", "/tour")).toBe(true);
@@ -91,7 +91,7 @@ describe("UNNATI Guided Tour & /tour Visual Journey", () => {
   });
 
   it("defines the 4-step interactive /login spotlight and localized EN, MR, and HI copy", () => {
-    expect(LOGIN_TOUR_SEEN_STORAGE_KEY).toBe("unnati_login_tour_seen_v1");
+    expect(LOGIN_TOUR_SEEN_STORAGE_KEY).toBe("shramvati_login_tour_seen_v1");
     expect(LOGIN_SPOTLIGHT_STEPS).toHaveLength(4);
     expect(LOGIN_SPOTLIGHT_STEPS.map((s) => s.id)).toEqual([
       "login-role-group",

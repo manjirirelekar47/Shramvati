@@ -90,12 +90,12 @@ Skilled master tailor and pattern cutter: INR 540.00 per day (INR 67.50 per hour
 Fair costing checks: Before accepting any bulk order, the Fair-Cost Calculator combines raw materials, labour, packaging, transport, utilities, shared overhead, and expected wastage to compute total cost, break-even unit cost, and recommended quote.
 Markup vs margin: Markup adds a percentage on top of total cost, whereas Profit Margin calculates profit as a percentage of the final selling price; below-cost or below-target buyer offers trigger clear loss/margin warnings.
 Wage-floor check: The calculator divides total labour cost by estimated person-days and compares it against MH-MWA-2026-GARMENT-Z2.
-If the effective daily wage falls below INR 480.00/day for semi-skilled work or INR 540.00/day for skilled work, UNNATI raises a Minimum-Wage Floor Warning so the group never subsidizes underpriced buyer offers out of women's wages.
+If the effective daily wage falls below INR 480.00/day for semi-skilled work or INR 540.00/day for skilled work, SHRAMVATI raises a Minimum-Wage Floor Warning so the group never subsidizes underpriced buyer offers out of women's wages.
 """.strip(),
     ),
     DocumentInput(
         doc_id="doc_faq_mr_hi",
-        title="UNNATI Marathi & Hindi How-To FAQ (बचत गट मार्गदर्शक)",
+        title="SHRAMVATI Marathi & Hindi How-To FAQ (बचत गट मार्गदर्शक)",
         doc_type="faq",
         language="mr",
         metadata={"languages": "mr,hi"},
@@ -115,8 +115,8 @@ If the effective daily wage falls below INR 480.00/day for semi-skilled work or 
 """.strip(),
     ),
     DocumentInput(
-        doc_id="doc_unnati_platform_faq",
-        title="UNNATI Platform Workflow & Feature Guide",
+        doc_id="doc_shramvati_platform_faq",
+        title="SHRAMVATI Platform Workflow & Feature Guide",
         doc_type="faq",
         language="en",
         metadata={"scope": "workflows,offline,roles,costing,quality,payouts"},
@@ -127,7 +127,7 @@ Grades explained: Grade A accepted pieces pass inspection and count toward membe
 Checker role: The Quality Checker records accepted, rework, and rejected quantities, selects defect tags, and enforces the quality gate before buyer dispatch and payout release.
 
 # Capacity, Skills & Material Stock Allocation
-Fair work allocation: UNNATI suggests member task cards using 40% skill match, 35% remaining capacity, and 25% workload balance so no member is overloaded.
+Fair work allocation: SHRAMVATI suggests member task cards using 40% skill match, 35% remaining capacity, and 25% workload balance so no member is overloaded.
 Material stock tracking: Coordinators log purchased vs. consumed raw material lots per order and receive automatic shortfall alerts when remaining stock cannot cover target production.
 
 # Work Logging & Offline Sync Queue

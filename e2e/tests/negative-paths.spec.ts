@@ -8,7 +8,7 @@ async function signInAsLeader(page: Page) {
   await page.waitForURL((url) => url.pathname === "/");
 }
 
-test.describe("UNNATI Five Negative Safety Paths", () => {
+test.describe("SHRAMVATI Five Negative Safety Paths", () => {
   test("1. Allocation blocks capacity overflow and shows shortfall alert", async ({ page }) => {
     await signInAsLeader(page);
     await page.goto("/allocation");

@@ -69,7 +69,7 @@ export function buildLoginReadAloudSummary(params: {
         : subMode === "invite"
         ? "तुम्ही आमंत्रण कोडने सामील होण्याचा पर्याय निवडला आहे."
         : "तुम्ही थेट कार्यक्षेत्रात प्रवेश करण्याचा पर्याय निवडला आहे.";
-    return `उन्नती लॉगिन स्क्रीनवर आपले स्वागत आहे. वरून तुम्ही इंग्रजी, मराठी किंवा हिंदी भाषा बदलू शकता. प्रथम नेता, सदस्य किंवा गुणवत्ता तपासनीस यापैकी तुमची भूमिका निवडा. सध्या निवडलेली भूमिका ${roleLabel} आहे. ${modeNote}`;
+    return `श्रमवती लॉगिन स्क्रीनवर आपले स्वागत आहे. वरून तुम्ही इंग्रजी, मराठी किंवा हिंदी भाषा बदलू शकता. प्रथम नेता, सदस्य किंवा गुणवत्ता तपासनीस यापैकी तुमची भूमिका निवडा. सध्या निवडलेली भूमिका ${roleLabel} आहे. ${modeNote}`;
   }
   if (locale === "hi") {
     const modeNote =
@@ -78,7 +78,7 @@ export function buildLoginReadAloudSummary(params: {
         : subMode === "invite"
         ? "आपने आमंत्रण कोड से जुड़ने का विकल्प चुना है।"
         : "आपने सीधे कार्यक्षेत्र खोलने का विकल्प चुना है।";
-    return `उन्नति लॉगिन स्क्रीन पर आपका स्वागत है। ऊपर से आप अंग्रेज़ी, मराठी या हिंदी भाषा चुन सकते हैं। पहले लीडर, सदस्य या गुणवत्ता जांचकर्ता में से अपनी भूमिका चुनें। अभी चुनी गई भूमिका ${roleLabel} है। ${modeNote}`;
+    return `श्रमवती लॉगिन स्क्रीन पर आपका स्वागत है। ऊपर से आप अंग्रेज़ी, मराठी या हिंदी भाषा चुन सकते हैं। पहले लीडर, सदस्य या गुणवत्ता जांचकर्ता में से अपनी भूमिका चुनें। अभी चुनी गई भूमिका ${roleLabel} है। ${modeNote}`;
   }
   const modeNote =
     subMode === "create_shg"
@@ -86,7 +86,7 @@ export function buildLoginReadAloudSummary(params: {
       : subMode === "invite"
       ? "You have selected Join with Invite Code."
       : "You have selected direct workspace access.";
-  return `Welcome to UNNATI login. Use the top buttons to switch between English, Marathi, and Hindi anytime. First pick your role: Leader, Member, or Quality Checker. Currently selected role is ${roleLabel}. ${modeNote}`;
+  return `Welcome to SHRAMVATI login. Use the top buttons to switch between English, Marathi, and Hindi anytime. First pick your role: Leader, Member, or Quality Checker. Currently selected role is ${roleLabel}. ${modeNote}`;
 }
 
 export function buildHomeReadAloudSummary(params: {

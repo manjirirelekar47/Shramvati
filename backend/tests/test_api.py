@@ -1,4 +1,4 @@
-"""Integration tests for UNNATI FastAPI endpoints, SQLite persistence, auth, and audit trail."""
+"""Integration tests for SHRAMVATI FastAPI endpoints, SQLite persistence, auth, and audit trail."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core.auth import create_session_token, normalize_role
-from app.db.database import UnnatiDatabase, get_db
+from app.db.database import ShramvatiDatabase, get_db
 from app.main import create_app
 from app.mocks.seed_data import (
     GOLDEN_COST_ESTIMATE,
@@ -26,8 +26,8 @@ from app.mocks.seed_data import (
 )
 
 
-def _make_client() -> tuple[TestClient, UnnatiDatabase]:
-    db = UnnatiDatabase(db_path=":memory:")
+def _make_client() -> tuple[TestClient, ShramvatiDatabase]:
+    db = ShramvatiDatabase(db_path=":memory:")
     app = create_app()
     app.dependency_overrides[get_db] = lambda: db
     return TestClient(app), db
@@ -682,20 +682,20 @@ def test_step3_full_golden_lifecycle_end_to_end() -> None:
 def test_cors_and_scheduled_monitor_pass(monkeypatch: pytest.MonkeyPatch) -> None:
     from app.main import run_scheduled_monitor_pass
 
-    monkeypatch.setenv("CORS_ORIGINS", "https://unnati.example.com")
+    monkeypatch.setenv("CORS_ORIGINS", "https://shramvati.example.com")
     client, db = _make_client()
 
     preflight = client.options(
         "/api/categories",
         headers={
-            "Origin": "https://unnati.example.com",
+            "Origin": "https://shramvati.example.com",
             "Access-Control-Request-Method": "GET",
         },
     )
     assert preflight.status_code == 200
     assert (
         preflight.headers.get("access-control-allow-origin")
-        == "https://unnati.example.com"
+        == "https://shramvati.example.com"
     )
 
     local_preflight = client.options(
@@ -1048,7 +1048,7 @@ def test_live_costing_snapshots_proposals_allocation_and_evidence_endpoints() ->
     )
 
     # 4. POST /api/evidence (exact evidence/page.tsx payload + Idempotency-Key)
-    ev_idem_key = f"unnati-evidence-{uuid.uuid4().hex[:8]}"
+    ev_idem_key = f"shramvati-evidence-{uuid.uuid4().hex[:8]}"
     ev_payload = {
         "orderId": ORDER_G1_GARMENTS_ID,
         "proofType": "batch_completion",
@@ -2502,8 +2502,8 @@ def test_section_e_offline_idempotency_voice_audio_persistent_checkpoints_rag_pd
     from app.core.auth import RequestContext
 
     # 1. Persistent file-backed SQLite DB to test restart durability across DB instances
-    db_file = Path(tmp_path) / "unnati_restart.db"
-    db1 = UnnatiDatabase(db_path=str(db_file))
+    db_file = Path(tmp_path) / "shramvati_restart.db"
+    db1 = ShramvatiDatabase(db_path=str(db_file))
     app1 = create_app()
     app1.dependency_overrides[get_db] = lambda: db1
     client1 = TestClient(app1)
@@ -2635,8 +2635,8 @@ def test_section_e_offline_idempotency_voice_audio_persistent_checkpoints_rag_pd
     assert ingest_res.status_code == 201
     assert ingest_res.json()["chunksCreated"] >= 1
 
-    # Simulate full process restart by opening a fresh UnnatiDatabase & FastAPI app on the same SQLite file
-    db2 = UnnatiDatabase(db_path=str(db_file))
+    # Simulate full process restart by opening a fresh ShramvatiDatabase & FastAPI app on the same SQLite file
+    db2 = ShramvatiDatabase(db_path=str(db_file))
     app2 = create_app()
     app2.dependency_overrides[get_db] = lambda: db2
     client2 = TestClient(app2)
@@ -2702,7 +2702,7 @@ def test_announcements_live_author_resolution_and_otp_phone_parity(
 ) -> None:
     monkeypatch.setenv("MOCK_MODE", "false")
     monkeypatch.setenv("AUTH_SECRET", "test-secret-for-live-mode-part-a")
-    db = UnnatiDatabase(db_path=":memory:")
+    db = ShramvatiDatabase(db_path=":memory:")
     app = create_app()
     app.dependency_overrides[get_db] = lambda: db
     client = TestClient(app)
@@ -2852,8 +2852,8 @@ def test_postgres_adapter_translation_and_connection_wiring() -> None:
             return None
 
     fake_conn = FakePgConn()
-    pg_db = UnnatiDatabase(
-        database_url="postgresql://user:pass@localhost:5432/unnati",
+    pg_db = ShramvatiDatabase(
+        database_url="postgresql://user:pass@localhost:5432/shramvati",
         pg_connector=lambda _url: fake_conn,
     )
     assert pg_db.db_mode == "postgres"

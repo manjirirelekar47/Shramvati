@@ -1,4 +1,4 @@
-"""Complete UNNATI FastAPI routes: setup, costing, allocation, quality, payouts, approvals, RAG, agents & SSE."""
+"""Complete SHRAMVATI FastAPI routes: setup, costing, allocation, quality, payouts, approvals, RAG, agents & SSE."""
 
 from __future__ import annotations
 
@@ -49,7 +49,7 @@ from app.db.database import (
     DomainValidationError,
     PayoutGateError,
     RolePermissionError,
-    UnnatiDatabase,
+    ShramvatiDatabase,
     get_db,
 )
 from app.db import marketplace
@@ -173,31 +173,22 @@ from app.voice import (
 )
 
 router = APIRouter()
-_ORDER_PRECHECK_EXECUTOR = ThreadPoolExecutor(max_workers=3, thread_name_prefix="shramvati-order-precheck")
+_ORDER_PRECHECK_EXECUTOR = ThreadPoolExecutor(max_workers=1, thread_name_prefix="shramvati-order-precheck")
 
 
-def _run_incoming_intake_agent(db: UnnatiDatabase, request_id: str, group_id: str, buyer_name: str, item: str, quantity: int, deadline: str) -> None:
-    ctx = RequestContext(user_id="incoming-order-precheck", group_id=group_id, role="leader", is_mock_mode=True)
-    try:
-        run_agent_workflow(trigger_event="voice_entry", ctx=ctx, language="en", input_payload={"transcript": f"Buyer {buyer_name} requested {quantity} units of {item}, deadline {deadline}. Review the intake fields and identify missing specification details."}, db=db)
-        with db._lock:
-            row = db._conn.execute("SELECT precheck_result_json FROM incoming_orders WHERE id=?",(request_id,)).fetchone()
-        if row:
-            current = json.loads(row["precheck_result_json"] or "{}")
-            current["intake_agent"] = "completed"
-            marketplace.set_precheck_result(db, request_id, current, "complete")
-    except Exception as exc:
-        with db._lock:
-            row = db._conn.execute("SELECT precheck_result_json FROM incoming_orders WHERE id=?",(request_id,)).fetchone()
-        if row:
-            current = json.loads(row["precheck_result_json"] or "{}")
-            current["intake_agent_error"] = str(exc)[:240]
-            marketplace.set_precheck_result(db, request_id, current, "review_required")
-
-
-def _run_order_pricing_allocation_agents(db: UnnatiDatabase, order_id: str, group_id: str, user_id: str, request_id: str) -> None:
+def _run_order_pricing_allocation_agents(db: ShramvatiDatabase, order_id: str, group_id: str, user_id: str, request_id: str) -> None:
     ctx = RequestContext(user_id=user_id, group_id=group_id, role="leader", is_mock_mode=True)
     results: dict[str, str] = {}
+    with db._lock:
+        row = db._conn.execute("SELECT buyer_name,item,quantity,target_deadline,precheck_result_json FROM incoming_orders WHERE id=?",(request_id,)).fetchone()
+    intake_text = "Incoming buyer request"
+    if row:
+        intake_text = f"Buyer {row['buyer_name']} requested {row['quantity']} units of {row['item']}, deadline {row['target_deadline']}. Identify missing specifications before quote and allocation review."
+    try:
+        run_agent_workflow(trigger_event="voice_entry", ctx=ctx, order_id=order_id, language="en", input_payload={"transcript":intake_text}, db=db)
+        results["intake_agent"] = "completed; leader review remains required"
+    except Exception as exc:
+        results["intake_agent"] = f"review_required: {str(exc)[:200]}"
     for name, trigger in (("pricing_agent", "order_created"), ("allocation_agent", "allocation_request")):
         try:
             run_agent_workflow(trigger_event=trigger, ctx=ctx, order_id=order_id, language="en", db=db)
@@ -213,7 +204,7 @@ def _run_order_pricing_allocation_agents(db: UnnatiDatabase, order_id: str, grou
 
 
 @router.get("/storefronts/{slug}", tags=["storefront"])
-def get_public_storefront(slug: str, db: UnnatiDatabase = Depends(get_db)) -> dict[str, Any]:
+def get_public_storefront(slug: str, db: ShramvatiDatabase = Depends(get_db)) -> dict[str, Any]:
     group = marketplace.group_for_slug(db, slug)
     if not group:
         raise HTTPException(status_code=404, detail="SHG storefront not found")
@@ -221,26 +212,26 @@ def get_public_storefront(slug: str, db: UnnatiDatabase = Depends(get_db)) -> di
 
 
 @router.get("/storefronts", tags=["storefront"])
-def list_public_storefronts(db: UnnatiDatabase = Depends(get_db)) -> list[dict[str, str]]:
+def list_public_storefronts(db: ShramvatiDatabase = Depends(get_db)) -> list[dict[str, str]]:
     return marketplace.public_groups(db)
 
 
 @router.post("/storefronts/catalog", status_code=201, tags=["storefront"])
-def add_catalog_item(payload: CatalogItemInput, ctx: RequestContext = Depends(get_request_context), db: UnnatiDatabase = Depends(get_db)) -> dict[str, Any]:
+def add_catalog_item(payload: CatalogItemInput, ctx: RequestContext = Depends(get_request_context), db: ShramvatiDatabase = Depends(get_db)) -> dict[str, Any]:
     if ctx.role != "leader":
         raise HTTPException(status_code=403, detail="Only the SHG leader can manage the public catalog")
     return marketplace.catalog_add(db, ctx.group_id, payload)
 
 
 @router.get("/storefronts/my-catalog", tags=["storefront"])
-def get_my_catalog(ctx: RequestContext = Depends(get_request_context), db: UnnatiDatabase = Depends(get_db)) -> dict[str, Any]:
+def get_my_catalog(ctx: RequestContext = Depends(get_request_context), db: ShramvatiDatabase = Depends(get_db)) -> dict[str, Any]:
     group = next((g for g in marketplace.public_groups(db) if g["id"] == ctx.group_id), None)
     if not group: raise HTTPException(status_code=404, detail="SHG group not found")
     return {**group, "catalog": marketplace.catalog_list(db, ctx.group_id)}
 
 
 @router.post("/orders/incoming", response_model=IncomingOrderRecord, status_code=201, tags=["orders", "storefront"])
-def create_incoming_order(payload: IncomingOrderInput, authorization: str | None = Header(default=None, alias="Authorization"), demo_role: str | None = Header(default=None, alias="X-Demo-Role"), db: UnnatiDatabase = Depends(get_db)) -> IncomingOrderRecord:
+def create_incoming_order(payload: IncomingOrderInput, authorization: str | None = Header(default=None, alias="Authorization"), demo_role: str | None = Header(default=None, alias="X-Demo-Role"), db: ShramvatiDatabase = Depends(get_db)) -> IncomingOrderRecord:
     ctx = get_request_context(authorization=authorization, demo_role=demo_role) if (authorization or demo_role) else None
     if not ctx and payload.order_source != "storefront_link":
         raise HTTPException(status_code=401, detail="Only storefront_link requests can be placed as a guest")
@@ -255,20 +246,28 @@ def create_incoming_order(payload: IncomingOrderInput, authorization: str | None
     role = "buyer" if not ctx else ("quality_checker" if ctx.role == "checker" else ctx.role)
     try:
         record = marketplace.create_incoming(db, group, payload, role, ctx.group_id if ctx else None)
-        _ORDER_PRECHECK_EXECUTOR.submit(_run_incoming_intake_agent, db, record["id"], group["id"], payload.buyer_name, payload.item, payload.quantity, payload.target_deadline)
+        system_ctx = RequestContext(user_id="incoming-order-intake", group_id=group["id"], role="leader", is_mock_mode=True)
+        with db._lock:
+            draft = db.create_order(CreateOrderInput(title=payload.item.strip(), category=payload.category, categoryLabel=payload.category, quantity=payload.quantity, unit="units", dueDate=payload.target_deadline, buyerName=payload.buyer_name.strip(), shgName=group["name"], notes=payload.delivery_notes, totalAmount=payload.budget), ctx=system_ctx)
+            conflict_note = record["conflict_of_interest_note"] if record["is_self_shg_order"] else None
+            db._conn.execute("UPDATE orders SET buyer_actor_role=?,is_self_shg_order=?,conflict_of_interest_note=?,buyer_contact=? WHERE id=?",(role,int(record["is_self_shg_order"]),conflict_note,payload.buyer_contact,draft.id))
+            db._conn.execute("UPDATE incoming_orders SET internal_order_id=? WHERE id=? AND group_id=?",(draft.id,record["id"],group["id"]))
+            db._conn.commit()
+        record["internal_order_id"] = draft.id
+        _ORDER_PRECHECK_EXECUTOR.submit(_run_order_pricing_allocation_agents, db, draft.id, group["id"], "incoming-order-intake", record["id"])
         return IncomingOrderRecord.model_validate(record)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.get("/orders/incoming", response_model=list[IncomingOrderRecord], tags=["orders"])
-def list_incoming_orders(ctx: RequestContext = Depends(get_request_context), db: UnnatiDatabase = Depends(get_db)) -> list[IncomingOrderRecord]:
+def list_incoming_orders(ctx: RequestContext = Depends(get_request_context), db: ShramvatiDatabase = Depends(get_db)) -> list[IncomingOrderRecord]:
     if ctx.role != "leader": raise HTTPException(status_code=403, detail="Leader access required")
     return [IncomingOrderRecord.model_validate(r) for r in marketplace.incoming_list(db, ctx.group_id)]
 
 
 @router.post("/orders/incoming/{request_id}/action", tags=["orders"])
-def act_on_incoming_order(request_id: str, payload: IncomingActionInput, ctx: RequestContext = Depends(get_request_context), db: UnnatiDatabase = Depends(get_db)) -> dict[str, Any]:
+def act_on_incoming_order(request_id: str, payload: IncomingActionInput, ctx: RequestContext = Depends(get_request_context), db: ShramvatiDatabase = Depends(get_db)) -> dict[str, Any]:
     if ctx.role != "leader": raise HTTPException(status_code=403, detail="Leader access required")
     try:
         result = marketplace.update_incoming_action(db, request_id, ctx.group_id, payload.action, payload.reason, payload.quote_total)
@@ -294,13 +293,13 @@ def act_on_incoming_order(request_id: str, payload: IncomingActionInput, ctx: Re
 
 
 @router.get("/buyer/receivables", tags=["buyer"])
-def buyer_receivables(ctx: RequestContext = Depends(get_request_context), db: UnnatiDatabase = Depends(get_db)) -> list[dict[str, Any]]:
+def buyer_receivables(ctx: RequestContext = Depends(get_request_context), db: ShramvatiDatabase = Depends(get_db)) -> list[dict[str, Any]]:
     if ctx.role != "leader": raise HTTPException(status_code=403, detail="Leader access required")
     return marketplace.ledger_list(db, ctx.group_id)
 
 
 @router.post("/buyer/orders/{order_id}/payment-proof", tags=["buyer"])
-def submit_buyer_payment_proof(order_id: str, payload: PaymentProofInput, token: str | None = Query(default=None), buyer_token_header: str | None = Header(default=None, alias="X-Buyer-Token"), authorization: str | None = Header(default=None, alias="Authorization"), demo_role: str | None = Header(default=None, alias="X-Demo-Role"), db: UnnatiDatabase = Depends(get_db)) -> dict[str, Any]:
+def submit_buyer_payment_proof(order_id: str, payload: PaymentProofInput, token: str | None = Query(default=None), buyer_token_header: str | None = Header(default=None, alias="X-Buyer-Token"), authorization: str | None = Header(default=None, alias="Authorization"), demo_role: str | None = Header(default=None, alias="X-Demo-Role"), db: ShramvatiDatabase = Depends(get_db)) -> dict[str, Any]:
     raw_token = (token or buyer_token_header or "").strip()
     if raw_token:
         verify_buyer_payment_token(raw_token, order_id)
@@ -313,7 +312,7 @@ def submit_buyer_payment_proof(order_id: str, payload: PaymentProofInput, token:
 
 
 @router.post("/buyer/orders/{order_id}/razorpay-link", tags=["buyer", "payments"])
-def create_razorpay_payment_link(order_id: str, payload: RazorpayLinkInput, ctx: RequestContext = Depends(get_request_context), db: UnnatiDatabase = Depends(get_db)) -> dict[str, Any]:
+def create_razorpay_payment_link(order_id: str, payload: RazorpayLinkInput, ctx: RequestContext = Depends(get_request_context), db: ShramvatiDatabase = Depends(get_db)) -> dict[str, Any]:
     if ctx.role != "leader": raise HTTPException(status_code=403, detail="Leader access required")
     settings = get_settings()
     if not settings.razorpay_key_id or not settings.razorpay_key_secret:
@@ -348,7 +347,7 @@ def create_razorpay_payment_link(order_id: str, payload: RazorpayLinkInput, ctx:
 
 
 @router.post("/buyer/orders/{order_id}/confirm-proof", tags=["buyer"])
-def confirm_buyer_payment_proof(order_id: str, ctx: RequestContext = Depends(get_request_context), db: UnnatiDatabase = Depends(get_db)) -> dict[str, Any]:
+def confirm_buyer_payment_proof(order_id: str, ctx: RequestContext = Depends(get_request_context), db: ShramvatiDatabase = Depends(get_db)) -> dict[str, Any]:
     if ctx.role != "leader": raise HTTPException(status_code=403, detail="Leader confirmation required")
     try:
         result = marketplace.approve_proof(db, order_id)
@@ -362,7 +361,7 @@ def confirm_buyer_payment_proof(order_id: str, ctx: RequestContext = Depends(get
 
 
 @router.post("/webhooks/razorpay", tags=["payments"])
-async def razorpay_webhook(request: Request, x_razorpay_signature: str | None = Header(default=None, alias="X-Razorpay-Signature"), x_razorpay_event_id: str | None = Header(default=None, alias="x-razorpay-event-id"), db: UnnatiDatabase = Depends(get_db)) -> dict[str, Any]:
+async def razorpay_webhook(request: Request, x_razorpay_signature: str | None = Header(default=None, alias="X-Razorpay-Signature"), x_razorpay_event_id: str | None = Header(default=None, alias="x-razorpay-event-id"), db: ShramvatiDatabase = Depends(get_db)) -> dict[str, Any]:
     raw = await request.body()
     settings = get_settings()
     secret = getattr(settings, "razorpay_webhook_secret", "") or ""
@@ -432,7 +431,7 @@ _DEFAULT_CATEGORIES: list[EnterpriseCategoryConfig] = [
 ]
 
 
-def _get_rag_store(db: UnnatiDatabase | None = None, group_id: str = "global") -> InMemoryVectorStore:
+def _get_rag_store(db: ShramvatiDatabase | None = None, group_id: str = "global") -> InMemoryVectorStore:
     active_db = db or get_db()
     cache_key = (id(active_db), group_id)
     with _RAG_STORE_LOCK:
@@ -476,7 +475,7 @@ def _handle_domain_error(exc: Exception) -> HTTPException:
 
 
 @router.get("/health", response_model=HealthResponse, tags=["health"])
-def api_health(db: UnnatiDatabase = Depends(get_db)) -> HealthResponse:
+def api_health(db: ShramvatiDatabase = Depends(get_db)) -> HealthResponse:
     settings = get_settings()
     return HealthResponse(
         status="ok",
@@ -489,7 +488,7 @@ def api_health(db: UnnatiDatabase = Depends(get_db)) -> HealthResponse:
 @router.post("/demo/reset", response_model=DemoResetResponse, tags=["demo"])
 def demo_reset(
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> DemoResetResponse:
     settings = get_settings()
     if not settings.mock_mode:
@@ -535,7 +534,7 @@ def _issue_auth_session(
     role: str,
     member_id_override: str | None,
     group_id_override: str | None = None,
-    db: UnnatiDatabase,
+    db: ShramvatiDatabase,
 ) -> AuthSessionResponse:
     role_norm = normalize_role(role)
     resolved_group_id = (group_id_override or DEMO_GROUP_ID).strip() or DEMO_GROUP_ID
@@ -598,7 +597,7 @@ def _issue_auth_session(
 @router.post("/auth/session", response_model=AuthSessionResponse, tags=["auth"])
 def create_auth_session(
     payload: AuthSessionInput,
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> AuthSessionResponse:
     settings = get_settings()
     if not settings.mock_mode:
@@ -619,7 +618,7 @@ def create_auth_session(
 @router.post("/auth/otp/send", response_model=OtpSendResponse, tags=["auth"])
 def send_login_otp(
     payload: OtpSendRequest,
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> OtpSendResponse:
     try:
         res = db.create_otp_challenge(
@@ -648,7 +647,7 @@ def send_login_otp(
 @router.post("/auth/otp/verify", response_model=AuthSessionResponse, tags=["auth"])
 def verify_login_otp(
     payload: OtpVerifyRequest,
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> AuthSessionResponse:
     try:
         role_val, member_id_val, group_id_val = db.verify_otp_challenge(
@@ -677,7 +676,7 @@ def verify_login_otp(
 )
 def register_group(
     payload: GroupRegisterInput,
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> GroupRegisterResponse:
     try:
         return db.register_group_and_leader(payload)
@@ -691,7 +690,7 @@ def register_group(
 @router.post("/auth/join-invite", response_model=JoinInviteResponse, tags=["auth"])
 def join_group_by_invite(
     payload: JoinInviteRequest,
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> JoinInviteResponse:
     try:
         return db.join_by_invite(
@@ -716,7 +715,7 @@ def list_categories() -> list[EnterpriseCategoryConfig]:
 @router.get("/groups", response_model=list[GroupSchema], tags=["setup"])
 def list_groups(
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> list[GroupSchema]:
     return db.list_groups(group_id=ctx.group_id, user_id=ctx.user_id)
 
@@ -730,7 +729,7 @@ def list_groups(
 def create_group(
     payload: CreateGroupInput,
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> GroupSchema:
     try:
         return db.create_group(payload, ctx=ctx)
@@ -746,7 +745,7 @@ def create_group(
 )
 def create_group_with_invites(
     payload: CreateShgGroupRequest,
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> GroupCreateWithInvitesResponse:
     try:
         return db.create_group_with_invites(payload)
@@ -761,7 +760,7 @@ def create_group_with_invites(
 def get_group_invites(
     group_id: str,
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> GroupInvitesResponse:
     try:
         return db.get_group_invites(group_id=group_id, ctx=ctx)
@@ -777,7 +776,7 @@ def get_group_invites(
 def rotate_group_invites(
     group_id: str,
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> GroupInvitesResponse:
     try:
         return db.rotate_group_invites(group_id=group_id, ctx=ctx)
@@ -795,7 +794,7 @@ def add_keypad_member(
     group_id: str,
     payload: CreateKeypadMemberInput,
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> KeypadMemberSchema:
     try:
         return db.add_keypad_member(
@@ -817,7 +816,7 @@ def add_keypad_member(
 @router.get("/profile/me", response_model=ProfileMeResponse, tags=["profile"])
 def get_my_profile(
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> ProfileMeResponse:
     try:
         return db.get_my_profile(ctx=ctx)
@@ -829,7 +828,7 @@ def get_my_profile(
 def update_my_profile(
     payload: ProfileMeUpdateInput,
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> ProfileMeResponse:
     try:
         return db.update_my_profile(payload, ctx=ctx)
@@ -840,7 +839,7 @@ def update_my_profile(
 @router.get("/members", response_model=list[MemberSchema], tags=["setup"])
 def list_members(
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> list[MemberSchema]:
     return db.list_member_schemas(group_id=ctx.group_id)
 
@@ -854,7 +853,7 @@ def list_members(
 def create_member(
     payload: CreateMemberInput,
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> MemberSchema:
     try:
         return db.create_member(payload, ctx=ctx)
@@ -867,7 +866,7 @@ def update_member(
     member_id: str,
     payload: UpdateMemberInput,
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> MemberSchema:
     try:
         updated = db.update_member(member_id, payload, ctx=ctx)
@@ -882,7 +881,7 @@ def update_member(
 def deactivate_member(
     member_id: str,
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> MemberSchema:
     try:
         deactivated = db.deactivate_member(member_id, ctx=ctx)
@@ -901,7 +900,7 @@ def deactivate_member(
 @router.get("/orders", response_model=list[Order], tags=["orders"])
 def list_orders(
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> list[Order]:
     return db.list_orders(group_id=ctx.group_id)
 
@@ -916,7 +915,7 @@ def create_order(
     payload: CreateOrderInput,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> Order:
     try:
         return db.execute_idempotent(
@@ -936,7 +935,7 @@ def create_order(
 def get_order_readiness(
     order_id: str,
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> OrderReadiness:
     try:
         readiness = db.get_order_readiness(order_id, group_id=ctx.group_id)
@@ -958,7 +957,7 @@ def create_order_cost_estimate(
     payload: CostEstimateRequest,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> CostEstimateResponse:
     try:
         estimate = db.execute_idempotent(
@@ -985,7 +984,7 @@ def create_order_cost_estimate(
 def list_order_cost_estimates(
     order_id: str,
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> list[CostEstimateResponse]:
     try:
         estimates = db.list_cost_estimates(order_id, group_id=ctx.group_id)
@@ -1004,7 +1003,7 @@ def list_order_cost_estimates(
 def list_costing_snapshots(
     orderId: str | None = Query(default=None),
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> list[CostingSnapshotResponse]:
     return db.list_costing_snapshots(group_id=ctx.group_id, order_id=orderId)
 
@@ -1019,7 +1018,7 @@ def create_costing_snapshot(
     payload: CostingSnapshotCreateInput,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> CostingSnapshotResponse:
     try:
         snapshot = db.execute_idempotent(
@@ -1046,7 +1045,7 @@ def create_costing_snapshot(
 def compute_and_save_costing(
     payload: SimpleCostingRequest,
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> SimpleCostingResponse:
     try:
         return db.save_simple_costing(payload, ctx=ctx)
@@ -1064,7 +1063,7 @@ def allocate_order(
     order_id: str,
     payload: AllocationRequestInput | None = None,
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> AllocationResponse:
     req = payload or AllocationRequestInput()
     try:
@@ -1100,7 +1099,7 @@ def allocate_order(
 def list_order_assignments(
     order_id: str,
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> list[AssignmentSchema]:
     try:
         assignments = db.list_order_assignments(order_id, group_id=ctx.group_id)
@@ -1120,7 +1119,7 @@ def patch_assignment(
     assignment_id: str,
     payload: AssignmentPatchInput,
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> AssignmentSchema:
     try:
         updated = db.patch_assignment(assignment_id, payload, ctx=ctx)
@@ -1141,7 +1140,7 @@ def approve_allocation_plan(
     payload: AllocationApproveInput,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> AllocationApproveResponse:
     try:
         approved = db.execute_idempotent(
@@ -1175,7 +1174,7 @@ def create_quality_check(
     order_id: str,
     payload: QualityCheckCreateInput,
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> QualityCheckMutationResponse:
     try:
         created = db.record_quality_check(order_id, payload, ctx=ctx)
@@ -1194,7 +1193,7 @@ def create_quality_check(
 def list_quality_checks(
     order_id: str,
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> QualityChecksListResponse:
     try:
         records = db.list_quality_checks(order_id, group_id=ctx.group_id)
@@ -1215,7 +1214,7 @@ def resolve_order_rework(
     rework_id: str,
     payload: ReworkResolveInput,
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> QualityChecksListResponse:
     try:
         resolved = db.resolve_rework(order_id, rework_id, payload, ctx=ctx)
@@ -1239,7 +1238,7 @@ def get_member_wise_quality(
     order_id: str,
     stage: str | None = Query(default=None),
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> OrderMemberQualityResponse:
     try:
         result = db.get_order_member_quality(
@@ -1267,7 +1266,7 @@ def update_member_wise_quality(
     member_id: str,
     payload: MemberQualityUpdateInput,
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> OrderMemberQualityResponse:
     try:
         updated = db.upsert_member_quality_inspection(
@@ -1288,7 +1287,7 @@ def update_member_wise_quality(
 @router.get("/proposals", response_model=list[Proposal], tags=["approvals"])
 def list_proposals(
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> list[Proposal]:
     return db.list_proposals(group_id=ctx.group_id)
 
@@ -1302,7 +1301,7 @@ def list_proposals(
 def create_proposal(
     payload: CreateProposalInput,
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> Proposal:
     try:
         created = db.create_proposal(payload, ctx=ctx)
@@ -1319,7 +1318,7 @@ def decide_proposal(
     payload: ProposalDecisionInput,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> Proposal:
     try:
         proposal = db.execute_idempotent(
@@ -1367,7 +1366,7 @@ def decide_proposal(
 def create_approval_request(
     payload: ApprovalRequestCreateInput,
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> ApprovalRequestRecord:
     try:
         created = db.create_approval_request(payload, ctx=ctx)
@@ -1382,7 +1381,7 @@ def create_approval_request(
 def sms_approval(
     payload: SmsApprovalRequest,
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> SmsApprovalResponse:
     try:
         res = db.record_sms_approval(payload, ctx=ctx)
@@ -1422,7 +1421,7 @@ def create_work_log(
     payload: WorkLogInput,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> WorkLogResponse:
     try:
         recorded = db.record_work_log(
@@ -1450,7 +1449,7 @@ def list_role_payouts(
     lang: str | None = Query(default=None),
     accept_language: str | None = Header(default=None, alias="Accept-Language"),
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> RolePayoutOverviewResponse:
     resolved_lang = _resolve_language(accept_language, lang)
     try:
@@ -1471,7 +1470,7 @@ def settle_order_payout(
     lang: str | None = Query(default=None),
     accept_language: str | None = Header(default=None, alias="Accept-Language"),
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> PayoutSettlementActionResponse:
     resolved_lang = _resolve_language(accept_language, lang)
     try:
@@ -1504,7 +1503,7 @@ def confirm_order_cash_receipt(
     lang: str | None = Query(default=None),
     accept_language: str | None = Header(default=None, alias="Accept-Language"),
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> PayoutSettlementActionResponse:
     resolved_lang = _resolve_language(accept_language, lang)
     req = payload or PayoutConfirmCashInput()
@@ -1537,7 +1536,7 @@ def get_order_payouts(
     lang: str | None = Query(default=None),
     accept_language: str | None = Header(default=None, alias="Accept-Language"),
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> OrderPayoutSummary:
     resolved_lang = _resolve_language(accept_language, lang)
     try:
@@ -1564,7 +1563,7 @@ def approve_order_payouts(
     order_id: str,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> OrderPayoutSummary:
     try:
         summary = db.execute_idempotent(
@@ -1593,7 +1592,7 @@ def create_dispute(
     order_id: str,
     payload: DisputeCreateInput,
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> DisputeRecord:
     try:
         created = db.create_dispute(order_id, payload, ctx=ctx)
@@ -1612,7 +1611,7 @@ def create_dispute(
 def list_disputes(
     order_id: str,
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> list[DisputeRecord]:
     try:
         disputes = db.list_disputes(order_id, group_id=ctx.group_id)
@@ -1633,7 +1632,7 @@ def resolve_dispute(
     dispute_id: str,
     payload: DisputeResolveInput,
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> DisputeRecord:
     try:
         resolved = db.resolve_dispute(order_id, dispute_id, payload, ctx=ctx)
@@ -1661,7 +1660,7 @@ def trigger_agent_run(
     payload: AgentRunRequest,
     accept_language: str | None = Header(default=None, alias="Accept-Language"),
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> AgentRunResponse:
     lang = payload.language or _resolve_language(accept_language)
     try:
@@ -1706,7 +1705,7 @@ def list_agent_events(
     orderId: str | None = Query(default=None),
     order_id: str | None = Query(default=None),
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> list[AgentEvent]:
     target_order = orderId or order_id
     try:
@@ -1725,7 +1724,7 @@ async def stream_agent_events(
     lastEventId: str | None = Query(default=None),
     last_event_id_header: str | None = Header(default=None, alias="Last-Event-ID"),
     ctx: RequestContext = Depends(get_stream_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> StreamingResponse:
     target_order = orderId or order_id
     resume_after_id = (last_event_id_header or lastEventId or "").strip() or None
@@ -1795,7 +1794,7 @@ async def stream_agent_events(
 def get_order_risk(
     order_id: str,
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> OrderRiskResponse:
     tool_ctx = ToolExecutionContext(
         group_id=ctx.group_id, user_id=ctx.user_id, role=ctx.role
@@ -1825,7 +1824,7 @@ def get_order_risk(
 def trigger_monitor_scan(
     payload: MonitorRunRequest | None = None,
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> MonitorRunResponse:
     req = payload or MonitorRunRequest()
     try:
@@ -2039,7 +2038,7 @@ async def synthesize_tts(payload: TtsRequest) -> Response:
 def rag_query(
     payload: RagQueryRequest,
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> RagQueryResponse:
     store = _get_rag_store(db=db, group_id=ctx.group_id)
     with _RAG_STORE_LOCK:
@@ -2073,7 +2072,7 @@ def rag_query(
 @router.get("/rag/documents", response_model=list[RagDocumentSummary], tags=["knowledge"])
 def list_rag_documents_route(
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> list[RagDocumentSummary]:
     uploaded = db.list_rag_documents(group_id=ctx.group_id)
     seen = {row["docId"] for row in uploaded}
@@ -2121,7 +2120,7 @@ def translate_ui_texts(payload: TranslateRequest) -> TranslateResponse:
 def rag_ingest(
     payload: RagIngestRequest,
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> RagIngestResponse:
     if ctx.role != "leader":
         raise HTTPException(
@@ -2168,7 +2167,7 @@ def rag_ingest(
 async def rag_ingest_pdf(
     request: Request,
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> RagIngestResponse:
     if ctx.role != "leader":
         raise HTTPException(
@@ -2268,7 +2267,7 @@ async def rag_ingest_pdf(
 @router.get("/audit-events", response_model=list[AuditEvent], tags=["audit"])
 def list_audit_events(
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> list[AuditEvent]:
     return db.list_audit_events(group_id=ctx.group_id)
 
@@ -2276,7 +2275,7 @@ def list_audit_events(
 @router.get("/evidence", response_model=EvidenceResponse, tags=["evidence"])
 def get_evidence(
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> EvidenceResponse:
     rag_eval: dict[str, Any] = {}
     if _RAG_EVAL_PATH.exists():
@@ -2322,7 +2321,7 @@ def upload_evidence_proof(
     payload: EvidenceCreateInput,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> EvidenceProofRecord:
     try:
         recorded = db.record_evidence_proof(
@@ -2348,7 +2347,7 @@ def upload_evidence_proof(
 def get_buyer_payment_link(
     order_id: str,
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> BuyerPaymentLinkResponse:
     try:
         order = db.get_order(order_id, group_id=ctx.group_id)
@@ -2375,7 +2374,7 @@ def get_buyer_order_milestone(
     buyer_token_header: str | None = Header(default=None, alias="X-Buyer-Token"),
     authorization: str | None = Header(default=None, alias="Authorization"),
     demo_role: str | None = Header(default=None, alias="X-Demo-Role"),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> BuyerMilestoneResponse:
     settings = get_settings()
     raw_token = (token or buyer_token_header or "").strip()
@@ -2416,7 +2415,7 @@ def confirm_buyer_order_payment(
     authorization: str | None = Header(default=None, alias="Authorization"),
     demo_role: str | None = Header(default=None, alias="X-Demo-Role"),
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> BuyerMilestoneResponse:
     settings = get_settings()
     raw_token = (token or buyer_token_header or payload.paymentToken or "").strip()
@@ -2473,7 +2472,7 @@ def confirm_buyer_order_payment(
 def list_order_materials(
     order_id: str,
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> list[MaterialStockItemSchema]:
     try:
         items = db.list_material_stock(order_id, group_id=ctx.group_id)
@@ -2495,7 +2494,7 @@ def add_order_material(
     payload: MaterialStockUpsertInput,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> MaterialStockItemSchema:
     try:
         item = db.execute_idempotent(
@@ -2524,7 +2523,7 @@ def update_order_material(
     payload: MaterialStockPatchInput,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> MaterialStockItemSchema:
     try:
         item = db.execute_idempotent(
@@ -2550,7 +2549,7 @@ def update_order_material(
 )
 def list_announcements(
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> list[AnnouncementSchema]:
     return db.list_announcements(group_id=ctx.group_id)
 
@@ -2564,7 +2563,7 @@ def list_announcements(
 def create_announcement(
     payload: AnnouncementCreateInput,
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> AnnouncementSchema:
     try:
         return db.create_announcement(payload, ctx=ctx)
@@ -2580,7 +2579,7 @@ def create_announcement(
 def list_work_offers(
     order_id: str | None = Query(default=None),
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> list[WorkOfferRecord]:
     return db.list_work_offers(group_id=ctx.group_id, order_id=order_id, ctx=ctx)
 
@@ -2595,7 +2594,7 @@ def respond_to_work_offer(
     payload: WorkOfferRespondInput,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
     ctx: RequestContext = Depends(get_request_context),
-    db: UnnatiDatabase = Depends(get_db),
+    db: ShramvatiDatabase = Depends(get_db),
 ) -> WorkOfferRecord:
     try:
         rec = db.execute_idempotent(

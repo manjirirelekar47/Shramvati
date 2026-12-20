@@ -1,16 +1,16 @@
 import type { Locale } from "./i18n";
 import { normalizeRoleKey, type CanonicalRole } from "./role-access";
 
-export const LOGIN_TOUR_SEEN_STORAGE_KEY = "unnati_login_tour_seen_v1";
+export const LOGIN_TOUR_SEEN_STORAGE_KEY = "shramvati_login_tour_seen_v1";
 export const INTRO_SEEN_STORAGE_KEY = LOGIN_TOUR_SEEN_STORAGE_KEY;
-export const TOUR_VOICE_PREF_STORAGE_KEY = "unnati_tour_voice_v1";
+export const TOUR_VOICE_PREF_STORAGE_KEY = "shramvati_tour_voice_v1";
 
 export function getWelcomeSeenStorageKey(role: string | CanonicalRole): string {
-  return `unnati_tour_welcome_${normalizeRoleKey(role)}_v1`;
+  return `shramvati_tour_welcome_${normalizeRoleKey(role)}_v1`;
 }
 
 export function getTourProgressStorageKey(role: string | CanonicalRole): string {
-  return `unnati_tour_progress_${normalizeRoleKey(role)}_v1`;
+  return `shramvati_tour_progress_${normalizeRoleKey(role)}_v1`;
 }
 
 export const TOUR_ROLE_PORTRAIT: Record<CanonicalRole, string> = {
@@ -142,13 +142,13 @@ export const PRELOGIN_INTRO_COPY: Record<
     slideCounter: (idx, total) => `${idx} / ${total}`,
     listenSlide: "Listen",
     stopListening: "Stop",
-    inviteFlowMemCode: "UNNATI-MEM-...",
-    inviteFlowQcCode: "UNNATI-QC-...",
+    inviteFlowMemCode: "SHRAMVATI-MEM-...",
+    inviteFlowQcCode: "SHRAMVATI-QC-...",
     slides: [
       {
         id: "intro-1",
         badge: "Welcome",
-        title: "Welcome to UNNATI",
+        title: "Welcome to SHRAMVATI",
         description:
           "Bulk orders, fair work, and transparent pay for Women's Self-Help Groups.",
         highlights: [
@@ -168,7 +168,7 @@ export const PRELOGIN_INTRO_COPY: Record<
             badge: "Demo / OTP",
             title: "Open Workspace",
             description:
-              "Try UNNATI in 1 click, or sign in with your 10-digit mobile number.",
+              "Try SHRAMVATI in 1 click, or sign in with your 10-digit mobile number.",
           },
           {
             id: "create",
@@ -191,8 +191,8 @@ export const PRELOGIN_INTRO_COPY: Record<
         description:
           "Leader shares an invite code so Members and Quality Checkers join directly.",
         highlights: [
-          "UNNATI-MEM-... joins as Member",
-          "UNNATI-QC-... joins as Checker",
+          "SHRAMVATI-MEM-... joins as Member",
+          "SHRAMVATI-QC-... joins as Checker",
           "Tap Join with Invite Code on Login",
         ],
       },
@@ -206,13 +206,13 @@ export const PRELOGIN_INTRO_COPY: Record<
     slideCounter: (idx, total) => `${idx} / ${total}`,
     listenSlide: "ऐका",
     stopListening: "थांबवा",
-    inviteFlowMemCode: "UNNATI-MEM-...",
-    inviteFlowQcCode: "UNNATI-QC-...",
+    inviteFlowMemCode: "SHRAMVATI-MEM-...",
+    inviteFlowQcCode: "SHRAMVATI-QC-...",
     slides: [
       {
         id: "intro-1",
         badge: "स्वागत",
-        title: "उन्नतीमध्ये स्वागत",
+        title: "श्रमवतीमध्ये स्वागत",
         description:
           "महिला बचत गटांसाठी मोठ्या ऑर्डर्स, योग्य काम आणि पारदर्शक पेमेंट.",
         highlights: [
@@ -255,8 +255,8 @@ export const PRELOGIN_INTRO_COPY: Record<
         description:
           "प्रमुख छोटा कोड देतात; सदस्य व तपासणीस थेट आपल्या गटात सामील होतात.",
         highlights: [
-          "UNNATI-MEM-... सदस्य प्रवेशासाठी",
-          "UNNATI-QC-... तपासणीस प्रवेशासाठी",
+          "SHRAMVATI-MEM-... सदस्य प्रवेशासाठी",
+          "SHRAMVATI-QC-... तपासणीस प्रवेशासाठी",
           "कोडने सामील व्हा बटनावर टॅप करा",
         ],
       },
@@ -270,13 +270,13 @@ export const PRELOGIN_INTRO_COPY: Record<
     slideCounter: (idx, total) => `${idx} / ${total}`,
     listenSlide: "सुनें",
     stopListening: "रोकें",
-    inviteFlowMemCode: "UNNATI-MEM-...",
-    inviteFlowQcCode: "UNNATI-QC-...",
+    inviteFlowMemCode: "SHRAMVATI-MEM-...",
+    inviteFlowQcCode: "SHRAMVATI-QC-...",
     slides: [
       {
         id: "intro-1",
         badge: "स्वागत",
-        title: "उन्नति में आपका स्वागत है",
+        title: "श्रमवती में आपका स्वागत है",
         description:
           "महिला स्वयं सहायता समूहों के लिए थोक ऑर्डर, सही काम और साफ भुगतान।",
         highlights: [
@@ -319,8 +319,8 @@ export const PRELOGIN_INTRO_COPY: Record<
         description:
           "प्रमुख छोटा कोड देती हैं ताकि सदस्य और निरीक्षक सीधे समूह से जुड़ सकें।",
         highlights: [
-          "UNNATI-MEM-... सदस्य प्रवेश कोड",
-          "UNNATI-QC-... निरीक्षक प्रवेश कोड",
+          "SHRAMVATI-MEM-... सदस्य प्रवेश कोड",
+          "SHRAMVATI-QC-... निरीक्षक प्रवेश कोड",
           "लॉगिन पर कोड से जुड़ें चुनें",
         ],
       },
@@ -531,7 +531,7 @@ export const TOUR_CHROME_COPY: Record<
     companionRestart: "Restart Role Tour",
     companionOpenVisual: "Open Visual Journey",
     companionReplayIntro: "Replay Intro & Tour",
-    companionHeaderTitle: "UNNATI Guide",
+    companionHeaderTitle: "SHRAMVATI Guide",
     roleLabels: {
       leader: "Leader",
       member: "Member",
@@ -559,7 +559,7 @@ export const TOUR_CHROME_COPY: Record<
     companionRestart: "पुन्हा सहल सुरू करा",
     companionOpenVisual: "व्हिज्युअल प्रवास उघडा",
     companionReplayIntro: "ओळख व सहल पुन्हा दाखवा",
-    companionHeaderTitle: "उन्नती मार्गदर्शक",
+    companionHeaderTitle: "श्रमवती मार्गदर्शक",
     roleLabels: {
       leader: "प्रमुख",
       member: "सदस्य",
@@ -587,7 +587,7 @@ export const TOUR_CHROME_COPY: Record<
     companionRestart: "टूर फिर शुरू करें",
     companionOpenVisual: "विज़ुअल यात्रा खोलें",
     companionReplayIntro: "परिचय व टूर रीसेट करें",
-    companionHeaderTitle: "उन्नति गाइड",
+    companionHeaderTitle: "श्रमवती गाइड",
     roleLabels: {
       leader: "प्रमुख",
       member: "सदस्य",

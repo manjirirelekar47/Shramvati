@@ -21,7 +21,7 @@ describe("NPCI UPI payment URI helper", () => {
     });
 
     expect(uri).toBe(
-      "upi://pay?pa=member.a%40upi&pn=Member%20A%20(Demo)&am=2450.00&cu=INR&tn=UNNATI%20Payout%20ORD-2026-101"
+      "upi://pay?pa=member.a%40upi&pn=Member%20A%20(Demo)&am=2450.00&cu=INR&tn=SHRAMVATI%20Payout%20ORD-2026-101"
     );
   });
 

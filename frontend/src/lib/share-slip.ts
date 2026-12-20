@@ -57,13 +57,13 @@ export function buildUpiUri(params: {
 }): string {
   const pa = params.upiId.trim();
   if (!pa) return "";
-  const pn = encodeURIComponent(params.payeeName.trim() || "UNNATI SHG");
+  const pn = encodeURIComponent(params.payeeName.trim() || "SHRAMVATI SHG");
   const numericAmount = Number(String(params.amount).replace(/,/g, ""));
   const am =
     Number.isFinite(numericAmount) && numericAmount > 0
       ? numericAmount.toFixed(2)
       : "";
-  const tn = encodeURIComponent((params.note || "UNNATI Order Payment").slice(0, 80));
+  const tn = encodeURIComponent((params.note || "SHRAMVATI Order Payment").slice(0, 80));
   const query = [
     `pa=${encodeURIComponent(pa)}`,
     `pn=${pn}`,
@@ -118,12 +118,12 @@ const WHATSAPP_LABELS: Record<
   }
 > = {
   en: {
-    quoteCodePrefix: "UNNATI Buyer Quote",
-    quoteTitle: "UNNATI Fair-Cost Buyer Quote",
+    quoteCodePrefix: "SHRAMVATI Buyer Quote",
+    quoteTitle: "SHRAMVATI Fair-Cost Buyer Quote",
     order: "Order",
     buyer: "Buyer",
     group: "Group",
-    defaultShg: "UNNATI Women's SHG",
+    defaultShg: "SHRAMVATI Women's SHG",
     qty: "Quantity",
     due: "Target Due",
     breakdown: "Breakdown:",
@@ -133,8 +133,8 @@ const WHATSAPP_LABELS: Record<
     upiId: "UPI ID",
     payRef: "Payment Ref",
     payViaUpi: "Pay via UPI",
-    quoteFooter: "Generated with UNNATI — Transparent SHG Bulk Orders",
-    payoutTitle: "UNNATI Member Payout Slip",
+    quoteFooter: "Generated with SHRAMVATI — Transparent SHG Bulk Orders",
+    payoutTitle: "SHRAMVATI Member Payout Slip",
     member: "Member",
     task: "Task",
     accepted: "Accepted",
@@ -153,15 +153,15 @@ const WHATSAPP_LABELS: Record<
     awaitingBuyer: "Awaiting Buyer Payment",
     groupApproved: "Group Approved",
     awaitingGroup: "Awaiting Group Approval",
-    payoutFooter: "Generated with UNNATI — Human Approval at Every Money Decision",
+    payoutFooter: "Generated with SHRAMVATI — Human Approval at Every Money Decision",
   },
   mr: {
-    quoteCodePrefix: "उन्नती खरेदीदार दरपत्रक",
-    quoteTitle: "उन्नती योग्य-खर्च दरपत्रक",
+    quoteCodePrefix: "श्रमवती खरेदीदार दरपत्रक",
+    quoteTitle: "श्रमवती योग्य-खर्च दरपत्रक",
     order: "ऑर्डर",
     buyer: "खरेदीदार",
     group: "बचत गट",
-    defaultShg: "उन्नती महिला बचत गट",
+    defaultShg: "श्रमवती महिला बचत गट",
     qty: "प्रमाण",
     due: "अंतिम तारीख",
     breakdown: "तपशील:",
@@ -171,8 +171,8 @@ const WHATSAPP_LABELS: Record<
     upiId: "UPI आयडी",
     payRef: "पेमेंट संदर्भ",
     payViaUpi: "UPI ने पेमेंट करा",
-    quoteFooter: "उन्नती — पारदर्शक महिला बचत गट ऑर्डर मंच",
-    payoutTitle: "उन्नती सदस्य मोबदला पावती",
+    quoteFooter: "श्रमवती — पारदर्शक महिला बचत गट ऑर्डर मंच",
+    payoutTitle: "श्रमवती सदस्य मोबदला पावती",
     member: "सदस्य",
     task: "काम",
     accepted: "मंजूर नग",
@@ -191,15 +191,15 @@ const WHATSAPP_LABELS: Record<
     awaitingBuyer: "खरेदीदार पेमेंट बाकी",
     groupApproved: "गट मंजूर",
     awaitingGroup: "गट मंजुरी बाकी",
-    payoutFooter: "उन्नती — प्रत्येक आर्थिक निर्णयावर मानवी संमती",
+    payoutFooter: "श्रमवती — प्रत्येक आर्थिक निर्णयावर मानवी संमती",
   },
   hi: {
-    quoteCodePrefix: "उन्नति खरीदार कोटेशन",
-    quoteTitle: "उन्नति उचित-लागत कोटेशन",
+    quoteCodePrefix: "श्रमवती खरीदार कोटेशन",
+    quoteTitle: "श्रमवती उचित-लागत कोटेशन",
     order: "ऑर्डर",
     buyer: "खरीदार",
     group: "समूह",
-    defaultShg: "उन्नति महिला स्वयं सहायता समूह",
+    defaultShg: "श्रमवती महिला स्वयं सहायता समूह",
     qty: "मात्रा",
     due: "लक्ष्य तिथि",
     breakdown: "विवरण:",
@@ -209,8 +209,8 @@ const WHATSAPP_LABELS: Record<
     upiId: "UPI आईडी",
     payRef: "भुगतान संदर्भ",
     payViaUpi: "UPI से भुगतान करें",
-    quoteFooter: "उन्नति — पारदर्शी महिला समूह थोक ऑर्डर मंच",
-    payoutTitle: "उन्नति सदस्य भुगतान स्लिप",
+    quoteFooter: "श्रमवती — पारदर्शी महिला समूह थोक ऑर्डर मंच",
+    payoutTitle: "श्रमवती सदस्य भुगतान स्लिप",
     member: "सदस्य",
     task: "कार्य",
     accepted: "स्वीकृत",
@@ -229,7 +229,7 @@ const WHATSAPP_LABELS: Record<
     awaitingBuyer: "खरीदार भुगतान बाकी",
     groupApproved: "समूह स्वीकृत",
     awaitingGroup: "समूह मंजूरी बाकी",
-    payoutFooter: "उन्नति — हर पैसे के फैसले पर मानवीय मंजूरी",
+    payoutFooter: "श्रमवती — हर पैसे के फैसले पर मानवीय मंजूरी",
   },
 };
 
@@ -265,7 +265,7 @@ export function buildWhatsAppSummaryText(
       upiId
         ? `${l.payViaUpi}: ${buildUpiUri({
             upiId,
-            payeeName: slip.shgName || "UNNATI SHG",
+            payeeName: slip.shgName || "SHRAMVATI SHG",
             amount: slip.totalAmountInr.replace(/[^\d.]/g, ""),
             note: slip.orderCode ? `Order ${slip.orderCode}` : slip.title,
           })}`

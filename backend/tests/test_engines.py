@@ -1,4 +1,4 @@
-"""Unit and golden-number regression tests for UNNATI deterministic money engines."""
+"""Unit and golden-number regression tests for SHRAMVATI deterministic money engines."""
 
 from __future__ import annotations
 

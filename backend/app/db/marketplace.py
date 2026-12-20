@@ -128,7 +128,7 @@ def incoming_list(db: Any, group_id: str) -> list[dict[str, Any]]:
         rows = db._conn.execute("SELECT * FROM incoming_orders WHERE group_id=? ORDER BY created_at DESC", (group_id,)).fetchall()
     result = []
     for r in rows:
-        result.append({"id":r["id"],"shg_slug":r["shg_slug"],"order_source":r["order_source"],"item":r["item"],"category":r["category"],"quantity":r["quantity"],"target_deadline":r["target_deadline"],"reference_photo_url":r["reference_photo_url"],"delivery_notes":r["delivery_notes"],"buyer_contact":r["buyer_contact"],"buyer_name":r["buyer_name"],"budget":r["budget"],"buyer_actor_role":r["buyer_actor_role"],"is_self_shg_order":bool(r["is_self_shg_order"]),"conflict_of_interest_note":r["conflict_of_interest_note"],"precheck_status":r["precheck_status"],"precheck_result":json.loads(r["precheck_result_json"]),"status":r["status"],"created_at":r["created_at"]})
+        result.append({"id":r["id"],"internal_order_id":r["internal_order_id"],"shg_slug":r["shg_slug"],"order_source":r["order_source"],"item":r["item"],"category":r["category"],"quantity":r["quantity"],"target_deadline":r["target_deadline"],"reference_photo_url":r["reference_photo_url"],"delivery_notes":r["delivery_notes"],"buyer_contact":r["buyer_contact"],"buyer_name":r["buyer_name"],"budget":r["budget"],"buyer_actor_role":r["buyer_actor_role"],"is_self_shg_order":bool(r["is_self_shg_order"]),"conflict_of_interest_note":r["conflict_of_interest_note"],"precheck_status":r["precheck_status"],"precheck_result":json.loads(r["precheck_result_json"]),"status":r["status"],"created_at":r["created_at"]})
     return result
 
 
@@ -166,6 +166,17 @@ def ledger_add(db: Any, order_id: str, group_id: str, total: Any) -> None:
     with db._lock:
         db._conn.execute("INSERT INTO buyer_ledger(order_id,group_id,total_amount,balance_due,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(order_id) DO NOTHING", (order_id,group_id,format_inr(amount),format_inr(amount),now()))
         db._conn.commit()
+
+
+def sync_ledger_total(db: Any, order_id: str, group_id: str, total: Any) -> None:
+    """Create or update an unpaid ledger from the quorum-approved exact quote."""
+    amount = round_money(total)
+    with db._lock:
+        row = db._conn.execute("SELECT advance_paid,pending_amount FROM buyer_ledger WHERE order_id=?", (order_id,)).fetchone()
+        if row is None:
+            db._conn.execute("INSERT INTO buyer_ledger(order_id,group_id,total_amount,balance_due,updated_at) VALUES(?,?,?,?,?)", (order_id,group_id,format_inr(amount),format_inr(amount),now()))
+        elif not row["advance_paid"] and not row["pending_amount"]:
+            db._conn.execute("UPDATE buyer_ledger SET total_amount=?,balance_due=?,updated_at=? WHERE order_id=? AND group_id=?", (format_inr(amount),format_inr(amount),now(),order_id,group_id))
 
 
 def ledger_list(db: Any, group_id: str) -> list[dict[str, Any]]:

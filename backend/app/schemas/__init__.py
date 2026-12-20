@@ -1,4 +1,4 @@
-"""Pydantic request and response schemas for UNNATI API."""
+"""Pydantic request and response schemas for SHRAMVATI API."""
 
 from app.schemas.api import (
     AgentEvent,

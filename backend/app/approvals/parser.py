@@ -1,4 +1,4 @@
-"""SMS reply parser for UNNATI approval-by-reply workflows."""
+"""SMS reply parser for SHRAMVATI approval-by-reply workflows."""
 
 from __future__ import annotations
 

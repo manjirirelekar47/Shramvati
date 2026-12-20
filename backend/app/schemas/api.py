@@ -1,4 +1,4 @@
-"""Pydantic v2 schemas matching UNNATI frontend contracts & deterministic engines."""
+"""Pydantic v2 schemas matching SHRAMVATI frontend contracts & deterministic engines."""
 
 from __future__ import annotations
 

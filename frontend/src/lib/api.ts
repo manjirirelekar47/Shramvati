@@ -189,10 +189,10 @@ export function isValidOptionalIndianMobile(
   return /^[6-9]\d{9}$/.test(normalized);
 }
 
-const MOCK_JOINED_MEMBERS_KEY = "unnati_mock_joined_members";
-const MOCK_KEYPAD_MEMBERS_KEY = "unnati_mock_keypad_members";
-const MOCK_GROUP_INVITES_MAP_KEY = "unnati_mock_group_invites_map";
-const MOCK_PROFILES_MAP_KEY = "unnati_mock_profiles_v1";
+const MOCK_JOINED_MEMBERS_KEY = "shramvati_mock_joined_members";
+const MOCK_KEYPAD_MEMBERS_KEY = "shramvati_mock_keypad_members";
+const MOCK_GROUP_INVITES_MAP_KEY = "shramvati_mock_group_invites_map";
+const MOCK_PROFILES_MAP_KEY = "shramvati_mock_profiles_v1";
 
 interface MockGroupInviteState {
   groupId: string;
@@ -206,15 +206,15 @@ const DEFAULT_MOCK_GROUP_INVITES: Record<string, MockGroupInviteState> = {
   "11111111-1111-4111-8111-000000000001": {
     groupId: "11111111-1111-4111-8111-000000000001",
     groupName: "Savitribai Mahila Bachat Gat",
-    qcCode: "UNNATI-QC-482",
-    memCode: "UNNATI-MEM-482",
+    qcCode: "SHRAMVATI-QC-482",
+    memCode: "SHRAMVATI-MEM-482",
     createdAt: "2026-11-20T08:05:00Z",
   },
   "11111111-1111-4111-8111-000000000002": {
     groupId: "11111111-1111-4111-8111-000000000002",
     groupName: "Sahyadri Udyogini SHG",
-    qcCode: "UNNATI-QC-202",
-    memCode: "UNNATI-MEM-202",
+    qcCode: "SHRAMVATI-QC-202",
+    memCode: "SHRAMVATI-MEM-202",
     createdAt: "2026-11-20T08:05:00Z",
   },
 };
@@ -239,12 +239,12 @@ function buildDefaultMockProfiles(): Record<string, ProfileMeResponse> {
       upi_id: "leader.shg@upi",
       shg_name: "Demo Enterprise Collective A",
       village_area: "Baramati, Pune",
-      group_upi_id: "unnati.shg@upi",
+      group_upi_id: "shramvati.shg@upi",
       does_production: false,
       inspection_specialties: [],
       invite_codes: {
-        quality_checker: "UNNATI-QC-482",
-        member: "UNNATI-MEM-482",
+        quality_checker: "SHRAMVATI-QC-482",
+        member: "SHRAMVATI-MEM-482",
       },
       updated_at: "2026-11-20T08:05:00Z",
     },
@@ -266,7 +266,7 @@ function buildDefaultMockProfiles(): Record<string, ProfileMeResponse> {
       upi_id: "member.a@upi",
       shg_name: "Demo Enterprise Collective A",
       village_area: "Baramati, Pune",
-      group_upi_id: "unnati.shg@upi",
+      group_upi_id: "shramvati.shg@upi",
       does_production: true,
       inspection_specialties: [],
       invite_codes: {},
@@ -286,7 +286,7 @@ function buildDefaultMockProfiles(): Record<string, ProfileMeResponse> {
       upi_id: "checker.demo@upi",
       shg_name: "Demo Enterprise Collective A",
       village_area: "Baramati, Pune",
-      group_upi_id: "unnati.shg@upi",
+      group_upi_id: "shramvati.shg@upi",
       does_production: false,
       inspection_specialties: ["garments", "crafts"],
       invite_codes: {},
@@ -310,7 +310,7 @@ function buildDefaultMockProfiles(): Record<string, ProfileMeResponse> {
       upi_id: "member.b@upi",
       shg_name: "Demo Enterprise Collective A",
       village_area: "Baramati, Pune",
-      group_upi_id: "unnati.shg@upi",
+      group_upi_id: "shramvati.shg@upi",
       does_production: true,
       inspection_specialties: [],
       invite_codes: {},
@@ -334,7 +334,7 @@ function buildDefaultMockProfiles(): Record<string, ProfileMeResponse> {
       upi_id: "member.c@upi",
       shg_name: "Demo Enterprise Collective A",
       village_area: "Baramati, Pune",
-      group_upi_id: "unnati.shg@upi",
+      group_upi_id: "shramvati.shg@upi",
       does_production: true,
       inspection_specialties: [],
       invite_codes: {},
@@ -358,7 +358,7 @@ function buildDefaultMockProfiles(): Record<string, ProfileMeResponse> {
       upi_id: "member.d@upi",
       shg_name: "Demo Enterprise Collective A",
       village_area: "Baramati, Pune",
-      group_upi_id: "unnati.shg@upi",
+      group_upi_id: "shramvati.shg@upi",
       does_production: true,
       inspection_specialties: [],
       invite_codes: {},
@@ -476,8 +476,8 @@ function generateDistinctMockSuffix(
 ): string {
   for (let i = 0; i < 40; i += 1) {
     const candidate = String(Math.floor(100 + Math.random() * 900));
-    const qc = `UNNATI-QC-${candidate}`;
-    const mem = `UNNATI-MEM-${candidate}`;
+    const qc = `SHRAMVATI-QC-${candidate}`;
+    const mem = `SHRAMVATI-MEM-${candidate}`;
     const collides =
       excludedCodes.has(qc) ||
       excludedCodes.has(mem) ||
@@ -524,16 +524,20 @@ async function clearClientMockDemoState(options?: {
   }
   if (typeof window !== "undefined") {
     try {
-      const preservedKeys = new Set<string>(["unnati_locale"]);
+      const preservedKeys = new Set<string>(["shramvati_locale", "unnati_locale"]);
       if (options?.preserveAuth) {
         preservedKeys.add(AUTH_TOKEN_KEY);
         preservedKeys.add(CLIENT_DEMO_SESSION_OVERRIDE_KEY);
       }
       for (const key of Object.keys(window.localStorage)) {
-        if (key.startsWith("unnati_") && !preservedKeys.has(key)) {
+        if (
+          (key.startsWith("shramvati_") || key.startsWith("unnati_")) &&
+          !preservedKeys.has(key)
+        ) {
           window.localStorage.removeItem(key);
         }
       }
+      window.localStorage.removeItem("shramvati_demo_mobile");
       window.localStorage.removeItem("unnati_demo_mobile");
       window.localStorage.removeItem(MOCK_JOINED_MEMBERS_KEY);
       window.localStorage.removeItem(MOCK_KEYPAD_MEMBERS_KEY);
@@ -578,8 +582,8 @@ function adaptLiveOrder(order: Order): Order {
     : { ...order, status: mappedStatus };
 }
 
-const AUTH_TOKEN_KEY = "unnati_auth_token";
-const CLIENT_DEMO_SESSION_OVERRIDE_KEY = "unnati_demo_session_override";
+const AUTH_TOKEN_KEY = "shramvati_auth_token";
+const CLIENT_DEMO_SESSION_OVERRIDE_KEY = "shramvati_demo_session_override";
 
 export function setClientDemoSessionMode(active: boolean): void {
   if (typeof window === "undefined") return;
@@ -2329,7 +2333,7 @@ export const apiClient = {
       if (typeof window !== "undefined") {
         try {
           window.sessionStorage.setItem(
-            `unnati_otp_${challengeId}`,
+            `shramvati_otp_${challengeId}`,
             JSON.stringify({
               mobile: normalized,
               otp: otpCode,
@@ -2391,7 +2395,7 @@ export const apiClient = {
       let expectedOtp = "123456";
       if (typeof window !== "undefined") {
         try {
-          const raw = window.sessionStorage.getItem(`unnati_otp_${input.challengeId}`);
+          const raw = window.sessionStorage.getItem(`shramvati_otp_${input.challengeId}`);
           if (raw) {
             const parsed = JSON.parse(raw) as {
               otp: string;
@@ -2415,7 +2419,7 @@ export const apiClient = {
       }
       if (typeof window !== "undefined") {
         try {
-          window.sessionStorage.removeItem(`unnati_otp_${input.challengeId}`);
+          window.sessionStorage.removeItem(`shramvati_otp_${input.challengeId}`);
         } catch {
           // Ignore
         }
@@ -2795,8 +2799,8 @@ export const apiClient = {
       const groupState = groupMap[groupId] ?? {
         groupId,
         groupName: "Savitribai Mahila Bachat Gat",
-        qcCode: "UNNATI-QC-482",
-        memCode: "UNNATI-MEM-482",
+        qcCode: "SHRAMVATI-QC-482",
+        memCode: "SHRAMVATI-MEM-482",
         createdAt: "2026-11-20T08:05:00Z",
       };
       const joined = readStoredMockList<GroupMemberSummary>(MOCK_JOINED_MEMBERS_KEY).filter(
@@ -2932,8 +2936,8 @@ export const apiClient = {
       const now = new Date().toISOString();
       const groupMap = readMockGroupInvitesMap();
       const suffix = generateDistinctMockSuffix(Object.values(groupMap));
-      const qcCode = `UNNATI-QC-${suffix}`;
-      const memCode = `UNNATI-MEM-${suffix}`;
+      const qcCode = `SHRAMVATI-QC-${suffix}`;
+      const memCode = `SHRAMVATI-MEM-${suffix}`;
 
       groupMap[groupId] = {
         groupId,
@@ -3050,8 +3054,8 @@ export const apiClient = {
       const current = groupMap[groupId] ?? {
         groupId,
         groupName: "Savitribai Mahila Bachat Gat",
-        qcCode: "UNNATI-QC-482",
-        memCode: "UNNATI-MEM-482",
+        qcCode: "SHRAMVATI-QC-482",
+        memCode: "SHRAMVATI-MEM-482",
         createdAt: "2026-11-20T08:05:00Z",
       };
       const excluded = new Set<string>([current.qcCode, current.memCode]);
@@ -3059,8 +3063,8 @@ export const apiClient = {
       const now = new Date().toISOString();
       groupMap[groupId] = {
         ...current,
-        qcCode: `UNNATI-QC-${suffix}`,
-        memCode: `UNNATI-MEM-${suffix}`,
+        qcCode: `SHRAMVATI-QC-${suffix}`,
+        memCode: `SHRAMVATI-MEM-${suffix}`,
         createdAt: now,
       };
       writeMockGroupInvitesMap(groupMap);
@@ -3346,7 +3350,7 @@ export const apiClient = {
         upi_id: null,
         shg_name: grpState?.groupName ?? "Demo Enterprise Collective A",
         village_area: "",
-        group_upi_id: "unnati.shg@upi",
+        group_upi_id: "shramvati.shg@upi",
         does_production: canonicalRole === "member",
         inspection_specialties: [],
         invite_codes:

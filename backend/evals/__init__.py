@@ -1,1 +1,1 @@
-"""Evaluation harness for UNNATI multilingual SHG voice work-log extraction."""
+"""Evaluation harness for SHRAMVATI multilingual SHG voice work-log extraction."""

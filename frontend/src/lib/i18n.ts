@@ -19,7 +19,7 @@ export const LOCALE_OPTIONS: LocaleOption[] = [
 
 const dictionaries = {
   en: {
-    brandName: "Shramvati",
+    brandName: "SHRAMVATI",
     brandTagline: "Fair Orders for Women’s Self-Help Groups",
     mockModeBadge: "Demo Mode",
     liveModeBadge: "Live",

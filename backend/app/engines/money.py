@@ -1,4 +1,4 @@
-"""Shared decimal money utilities for UNNATI engines (INR strings & paise)."""
+"""Shared decimal money utilities for SHRAMVATI engines (INR strings & paise)."""
 
 from __future__ import annotations
 

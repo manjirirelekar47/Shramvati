@@ -371,7 +371,7 @@ export default function DemoLoginPage() {
 
       if (typeof window !== "undefined" && normalizedMobile) {
         try {
-          window.localStorage.setItem("unnati_demo_mobile", normalizedMobile);
+          window.localStorage.setItem("shramvati_demo_mobile", normalizedMobile);
         } catch {
           // Ignore restricted storage errors
         }
@@ -580,7 +580,7 @@ export default function DemoLoginPage() {
         <svg
           viewBox="0 0 160 220"
           aria-hidden="true"
-          className="unnati-ambient-float pointer-events-none absolute bottom-10 left-1 hidden h-40 w-28 text-[#BA8C7D]/50 xl:block"
+          className="shramvati-ambient-float pointer-events-none absolute bottom-10 left-1 hidden h-40 w-28 text-[#BA8C7D]/50 xl:block"
           fill="none"
         >
           <path
@@ -647,7 +647,7 @@ export default function DemoLoginPage() {
                           stroke="currentColor"
                           strokeWidth="4.2"
                           strokeLinecap="round"
-                          className="unnati-underline-stroke"
+                          className="shramvati-underline-stroke"
                         />
                       </svg>
                     </span>
@@ -697,7 +697,7 @@ export default function DemoLoginPage() {
                 viewBox="0 0 210 150"
                 fill="none"
                 aria-hidden="true"
-                className="unnati-ambient-float pointer-events-none absolute -top-2 right-4 hidden h-28 w-40 text-[#A87A6D]/55 sm:block"
+                className="shramvati-ambient-float pointer-events-none absolute -top-2 right-4 hidden h-28 w-40 text-[#A87A6D]/55 sm:block"
               >
                 <path
                   d="M20,96 L88,48 L158,92"
@@ -808,7 +808,7 @@ export default function DemoLoginPage() {
                       type="button"
                       onClick={() => {
                         if (typeof window !== "undefined") {
-                          window.dispatchEvent(new CustomEvent("unnati:open-login-intro"));
+                          window.dispatchEvent(new CustomEvent("shramvati:open-login-intro"));
                         }
                       }}
                       data-testid="login-howto-btn"
@@ -1510,7 +1510,7 @@ export default function DemoLoginPage() {
             type="button"
             onClick={() => {
               if (typeof window !== "undefined") {
-                window.dispatchEvent(new CustomEvent("unnati:open-login-intro"));
+                window.dispatchEvent(new CustomEvent("shramvati:open-login-intro"));
               }
             }}
             data-testid="login-guide-pill"

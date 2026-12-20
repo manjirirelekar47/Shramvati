@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 
 from app.core.auth import RequestContext, create_buyer_payment_token
 from app.db.database import UnnatiDatabase, get_db
-from app.db.marketplace import apply_razorpay_event, ledger_add, mark_balance_due, verify_razorpay_signature
+from app.db.marketplace import apply_razorpay_event, ledger_add, mark_balance_due, sync_ledger_total, verify_razorpay_signature
 from app.main import create_app
 from app.mocks.seed_data import GROUP_1_ID, MEMBER_G1_LEADER_ID
 from app.schemas.api import CreateOrderInput
@@ -67,6 +67,20 @@ def test_razorpay_hmac_and_event_deduplication_unlock_gate_three() -> None:
     assert apply_razorpay_event(db,"evt-2",full["event"],full) is True
     updated = db.get_order(order.id, group_id=GROUP_1_ID)
     assert updated is not None and updated.buyerPaid is True
+
+
+def test_quorum_approved_quote_syncs_unpaid_receivable_without_overwriting_payments() -> None:
+    client, db = _client()
+    ctx = RequestContext(user_id=MEMBER_G1_LEADER_ID, group_id=GROUP_1_ID, role="leader", is_mock_mode=True)
+    order = db.create_order(CreateOrderInput(title="Quoted batch", category="garments", quantity=10, unit="pieces"), ctx=ctx)
+    sync_ledger_total(db, order.id, GROUP_1_ID, "1250.50")
+    ledger = db._conn.execute("SELECT total_amount,balance_due FROM buyer_ledger WHERE order_id=?", (order.id,)).fetchone()
+    assert ledger["total_amount"] == "1250.50" and ledger["balance_due"] == "1250.50"
+    db._conn.execute("UPDATE buyer_ledger SET advance_paid='300.00',pending_amount=NULL,payment_status='advance_paid' WHERE order_id=?", (order.id,))
+    db._conn.commit()
+    sync_ledger_total(db, order.id, GROUP_1_ID, "1400.00")
+    unchanged = db._conn.execute("SELECT total_amount,balance_due FROM buyer_ledger WHERE order_id=?", (order.id,)).fetchone()
+    assert unchanged["total_amount"] == "1250.50" and unchanged["balance_due"] == "1250.50"
 
 
 def test_upi_proof_requires_leader_confirmation_for_fully_paid_gate() -> None:

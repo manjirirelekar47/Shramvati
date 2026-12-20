@@ -1,4 +1,4 @@
-"""Comprehensive tests for UNNATI LangGraph Agent Layer, allow-listed tools, and Critic."""
+"""Comprehensive tests for SHRAMVATI LangGraph Agent Layer, allow-listed tools, and Critic."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from app.agents import (
     verify_specialist_output,
 )
 from app.core.auth import RequestContext
-from app.db.database import CrossGroupAccessError, UnnatiDatabase
+from app.db.database import CrossGroupAccessError, ShramvatiDatabase
 from app.mocks.seed_data import (
     GROUP_1_ID,
     GROUP_2_ID,
@@ -33,9 +33,9 @@ from app.mocks.seed_data import (
 
 
 @pytest.fixture()
-def temp_db(tmp_path: Path) -> UnnatiDatabase:
-    db_file = tmp_path / "unnati_agents_test.db"
-    return UnnatiDatabase(db_path=str(db_file))
+def temp_db(tmp_path: Path) -> ShramvatiDatabase:
+    db_file = tmp_path / "shramvati_agents_test.db"
+    return ShramvatiDatabase(db_path=str(db_file))
 
 
 def _leader_ctx(group_id: str = GROUP_1_ID) -> RequestContext:
@@ -71,7 +71,7 @@ class _StubGateway:
         return dict(self._responses[idx])
 
 
-def test_allowlist_blocks_disallowed_and_forged_context(temp_db: UnnatiDatabase) -> None:
+def test_allowlist_blocks_disallowed_and_forged_context(temp_db: ShramvatiDatabase) -> None:
     run = temp_db.record_agent_run(
         group_id=GROUP_1_ID,
         order_id=ORDER_G1_GARMENTS_ID,
@@ -117,7 +117,7 @@ def test_allowlist_blocks_disallowed_and_forged_context(temp_db: UnnatiDatabase)
     assert sum(1 for row in tool_logs if row["status"] == "failed") == 1
 
 
-def test_pricing_agent_golden_cost_and_human_gate(temp_db: UnnatiDatabase) -> None:
+def test_pricing_agent_golden_cost_and_human_gate(temp_db: ShramvatiDatabase) -> None:
     ctx = _leader_ctx(GROUP_1_ID)
     order_before = temp_db.get_order(ORDER_G1_GARMENTS_ID, group_id=GROUP_1_ID)
     assert order_before is not None
@@ -176,7 +176,7 @@ def test_pricing_agent_golden_cost_and_human_gate(temp_db: UnnatiDatabase) -> No
     )
 
 
-def test_allocation_agent_uses_only_group_members(temp_db: UnnatiDatabase) -> None:
+def test_allocation_agent_uses_only_group_members(temp_db: ShramvatiDatabase) -> None:
     ctx = _leader_ctx(GROUP_1_ID)
     g2_members = {m["name"] for m in temp_db.list_group_members(group_id=GROUP_2_ID)}
     g1_members = {m["name"] for m in temp_db.list_group_members(group_id=GROUP_1_ID)}
@@ -202,7 +202,7 @@ def test_allocation_agent_uses_only_group_members(temp_db: UnnatiDatabase) -> No
     assert not (set(out["assigned_members"]) & g2_members)
 
 
-def test_intake_agent_voice_and_prompt_injection_guard(temp_db: UnnatiDatabase) -> None:
+def test_intake_agent_voice_and_prompt_injection_guard(temp_db: ShramvatiDatabase) -> None:
     ctx = _leader_ctx(GROUP_1_ID)
     logs_before = temp_db.get_order_readiness(ORDER_G1_GARMENTS_ID, group_id=GROUP_1_ID)
     assert logs_before is not None
@@ -236,7 +236,7 @@ def test_intake_agent_voice_and_prompt_injection_guard(temp_db: UnnatiDatabase) 
     assert logs_after.loggedQuantity == logs_before.loggedQuantity
 
 
-def test_quality_agent_rag_checklist_and_rework_proposal(temp_db: UnnatiDatabase) -> None:
+def test_quality_agent_rag_checklist_and_rework_proposal(temp_db: ShramvatiDatabase) -> None:
     ctx = _leader_ctx(GROUP_1_ID)
     result = run_agent_workflow(
         trigger_event="quality_check",
@@ -264,7 +264,7 @@ def test_quality_agent_rag_checklist_and_rework_proposal(temp_db: UnnatiDatabase
 
 
 def test_payout_explainer_grounded_in_multilingual_without_mutation(
-    temp_db: UnnatiDatabase,
+    temp_db: ShramvatiDatabase,
 ) -> None:
     ctx = _leader_ctx(GROUP_1_ID)
     payout_before = temp_db.get_payout_summary(ORDER_G1_GARMENTS_ID, group_id=GROUP_1_ID)
@@ -294,7 +294,7 @@ def test_payout_explainer_grounded_in_multilingual_without_mutation(
     assert order_after == order_before
 
 
-def test_monitor_agent_high_and_low_risk_scans(temp_db: UnnatiDatabase) -> None:
+def test_monitor_agent_high_and_low_risk_scans(temp_db: ShramvatiDatabase) -> None:
     ctx = _leader_ctx(GROUP_1_ID)
 
     # High-risk scan should detect deadline/stalled/unpaid issues and create a pending rescue proposal
@@ -385,7 +385,7 @@ def test_critic_blocks_invented_numbers_policies_and_members() -> None:
     assert v_pol.policy_violations
 
 
-def test_critic_retry_then_pass_and_template_fallback(temp_db: UnnatiDatabase) -> None:
+def test_critic_retry_then_pass_and_template_fallback(temp_db: ShramvatiDatabase) -> None:
     ctx = _leader_ctx(GROUP_1_ID)
 
     # 1. Stub gateway hallucinates ₹99999.00 on attempt 1, fixes it on attempt 2 using critic feedback
@@ -478,7 +478,7 @@ def test_critic_retry_then_pass_and_template_fallback(temp_db: UnnatiDatabase) -
 
 
 def test_human_gate_pause_and_resume_with_group_isolation(
-    temp_db: UnnatiDatabase,
+    temp_db: ShramvatiDatabase,
 ) -> None:
     ctx1 = _leader_ctx(GROUP_1_ID)
     ctx2 = _leader_ctx(GROUP_2_ID)

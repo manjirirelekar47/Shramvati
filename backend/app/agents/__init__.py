@@ -1,4 +1,4 @@
-"""UNNATI LangGraph agent orchestration, allow-listed tools, and Critic verification."""
+"""SHRAMVATI LangGraph agent orchestration, allow-listed tools, and Critic verification."""
 
 from .critic import (
     AllocationSpecialistOutput,
@@ -12,7 +12,7 @@ from .critic import (
     build_verified_fallback,
     verify_specialist_output,
 )
-from .graph import build_unnati_graph, resume_agent_workflow, run_agent_workflow
+from .graph import build_shramvati_graph, resume_agent_workflow, run_agent_workflow
 from .nodes import AgentGraphState, TRIGGER_TO_SPECIALIST
 from .tools import (
     AGENT_TOOL_ALLOWLIST,
@@ -51,7 +51,7 @@ __all__ = [
     "TRIGGER_TO_SPECIALIST",
     "ToolExecutionContext",
     "ToolExecutor",
-    "build_unnati_graph",
+    "build_shramvati_graph",
     "build_verified_fallback",
     "calculate_cost",
     "calculate_payout",

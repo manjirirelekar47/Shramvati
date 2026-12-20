@@ -18,14 +18,14 @@ from app.agents.tools import ToolExecutionContext, check_order_risk
 from app.api.routes import router as api_router
 from app.core.auth import RequestContext
 from app.core.config import get_settings
-from app.db.database import UnnatiDatabase, get_db
+from app.db.database import ShramvatiDatabase, get_db
 from app.schemas.api import HealthResponse
 
 logger = logging.getLogger(__name__)
 
 
 def run_scheduled_monitor_pass(
-    db: UnnatiDatabase | None = None,
+    db: ShramvatiDatabase | None = None,
     *,
     lease_owner: str | None = None,
     enforce_lease: bool = True,
@@ -50,7 +50,7 @@ def run_scheduled_monitor_pass(
         ):
             continue
         ctx = RequestContext(
-            user_id="unnati-monitor-scheduler",
+            user_id="shramvati-monitor-scheduler",
             group_id=group_id,
             role="leader",
             is_mock_mode=settings.mock_mode,
@@ -125,7 +125,7 @@ def create_app() -> FastAPI:
                 run_scheduled_monitor_pass,
                 trigger="interval",
                 seconds=current_settings.monitor_interval_seconds,
-                id="unnati_periodic_monitor_scan",
+                id="shramvati_periodic_monitor_scan",
                 replace_existing=True,
             )
             scheduler.start()
@@ -154,7 +154,7 @@ def create_app() -> FastAPI:
     )
 
     @app.get("/health", response_model=HealthResponse, tags=["health"])
-    def health(db: UnnatiDatabase = Depends(get_db)) -> HealthResponse:
+    def health(db: ShramvatiDatabase = Depends(get_db)) -> HealthResponse:
         current_settings = get_settings()
         return HealthResponse(
             status="ok",

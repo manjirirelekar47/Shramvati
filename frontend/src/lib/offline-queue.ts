@@ -26,30 +26,31 @@ export interface OfflineQueueItem<TPayload = Record<string, unknown>> {
   lastError?: string;
 }
 
-const FALLBACK_STORAGE_KEY = "unnati_offline_queue_v1";
-const QUEUE_CHANGE_EVENT = "unnati-offline-queue-change";
+const FALLBACK_STORAGE_KEY = "shramvati_offline_queue_v1";
+const LEGACY_FALLBACK_STORAGE_KEY = "unnati_offline_queue_v1";
+const QUEUE_CHANGE_EVENT = "shramvati-offline-queue-change";
 
-class UnnatiOfflineDb extends Dexie {
+class ShramvatiOfflineDb extends Dexie {
   queue!: Table<OfflineQueueItem, string>;
 
   constructor() {
-    super("unnati_offline_db");
+    super("shramvati_offline_db");
     this.version(1).stores({
       queue: "&idempotencyKey, actionType, status, createdAt",
     });
   }
 }
 
-let dbInstance: UnnatiOfflineDb | null = null;
+let dbInstance: ShramvatiOfflineDb | null = null;
 
 function hasIndexedDb(): boolean {
   return typeof window !== "undefined" && typeof window.indexedDB !== "undefined";
 }
 
-function getDb(): UnnatiOfflineDb | null {
+function getDb(): ShramvatiOfflineDb | null {
   if (!hasIndexedDb()) return null;
   if (!dbInstance) {
-    dbInstance = new UnnatiOfflineDb();
+    dbInstance = new ShramvatiOfflineDb();
   }
   return dbInstance;
 }
@@ -62,7 +63,9 @@ function readFallbackItems(): OfflineQueueItem[] {
     return [...memoryQueueStore];
   }
   try {
-    const raw = window.localStorage.getItem(FALLBACK_STORAGE_KEY);
+    const raw =
+      window.localStorage.getItem(FALLBACK_STORAGE_KEY) ??
+      window.localStorage.getItem(LEGACY_FALLBACK_STORAGE_KEY);
     if (!raw) return [...memoryQueueStore];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? (parsed as OfflineQueueItem[]) : [];
@@ -95,7 +98,7 @@ async function registerBackgroundSyncTag(): Promise<void> {
       sync?: { register: (tag: string) => Promise<void> };
     };
     if (reg?.sync && typeof reg.sync.register === "function") {
-      await reg.sync.register("unnati-offline-sync");
+      await reg.sync.register("shramvati-offline-sync");
     }
   } catch {
     // Background Sync API is unavailable or denied in this browser
@@ -123,7 +126,7 @@ export function buildIdempotencyKey(
     hash = Math.imul(hash, 16777619);
   }
   const hex = (hash >>> 0).toString(16).padStart(8, "0");
-  return `unnati-${actionType}-${hex}-${raw.length}`;
+  return `shramvati-${actionType}-${hex}-${raw.length}`;
 }
 
 export async function listQueuedItems(): Promise<OfflineQueueItem[]> {

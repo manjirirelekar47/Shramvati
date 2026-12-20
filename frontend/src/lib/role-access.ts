@@ -490,7 +490,7 @@ export function getLoginPageCopy(locale: Locale) {
     illustrationAlt:
       "Three Self-Help Group women collaborating around a laptop with folded handloom textiles, glass spice jars, and a woven basket",
     welcomePrefix: "Welcome to",
-    welcomeBrand: "Shramvati",
+    welcomeBrand: "SHRAMVATI",
     welcomeSubtitle: "Continue to your group workspace",
     demoModeBadge: "Demo Mode · Live Sample Data",
     selectRoleLabel: "Select your role",
@@ -533,7 +533,7 @@ export function getLoginPageCopy(locale: Locale) {
     registerGroupCta: "Create SHG & Continue",
     registeringGroupCta: "Creating group...",
     eyebrow: "Shared SHG Workspace • Demo Sign-In",
-    pageTitle: "Shramvati Demo Login",
+    pageTitle: "SHRAMVATI Demo Login",
     pageSubtitle:
       "Choose a role in one click to explore the same live group data through that role’s focused workspace. These are fictional demo accounts — no real password required.",
     demoDisclaimerBadge: "Fictional Demo Logins • No Password Required",

@@ -1,4 +1,4 @@
-"""Approval-by-Reply Parser and Quorum Checker for UNNATI."""
+"""Approval-by-Reply Parser and Quorum Checker for SHRAMVATI."""
 
 from .parser import ApprovalDecision, ParsedApprovalReply, parse_approval_reply
 from .quorum import (
