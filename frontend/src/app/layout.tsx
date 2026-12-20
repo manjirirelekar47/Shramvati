@@ -41,7 +41,11 @@ const devanagariSerif = Noto_Serif_Devanagari({
 
 const LOCALE_INIT_SCRIPT = `(function(){try{var l=window.localStorage.getItem("shramvati_locale")||window.localStorage.getItem("unnati_locale");if(l==="mr"||l==="hi"||l==="en"){document.documentElement.lang=l;}}catch(e){}})();`;
 
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://unnati-two.vercel.app";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "SHRAMVATI — Every Effort. Shared Growth.",
   description:
     "Organised bulk orders, fair costing, simple work tracking, and transparent group-approved payouts for Women’s Self-Help Groups.",
