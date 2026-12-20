@@ -12,6 +12,7 @@ import {
   Receipt,
   ShieldCheck,
 } from "lucide-react";
+import { ReferencePhotoField } from "@/components/marketplace/ReferencePhotoField";
 import { getBuyerCopy } from "@/lib/buyer-i18n";
 import { useI18n } from "@/lib/i18n";
 import { formatInrExact, marketplaceApi } from "@/lib/marketplace-api";
@@ -109,7 +110,7 @@ export default function BuyerPaymentsPage() {
   };
 
   return (
-    <div data-testid="buyer-payments-ledger" className="space-y-6">
+    <div data-testid="buyer-payments-ledger" className="min-w-0 space-y-6">
       <div className="space-y-1.5">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-canvas-peach px-3 py-1 text-xs font-semibold text-accent-terracotta">
           <CreditCard className="size-3.5" aria-hidden="true" />
@@ -193,7 +194,7 @@ export default function BuyerPaymentsPage() {
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-3 text-right text-xs">
+                  <div className="grid w-full grid-cols-3 gap-2 text-left text-xs sm:w-auto sm:gap-4 sm:text-right">
                     <div>
                       <p className="text-muted-foreground">{copy.totalOrder}</p>
                       <p className="font-bold text-ink-plum tabular-nums">
@@ -285,16 +286,16 @@ export default function BuyerPaymentsPage() {
                               className="h-10 w-full rounded-xl border border-border-warm bg-canvas-peach/30 px-3 font-mono text-sm"
                             />
                           </label>
-                          <label className="space-y-1 text-xs font-semibold text-ink-plum sm:col-span-2">
-                            <span>{copy.screenshotLabel}</span>
-                            <input
-                              type="url"
-                              value={screenshotUrl}
-                              onChange={(e) => setScreenshotUrl(e.target.value)}
-                              placeholder="https://..."
-                              className="h-10 w-full rounded-xl border border-border-warm bg-canvas-peach/30 px-3 text-sm"
-                            />
-                          </label>
+                          <ReferencePhotoField
+                            idPrefix={`utr-${oid}`}
+                            value={screenshotUrl}
+                            onChange={setScreenshotUrl}
+                            urlLabel={copy.screenshotLabel}
+                            uploadLabel={allCopy.storefront.uploadPhotoLabel}
+                            removeLabel={allCopy.storefront.removePhotoBtn}
+                            hintLabel={allCopy.storefront.photoUploadHint}
+                            compact
+                          />
                           <div className="flex flex-wrap gap-2 sm:col-span-2">
                             <button
                               type="submit"
@@ -358,15 +359,15 @@ export default function BuyerPaymentsPage() {
                       {ledger.receipts.map((rcpt) => (
                         <div
                           key={rcpt.receipt_id}
-                          className="flex items-center justify-between rounded-xl border border-[#BDD3B9] bg-[#E6EFE4]/70 px-3.5 py-2.5 text-xs text-[#244D32]"
+                          className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-[#BDD3B9] bg-[#E6EFE4]/70 px-3.5 py-2.5 text-xs text-[#244D32]"
                         >
-                          <div>
-                            <p className="font-mono font-bold">{rcpt.receipt_id}</p>
-                            <p className="text-[11px] opacity-85">
+                          <div className="min-w-0">
+                            <p className="truncate font-mono font-bold">{rcpt.receipt_id}</p>
+                            <p className="truncate text-[11px] opacity-85">
                               {rcpt.method} · {rcpt.reference}
                             </p>
                           </div>
-                          <span className="font-sans text-sm font-bold tabular-nums">
+                          <span className="shrink-0 font-sans text-sm font-bold tabular-nums">
                             {formatInrExact(rcpt.amount)}
                           </span>
                         </div>

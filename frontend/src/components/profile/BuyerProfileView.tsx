@@ -63,7 +63,7 @@ export function BuyerProfileView() {
         if (!active) return;
         setProfile(res);
         setUserProfile(res);
-        setDisplayName(res.display_name || "Buyer (Demo)");
+        setDisplayName(res.display_name || "Ananya Deshmukh");
         setBusinessName(res.business_name || "");
         setPhone(res.phone || "");
         setEmail(res.email || "");

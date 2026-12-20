@@ -55,6 +55,7 @@ from app.db.database import (
 from app.db import marketplace
 from app.schemas.marketplace import (
     BuyerQuoteResponseInput,
+    BuyerRegisterInput,
     CatalogItemInput,
     CatalogItemUpdateInput,
     IncomingActionInput,
@@ -227,6 +228,40 @@ def get_public_storefront(slug: str, db: ShramvatiDatabase = Depends(get_db)) ->
     return {**group, "catalog": marketplace.catalog_list(db, group["id"], include_inactive=False)}
 
 
+@router.post(
+    "/storefronts/{slug}/orders",
+    response_model=IncomingOrderRecord,
+    status_code=201,
+    tags=["orders", "storefront"],
+)
+def create_guest_storefront_order(
+    slug: str,
+    payload: IncomingOrderInput,
+    authorization: str | None = Header(default=None, alias="Authorization"),
+    demo_role: str | None = Header(default=None, alias="X-Demo-Role"),
+    db: ShramvatiDatabase = Depends(get_db),
+) -> IncomingOrderRecord:
+    """Public guest-friendly storefront order endpoint (no auth required)."""
+    scoped_payload = payload.model_copy(
+        update={"shg_slug": slug, "order_source": "storefront_link"}
+    )
+    # Never block a public storefront guest order due to a stale/expired browser token
+    safe_auth = authorization
+    safe_demo = demo_role
+    if authorization or demo_role:
+        try:
+            get_request_context(authorization=authorization, demo_role=demo_role)
+        except HTTPException:
+            safe_auth = None
+            safe_demo = None
+    return create_incoming_order(
+        payload=scoped_payload,
+        authorization=safe_auth,
+        demo_role=safe_demo,
+        db=db,
+    )
+
+
 @router.get("/storefronts", tags=["storefront"])
 def list_public_storefronts(db: ShramvatiDatabase = Depends(get_db)) -> list[dict[str, Any]]:
     return marketplace.public_groups(db)
@@ -272,7 +307,7 @@ def create_incoming_order(payload: IncomingOrderInput, authorization: str | None
         raise HTTPException(status_code=403, detail="leader_manual requests require a leader session")
     slug = (payload.shg_slug or "").strip()
     group = marketplace.group_for_slug(db, slug) if slug else None
-    if not group and ctx:
+    if not group and ctx and ctx.role != "buyer":
         group = next((g for g in marketplace.public_groups(db) if g["id"] == ctx.group_id), None)
     if not group:
         raise HTTPException(status_code=404, detail="SHG storefront not found")
@@ -877,6 +912,49 @@ def join_group_by_invite(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(exc),
         ) from exc
+
+
+@router.post(
+    "/auth/buyer/register",
+    response_model=AuthSessionResponse,
+    status_code=status.HTTP_201_CREATED,
+    tags=["auth", "buyer"],
+)
+def register_or_signin_buyer(
+    payload: BuyerRegisterInput,
+    db: ShramvatiDatabase = Depends(get_db),
+) -> AuthSessionResponse:
+    """Create or sign into an independent Buyer account with no SHG invite code required."""
+    try:
+        profile = marketplace.buyer_register_or_load(
+            db,
+            display_name=payload.display_name,
+            phone=payload.phone,
+            business_name=payload.business_name,
+            delivery_address=payload.delivery_address,
+            email=payload.email,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+    token = create_session_token(
+        user_id=profile["user_id"],
+        group_id=marketplace.INDEPENDENT_BUYER_GROUP_ID,
+        role="buyer",
+        display_name=profile["display_name"],
+    )
+    return AuthSessionResponse(
+        accessToken=token,
+        tokenType="bearer",
+        expiresIn=86400,
+        memberId=profile["user_id"],
+        groupId=marketplace.INDEPENDENT_BUYER_GROUP_ID,
+        role="buyer",
+        displayName=profile["display_name"],
+        profileCompleted=bool(profile.get("business_name") or profile.get("delivery_address")),
+    )
 
 
 @router.get("/categories", response_model=list[EnterpriseCategoryConfig], tags=["setup"])

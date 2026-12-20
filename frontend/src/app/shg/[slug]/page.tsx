@@ -18,10 +18,17 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { ReferencePhotoField } from "@/components/marketplace/ReferencePhotoField";
+import { apiClient } from "@/lib/api";
 import { getBuyerCopy } from "@/lib/buyer-i18n";
 import { useI18n } from "@/lib/i18n";
 import { formatInrExact, marketplaceApi } from "@/lib/marketplace-api";
 import { useIsClientHydrated } from "@/lib/persisted-store";
+import {
+  getProductCategoryLabel,
+  normalizeProductCategory,
+  PRODUCT_CATEGORY_CODES,
+} from "@/lib/product-categories";
 import { useRole } from "@/lib/role-context";
 import { copyTextToClipboard } from "@/lib/share-slip";
 import { cn } from "@/lib/utils";
@@ -38,13 +45,13 @@ function defaultDeadlineIso(daysAhead = 14): string {
 function StorefrontContent() {
   const params = useParams<{ slug: string }>();
   const { locale } = useI18n();
-  const { role, isAuthenticated, userProfile } = useRole();
+  const { role, isAuthenticated, userProfile, setUserProfile } = useRole();
   const isClientHydrated = useIsClientHydrated();
   const allCopy = useMemo(() => getBuyerCopy(locale), [locale]);
   const copy = allCopy.storefront;
 
   const [shop, setShop] = useState<StorefrontDetail | null>(null);
-  const [categoryFilter, setCategoryFilter] = useState<"all" | "garments" | "food" | "handicrafts">("all");
+  const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -55,7 +62,7 @@ function StorefrontContent() {
   const [contactInput, setContact] = useState<string | null>(null);
   const [deliveryAddressInput, setDeliveryAddress] = useState<string | null>(null);
   const buyerName = buyerNameInput ?? (isAuthenticated ? userProfile?.display_name ?? "" : "");
-  const contact = contactInput ?? (isAuthenticated ? userProfile?.phone ?? userProfile?.email ?? "" : "");
+  const contact = contactInput ?? (isAuthenticated ? userProfile?.phone || userProfile?.email || "" : "");
   const deliveryAddress = deliveryAddressInput ?? (isAuthenticated ? userProfile?.delivery_address ?? "" : "");
   const [deadline, setDeadline] = useState("");
   const [budget, setBudget] = useState("");
@@ -70,11 +77,19 @@ function StorefrontContent() {
     const id = window.setTimeout(() => {
       if (active) setDeadline((prev) => prev || defaultDeadlineIso(14));
     }, 0);
+    if (isAuthenticated && role === "buyer") {
+      apiClient
+        .getMyProfile({ role: "buyer", locale })
+        .then((fresh) => {
+          if (active) setUserProfile(fresh);
+        })
+        .catch(() => {});
+    }
     return () => {
       active = false;
       window.clearTimeout(id);
     };
-  }, []);
+  }, [isAuthenticated, locale, role, setUserProfile]);
 
   useEffect(() => {
     let active = true;
@@ -94,10 +109,32 @@ function StorefrontContent() {
     };
   }, [copy.notFound, params.slug]);
 
+  const filterOptions = useMemo(() => {
+    const items = shop?.catalog ?? [];
+    const seen = new Set<string>();
+    const options: string[] = ["all"];
+    for (const item of items) {
+      const norm = normalizeProductCategory(item.category);
+      if (!seen.has(norm)) {
+        seen.add(norm);
+        options.push(norm);
+      }
+    }
+    for (const code of PRODUCT_CATEGORY_CODES) {
+      if (code !== "other" && !seen.has(code)) {
+        seen.add(code);
+        options.push(code);
+      }
+    }
+    return options;
+  }, [shop?.catalog]);
+
   const visibleCatalog = useMemo(() => {
     const items = shop?.catalog ?? [];
     if (categoryFilter === "all") return items;
-    return items.filter((item) => item.category === categoryFilter);
+    return items.filter(
+      (item) => normalizeProductCategory(item.category) === categoryFilter
+    );
   }, [categoryFilter, shop?.catalog]);
 
   const handleCopyLink = async () => {
@@ -257,7 +294,7 @@ function StorefrontContent() {
 
       {/* Category Filter Pills */}
       <div className="flex flex-wrap gap-2">
-        {(["all", "garments", "food", "handicrafts"] as const).map((cat) => (
+        {filterOptions.map((cat) => (
           <button
             key={cat}
             type="button"
@@ -269,7 +306,9 @@ function StorefrontContent() {
                 : "border-border-warm bg-surface-ivory text-ink-plum hover:bg-canvas-peach"
             )}
           >
-            {allCopy.categories[cat]}
+            {cat === "all"
+              ? allCopy.categories.all
+              : getProductCategoryLabel(cat, allCopy.categories)}
           </button>
         ))}
       </div>
@@ -303,7 +342,7 @@ function StorefrontContent() {
                     </div>
                   )}
                   <span className="absolute top-3 left-3 rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-ink-plum">
-                    {allCopy.categories[item.category]}
+                    {getProductCategoryLabel(item.category, allCopy.categories)}
                   </span>
                 </div>
 
@@ -437,16 +476,16 @@ function StorefrontContent() {
                   className="h-10 w-full rounded-xl border border-border-warm bg-white px-3 text-sm tabular-nums"
                 />
               </label>
-              <label className="space-y-1 text-xs font-semibold text-ink-plum">
-                <span>{copy.photoUrlLabel}</span>
-                <input
-                  type="url"
-                  value={photoUrl}
-                  onChange={(e) => setPhotoUrl(e.target.value)}
-                  placeholder="https://..."
-                  className="h-10 w-full rounded-xl border border-border-warm bg-white px-3 text-sm"
-                />
-              </label>
+              <ReferencePhotoField
+                idPrefix="sf"
+                value={photoUrl}
+                onChange={setPhotoUrl}
+                urlLabel={copy.photoUrlLabel}
+                uploadLabel={copy.uploadPhotoLabel}
+                removeLabel={copy.removePhotoBtn}
+                hintLabel={copy.photoUploadHint}
+                compact
+              />
               <label className="space-y-1 text-xs font-semibold text-ink-plum sm:col-span-2">
                 <span>{copy.notesLabel}</span>
                 <textarea

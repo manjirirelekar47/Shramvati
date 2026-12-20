@@ -769,13 +769,15 @@ export type PublicShgSummary = {
   group_upi_id?: string | null;
   member_count?: number;
   active_items?: number;
+  categories?: string[];
+  product_titles?: string[];
 };
 
 export type StorefrontCatalogItem = {
   id: string;
   group_id?: string;
   title: string;
-  category: "garments" | "food" | "handicrafts";
+  category: string;
   description?: string;
   moq: number;
   approx_price_min: string;

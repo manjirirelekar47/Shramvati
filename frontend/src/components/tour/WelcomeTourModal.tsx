@@ -59,11 +59,7 @@ export function WelcomeTourModal() {
             src={getTourWelcomeHeroImage(canonicalRole)}
             alt={copy.welcomeTitle(roleLabel)}
             data-testid="welcome-tour-hero-img"
-            className={
-              canonicalRole === "buyer"
-                ? "aspect-video w-full object-cover object-center sm:h-56 sm:aspect-auto"
-                : "aspect-video w-full object-contain sm:h-56 sm:aspect-auto sm:object-cover sm:object-top"
-            }
+            className="h-48 w-full object-cover object-top sm:h-56"
           />
           <button
             type="button"

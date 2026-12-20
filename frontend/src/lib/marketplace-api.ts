@@ -25,8 +25,12 @@ const DEMO_BUYER_USER_ID = "22222222-2222-4222-8222-000000000099";
 const DEMO_FOOD_ORDER_ID = "10000000-0000-4000-8000-000000000102";
 const DEMO_CRAFTS_ORDER_ID = "10000000-0000-4000-8000-000000000103";
 
-const DEFAULT_DEMO_SLUG = "demo-enterprise-collective-a";
+const DEFAULT_DEMO_SLUG = "mahila-shakti-bachat-gat";
 const DEFAULT_DEMO_GROUP_ID = "11111111-1111-4111-8111-000000000001";
+const LEGACY_DEMO_SLUG_ALIASES: Record<string, string> = {
+  "demo-enterprise-collective-a": DEFAULT_DEMO_GROUP_ID,
+  "demo-enterprise-collective-b": "11111111-1111-4111-8111-000000000002",
+};
 
 function notifyIncomingChanged(): void {
   if (typeof window !== "undefined") {
@@ -68,12 +72,12 @@ export function formatInrExact(value: string | number | null | undefined): strin
 const DEFAULT_STOREFRONTS: PublicShgSummary[] = [
   {
     id: DEFAULT_DEMO_GROUP_ID,
-    name: "Demo Enterprise Collective A",
+    name: "Mahila Shakti Bachat Gat",
     slug: DEFAULT_DEMO_SLUG,
     village_area: "Baramati, Pune",
     group_upi_id: "shramvati.shg@upi",
     member_count: 6,
-    active_items: 3,
+    active_items: 4,
   },
   {
     id: "11111111-1111-4111-8111-000000000002",
@@ -84,6 +88,24 @@ const DEFAULT_STOREFRONTS: PublicShgSummary[] = [
     member_count: 8,
     active_items: 2,
   },
+  {
+    id: "11111111-1111-4111-8111-000000000003",
+    name: "Karveer Udyogini Mahila Gat",
+    slug: "karveer-udyogini-mahila-gat",
+    village_area: "Kolhapur, Maharashtra",
+    group_upi_id: "karveer.shg@upi",
+    member_count: 10,
+    active_items: 2,
+  },
+  {
+    id: "11111111-1111-4111-8111-000000000004",
+    name: "Godavari Swayam Sahayata Gat",
+    slug: "godavari-swayam-sahayata-gat",
+    village_area: "Nashik, Maharashtra",
+    group_upi_id: "godavari.shg@upi",
+    member_count: 7,
+    active_items: 2,
+  },
 ];
 
 const DEFAULT_CATALOG: StorefrontCatalogItem[] = [
@@ -91,7 +113,7 @@ const DEFAULT_CATALOG: StorefrontCatalogItem[] = [
     id: "cat-tote-01",
     group_id: DEFAULT_DEMO_GROUP_ID,
     title: "Stitched cotton tote bags",
-    category: "garments",
+    category: "bags_packaging",
     description:
       "Reusable 220 GSM hand-stitched cotton tote bags with reinforced handles and print-ready panels.",
     moq: 25,
@@ -105,7 +127,7 @@ const DEFAULT_CATALOG: StorefrontCatalogItem[] = [
     id: "cat-spice-02",
     group_id: DEFAULT_DEMO_GROUP_ID,
     title: "Small-batch spice jars",
-    category: "food",
+    category: "food_products",
     description:
       "Hygienically packed masala and pickle jars prepared by certified SHG food units.",
     moq: 40,
@@ -119,12 +141,110 @@ const DEFAULT_CATALOG: StorefrontCatalogItem[] = [
     id: "cat-basket-03",
     group_id: DEFAULT_DEMO_GROUP_ID,
     title: "Woven gift baskets",
-    category: "handicrafts",
+    category: "festive_gifting",
     description:
       "Handwoven bamboo and jute festive hampers ideal for institutional gifting.",
     moq: 20,
     approx_price_min: "240.00",
     approx_price_max: "380.00",
+    sample_photos: ["/images/shg-crafts.jpg"],
+    is_active: true,
+    updated_at: "2026-12-10T08:00:00Z",
+  },
+  {
+    id: "cat-kurta-04",
+    group_id: DEFAULT_DEMO_GROUP_ID,
+    title: "Tailored cotton kurtas",
+    category: "garments",
+    description:
+      "Breathable hand-finished cotton kurtas and uniforms stitched to size charts with double-lock seams.",
+    moq: 30,
+    approx_price_min: "320.00",
+    approx_price_max: "490.00",
+    sample_photos: ["/images/shg-garments.jpg"],
+    is_active: true,
+    updated_at: "2026-12-10T08:00:00Z",
+  },
+  {
+    id: "cat-handloom-05",
+    group_id: "11111111-1111-4111-8111-000000000002",
+    title: "Handloom table runners & napkins",
+    category: "handloom_textiles",
+    description:
+      "Powerloom-free handwoven cotton dining sets in natural indigo and ochre shades.",
+    moq: 20,
+    approx_price_min: "260.00",
+    approx_price_max: "410.00",
+    sample_photos: ["/images/shg-garments.jpg"],
+    is_active: true,
+    updated_at: "2026-12-10T08:00:00Z",
+  },
+  {
+    id: "cat-turmeric-06",
+    group_id: "11111111-1111-4111-8111-000000000002",
+    title: "Cold-pressed turmeric & chilli packs",
+    category: "food_products",
+    description:
+      "Sun-dried farm-sourced spices stone-ground and sealed in food-grade stand-up pouches.",
+    moq: 50,
+    approx_price_min: "85.00",
+    approx_price_max: "140.00",
+    sample_photos: ["/images/shg-food.jpg"],
+    is_active: true,
+    updated_at: "2026-12-10T08:00:00Z",
+  },
+  {
+    id: "cat-soap-07",
+    group_id: "11111111-1111-4111-8111-000000000003",
+    title: "Herbal neem & tulsi soap bars",
+    category: "personal_care",
+    description:
+      "Small-batch cold-process herbal bath bars wrapped in unbleached kraft sleeves.",
+    moq: 40,
+    approx_price_min: "55.00",
+    approx_price_max: "95.00",
+    sample_photos: ["/images/shg-crafts.jpg"],
+    is_active: true,
+    updated_at: "2026-12-10T08:00:00Z",
+  },
+  {
+    id: "cat-terracotta-08",
+    group_id: "11111111-1111-4111-8111-000000000003",
+    title: "Handcrafted terracotta home decor",
+    category: "handicrafts",
+    description:
+      "Kiln-fired clay planters, urli bowls, and desk organizers painted with mineral pigments.",
+    moq: 25,
+    approx_price_min: "170.00",
+    approx_price_max: "290.00",
+    sample_photos: ["/images/shg-crafts.jpg"],
+    is_active: true,
+    updated_at: "2026-12-10T08:00:00Z",
+  },
+  {
+    id: "cat-folder-09",
+    group_id: "11111111-1111-4111-8111-000000000004",
+    title: "Eco jute conference folders",
+    category: "bags_packaging",
+    description:
+      "Sturdy laminated jute folders and drawstring pouches suited for workshops and summits.",
+    moq: 30,
+    approx_price_min: "140.00",
+    approx_price_max: "220.00",
+    sample_photos: ["/images/shg-garments.jpg"],
+    is_active: true,
+    updated_at: "2026-12-10T08:00:00Z",
+  },
+  {
+    id: "cat-hamper-10",
+    group_id: "11111111-1111-4111-8111-000000000004",
+    title: "Diwali corporate hamper boxes",
+    category: "festive_gifting",
+    description:
+      "Curated eco-box containing handcrafted diyas, spice sachets, and cotton table mats.",
+    moq: 25,
+    approx_price_min: "450.00",
+    approx_price_max: "720.00",
     sample_photos: ["/images/shg-crafts.jpg"],
     is_active: true,
     updated_at: "2026-12-10T08:00:00Z",
@@ -158,10 +278,33 @@ function computeMockPrecheck(input: {
   target_deadline: string;
   budget?: string;
 }): { status: string; result: IncomingPrecheckResult } {
+  const cat = input.category.trim().toLowerCase();
   const materialPerUnitPaise =
-    input.category === "food" ? 5500 : input.category === "handicrafts" ? 12000 : 9500;
+    cat === "food" || cat === "food_products"
+      ? 5500
+      : cat === "handicrafts"
+      ? 12000
+      : cat === "bags_packaging"
+      ? 6500
+      : cat === "handloom_textiles"
+      ? 15000
+      : cat === "personal_care"
+      ? 7000
+      : cat === "festive_gifting"
+      ? 13500
+      : 9500;
   const unitsPerDay =
-    input.category === "food" ? 14 : input.category === "handicrafts" ? 5 : 8;
+    cat === "food" || cat === "food_products"
+      ? 14
+      : cat === "handicrafts"
+      ? 5
+      : cat === "bags_packaging" || cat === "personal_care"
+      ? 12
+      : cat === "handloom_textiles"
+      ? 4
+      : cat === "festive_gifting"
+      ? 6
+      : 8;
   const materialTotal = materialPerUnitPaise * input.quantity;
   const personDays = Math.max(1, Math.ceil((input.quantity / unitsPerDay) * 10) / 10);
   const wageFloorTotal = Math.round(personDays * 42000);
@@ -209,7 +352,7 @@ const DEMO_INCOMING_SEED: IncomingOrderRequest[] = [
     id: "40000000-0000-4000-8000-000000000101",
     internal_order_id: null,
     shg_slug: DEFAULT_DEMO_SLUG,
-    shg_name: "Demo Enterprise Collective A",
+    shg_name: "Mahila Shakti Bachat Gat",
     order_source: "direct_app",
     item: "Handwoven Jute Conference Kits",
     category: "handicrafts",
@@ -252,7 +395,7 @@ const DEMO_INCOMING_SEED: IncomingOrderRequest[] = [
     id: "40000000-0000-4000-8000-000000000102",
     internal_order_id: DEMO_CRAFTS_ORDER_ID,
     shg_slug: DEFAULT_DEMO_SLUG,
-    shg_name: "Demo Enterprise Collective A",
+    shg_name: "Mahila Shakti Bachat Gat",
     order_source: "direct_app",
     item: "Hand-Painted Terracotta Planters",
     category: "handicrafts",
@@ -290,7 +433,7 @@ const DEMO_INCOMING_SEED: IncomingOrderRequest[] = [
     id: "40000000-0000-4000-8000-000000000103",
     internal_order_id: DEMO_FOOD_ORDER_ID,
     shg_slug: DEFAULT_DEMO_SLUG,
-    shg_name: "Demo Enterprise Collective A",
+    shg_name: "Mahila Shakti Bachat Gat",
     order_source: "direct_app",
     item: "Mango Pickle Jars & Spice Blends",
     category: "food",
@@ -332,7 +475,7 @@ const DEMO_RECEIVABLES_SEED: BuyerReceivableRow[] = [
     buyer_contact: "9823011299",
     order: "Hand-Painted Terracotta Planters",
     quantity: 90,
-    shg_name: "Demo Enterprise Collective A",
+    shg_name: "Mahila Shakti Bachat Gat",
     shg_upi_id: "shramvati.shg@upi",
     total_amount: "16200.00",
     advance_paid: "0.00",
@@ -349,7 +492,7 @@ const DEMO_RECEIVABLES_SEED: BuyerReceivableRow[] = [
     buyer_contact: "9823011299",
     order: "Mango Pickle Jars & Spice Blends",
     quantity: 120,
-    shg_name: "Demo Enterprise Collective A",
+    shg_name: "Mahila Shakti Bachat Gat",
     shg_upi_id: "shramvati.shg@upi",
     total_amount: "26400.00",
     advance_paid: "7920.00",
@@ -440,14 +583,34 @@ function readMockLeaderNotifications(): LeaderNotificationItem[] {
   return existing;
 }
 
+const MOCK_EXTRA_STOREFRONTS_KEY = "shramvati_mock_storefronts_v1";
+
+function readMockStorefronts(): PublicShgSummary[] {
+  const extras = readMockJson<PublicShgSummary[]>(MOCK_EXTRA_STOREFRONTS_KEY, []);
+  const byId = new Map<string, PublicShgSummary>();
+  for (const s of DEFAULT_STOREFRONTS) byId.set(s.id, s);
+  for (const s of extras) {
+    if (s && s.id && s.name && !byId.has(s.id)) {
+      byId.set(s.id, s);
+    }
+  }
+  const catalog = readMockCatalog().filter((c) => c.is_active !== false);
+  return Array.from(byId.values()).map((s) => {
+    const items = catalog.filter((c) => c.group_id === s.id);
+    const categories = Array.from(new Set(items.map((c) => c.category)));
+    const product_titles = Array.from(new Set(items.map((c) => c.title)));
+    return {
+      ...s,
+      active_items: items.length,
+      categories,
+      product_titles,
+    };
+  });
+}
+
 export const marketplaceApi = {
   listStorefronts: async (): Promise<PublicShgSummary[]> => {
-    const runMock = () => {
-      const activeCount = readMockCatalog().filter((c) => c.is_active !== false).length;
-      return DEFAULT_STOREFRONTS.map((s) =>
-        s.slug === DEFAULT_DEMO_SLUG ? { ...s, active_items: activeCount } : s
-      );
-    };
+    const runMock = () => readMockStorefronts();
     if (isMockModeEnabled()) return runMock();
     try {
       return await apiRequest<PublicShgSummary[]>("/api/storefronts");
@@ -459,9 +622,15 @@ export const marketplaceApi = {
 
   getStorefrontBySlug: async (slug: string): Promise<StorefrontDetail> => {
     const runMock = (): StorefrontDetail => {
+      const all = readMockStorefronts();
+      const aliasId = LEGACY_DEMO_SLUG_ALIASES[slug];
       const found =
-        DEFAULT_STOREFRONTS.find((s) => s.slug === slug) ?? DEFAULT_STOREFRONTS[0];
-      const catalog = readMockCatalog().filter((c) => c.is_active !== false);
+        all.find((s) => s.slug === slug) ??
+        (aliasId ? all.find((s) => s.id === aliasId) : undefined) ??
+        all[0];
+      const catalog = readMockCatalog().filter(
+        (c) => c.is_active !== false && c.group_id === found.id
+      );
       return { ...found, catalog };
     };
     if (isMockModeEnabled()) return runMock();
@@ -474,10 +643,18 @@ export const marketplaceApi = {
   },
 
   getMyCatalog: async (opts?: { role?: string }): Promise<StorefrontDetail> => {
-    const runMock = (): StorefrontDetail => ({
-      ...DEFAULT_STOREFRONTS[0],
-      catalog: readMockCatalog(),
-    });
+    const runMock = (): StorefrontDetail => {
+      const activeGroupId =
+        typeof window !== "undefined"
+          ? window.localStorage.getItem("shramvati_group_id") || DEFAULT_DEMO_GROUP_ID
+          : DEFAULT_DEMO_GROUP_ID;
+      const all = readMockStorefronts();
+      const mine = all.find((s) => s.id === activeGroupId) ?? all[0];
+      return {
+        ...mine,
+        catalog: readMockCatalog().filter((c) => c.group_id === mine.id),
+      };
+    };
     if (isMockModeEnabled()) return runMock();
     try {
       return await apiRequest<StorefrontDetail>("/api/storefronts/my-catalog", {
@@ -492,7 +669,7 @@ export const marketplaceApi = {
   addCatalogItem: async (
     input: {
       title: string;
-      category: "garments" | "food" | "handicrafts";
+      category: string;
       description?: string;
       moq: number;
       approx_price_min: string;
@@ -503,10 +680,14 @@ export const marketplaceApi = {
     opts?: { role?: string }
   ): Promise<StorefrontCatalogItem> => {
     const runMock = () => {
+      const activeGroupId =
+        typeof window !== "undefined"
+          ? window.localStorage.getItem("shramvati_group_id") || DEFAULT_DEMO_GROUP_ID
+          : DEFAULT_DEMO_GROUP_ID;
       const list = readMockCatalog();
       const created: StorefrontCatalogItem = {
         id: `cat-${Date.now()}`,
-        group_id: DEFAULT_DEMO_GROUP_ID,
+        group_id: activeGroupId,
         title: input.title.trim(),
         category: input.category,
         description: input.description?.trim() ?? "",
@@ -603,7 +784,7 @@ export const marketplaceApi = {
     input: {
       order_source: "direct_app" | "storefront_link" | "leader_manual";
       item: string;
-      category: "garments" | "food" | "handicrafts";
+      category: string;
       quantity: number;
       target_deadline: string;
       delivery_notes?: string;
@@ -620,12 +801,14 @@ export const marketplaceApi = {
       const pre = computeMockPrecheck(input);
       const reqId = `inc-${Date.now()}`;
       const orderId = `ord-${Date.now()}`;
-      const shop = DEFAULT_STOREFRONTS.find((s) => s.slug === input.shg_slug);
+      const shop = readMockStorefronts().find((s) => s.slug === input.shg_slug);
+      const targetGroupId = shop?.id ?? DEFAULT_DEMO_GROUP_ID;
+      const targetSlug = shop?.slug ?? input.shg_slug;
       const record: IncomingOrderRequest = {
         id: reqId,
         internal_order_id: orderId,
-        shg_slug: input.shg_slug,
-        shg_name: shop?.name ?? "Demo Enterprise Collective A",
+        shg_slug: targetSlug,
+        shg_name: shop?.name ?? "Mahila Shakti Bachat Gat",
         order_source: input.order_source,
         item: input.item.trim(),
         category: input.category,
@@ -651,7 +834,7 @@ export const marketplaceApi = {
       writeMockJson(MOCK_INCOMING_KEY, [record, ...readMockIncoming()]);
       const notif: LeaderNotificationItem = {
         id: `notif-${Date.now()}`,
-        group_id: DEFAULT_DEMO_GROUP_ID,
+        group_id: targetGroupId,
         notification_type: "incoming_buyer_order",
         incoming_order_id: reqId,
         title: "New bulk order request",
@@ -669,7 +852,11 @@ export const marketplaceApi = {
     };
     if (isMockModeEnabled()) return runMock();
     try {
-      const created = await apiRequest<IncomingOrderRequest>("/api/orders/incoming", {
+      const endpoint =
+        input.order_source === "storefront_link" && !opts?.role
+          ? `/api/storefronts/${encodeURIComponent(input.shg_slug)}/orders`
+          : "/api/orders/incoming";
+      const created = await apiRequest<IncomingOrderRequest>(endpoint, {
         method: "POST",
         role: opts?.role,
         body: {
@@ -686,13 +873,27 @@ export const marketplaceApi = {
   },
 
   listIncomingOrders: async (opts?: { role?: string }): Promise<IncomingOrderRequest[]> => {
-    if (isMockModeEnabled()) return readMockIncoming();
+    const runMock = () => {
+      const activeGroupId =
+        typeof window !== "undefined"
+          ? window.localStorage.getItem("shramvati_group_id") || DEFAULT_DEMO_GROUP_ID
+          : DEFAULT_DEMO_GROUP_ID;
+      const activeShop = readMockStorefronts().find((s) => s.id === activeGroupId);
+      const rows = readMockIncoming();
+      if (!activeShop) return rows;
+      return rows.filter(
+        (r) =>
+          r.shg_slug === activeShop.slug ||
+          (activeGroupId === DEFAULT_DEMO_GROUP_ID && r.shg_slug === "demo-enterprise-collective-a")
+      );
+    };
+    if (isMockModeEnabled()) return runMock();
     try {
       return await apiRequest<IncomingOrderRequest[]>("/api/orders/incoming", {
         role: opts?.role ?? "leader",
       });
     } catch (err) {
-      if (isOfflineOrTransientError(err)) return readMockIncoming();
+      if (isOfflineOrTransientError(err)) return runMock();
       throw err;
     }
   },
@@ -752,7 +953,7 @@ export const marketplaceApi = {
               buyer_contact: target.buyer_contact,
               order: target.item,
               quantity: target.quantity,
-              shg_name: target.shg_name ?? "Demo Enterprise Collective A",
+              shg_name: target.shg_name ?? "Mahila Shakti Bachat Gat",
               shg_upi_id: "shramvati.shg@upi",
               total_amount: quoteStr,
               advance_paid: "0.00",
@@ -1012,7 +1213,13 @@ export const marketplaceApi = {
       throw new Error("Only the SHG leader can access buyer order notifications");
     }
     const runMock = (): LeaderNotificationsResponse => {
-      const notifications = readMockLeaderNotifications();
+      const activeGroupId =
+        typeof window !== "undefined"
+          ? window.localStorage.getItem("shramvati_group_id") || DEFAULT_DEMO_GROUP_ID
+          : DEFAULT_DEMO_GROUP_ID;
+      const notifications = readMockLeaderNotifications().filter(
+        (n) => n.group_id === activeGroupId
+      );
       return {
         unread_count: notifications.filter((n) => !n.is_read).length,
         notifications,

@@ -17,6 +17,7 @@ import {
   Package,
   RotateCcw,
   ShieldCheck,
+  ShoppingBag,
   Smartphone,
   UserRound,
   Users,
@@ -34,6 +35,7 @@ import { usePageReadAloud } from "@/lib/read-aloud-context";
 import { buildLoginReadAloudSummary } from "@/lib/read-aloud-summaries";
 import { LoginSpotlightOverlay } from "@/components/tour/LoginSpotlightOverlay";
 import { LOGIN_TOUR_HELP_COPY } from "@/lib/tour-data";
+import { getBuyerCopy } from "@/lib/buyer-i18n";
 import { getInviteOnboardingCopy } from "@/lib/invite-onboarding-i18n";
 import {
   getRoleSampleInviteCode,
@@ -82,7 +84,7 @@ const FALLBACK_ACCOUNTS: DemoAccountSummary[] = [
     displayName: "Quality Checker (Demo)",
     demoOnly: true,
   },
-  { memberId: "22222222-2222-4222-8222-000000000004", groupId: "11111111-1111-4111-8111-000000000001", role: "buyer", displayName: "Buyer (Demo)", demoOnly: true },
+  { memberId: "22222222-2222-4222-8222-000000000099", groupId: "11111111-1111-4111-8111-000000000001", role: "buyer", displayName: "Ananya Deshmukh", demoOnly: true },
 ];
 
 const ROLE_ORDER: CanonicalRole[] = ["leader", "member", "checker", "buyer"];
@@ -116,9 +118,11 @@ export default function DemoLoginPage() {
     loginWithRole,
     joinWithInviteSession,
     startCreatedLeaderSession,
+    startCreatedBuyerSession,
   } = useRole();
   const copy = useMemo(() => getLoginPageCopy(locale), [locale]);
   const inviteCopy = useMemo(() => getInviteOnboardingCopy(locale), [locale]);
+  const buyerAuthCopy = useMemo(() => getBuyerCopy(locale).buyerAuth, [locale]);
   const loginHelpCopy = LOGIN_TOUR_HELP_COPY[locale];
 
   const mounted = useIsClientHydrated();
@@ -135,6 +139,13 @@ export default function DemoLoginPage() {
   const [shgPhone, setShgPhone] = useState("");
   const [createShgError, setCreateShgError] = useState<string | null>(null);
   const [isCreatingShg, setIsCreatingShg] = useState(false);
+
+  const [buyerSignupName, setBuyerSignupName] = useState("");
+  const [buyerSignupPhone, setBuyerSignupPhone] = useState("");
+  const [buyerSignupBusiness, setBuyerSignupBusiness] = useState("");
+  const [buyerSignupAddress, setBuyerSignupAddress] = useState("");
+  const [buyerSignupError, setBuyerSignupError] = useState<string | null>(null);
+  const [isCreatingBuyer, setIsCreatingBuyer] = useState(false);
   const [pickedRole, setPickedRole] = useState<CanonicalRole | null>(null);
   const selectedRole: CanonicalRole =
     pickedRole ??
@@ -185,9 +196,11 @@ export default function DemoLoginPage() {
     setIsSendingOtp(false);
     setIsCreatingShg(false);
     setIsJoiningInvite(false);
+    setIsCreatingBuyer(false);
     setLoginError(null);
     setInviteError(null);
     setCreateShgError(null);
+    setBuyerSignupError(null);
   }, []);
 
   const ensureDirectModeForTour = useCallback(() => {
@@ -500,6 +513,51 @@ export default function DemoLoginPage() {
       );
     } finally {
       setIsCreatingShg(false);
+    }
+  };
+
+  const handleCreateBuyer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isCreatingBuyer) return;
+    setBuyerSignupError(null);
+
+    const trimmedName = buyerSignupName.trim();
+    const normalizedPhone = normalizeIndianMobile(buyerSignupPhone);
+
+    if (!trimmedName) {
+      setBuyerSignupError(buyerAuthCopy.emptyNameError);
+      return;
+    }
+    if (!normalizedPhone || !isValidIndianMobile10(normalizedPhone)) {
+      setBuyerSignupError(buyerAuthCopy.invalidPhoneError);
+      return;
+    }
+
+    setIsCreatingBuyer(true);
+    try {
+      const res = await apiClient.registerBuyerAccount({
+        display_name: trimmedName,
+        phone: normalizedPhone,
+        business_name: buyerSignupBusiness.trim(),
+        delivery_address: buyerSignupAddress.trim(),
+        preferred_language: locale,
+      });
+      startCreatedBuyerSession({
+        buyerName: res.displayName,
+        buyerId: res.memberId,
+        groupId: res.groupId,
+        accessToken: res.accessToken,
+        businessName: buyerSignupBusiness.trim(),
+        phone: normalizedPhone,
+        deliveryAddress: buyerSignupAddress.trim(),
+      });
+      router.push("/buyer");
+    } catch (err) {
+      setBuyerSignupError(
+        err instanceof Error ? err.message : buyerAuthCopy.failedError
+      );
+    } finally {
+      setIsCreatingBuyer(false);
     }
   };
 
@@ -949,6 +1007,8 @@ export default function DemoLoginPage() {
                   >
                     {selectedRole === "leader"
                       ? inviteCopy.roleSubModes.openWorkspace
+                      : selectedRole === "buyer"
+                      ? buyerAuthCopy.signInTab
                       : inviteCopy.roleSubModes.directLogin}
                   </button>
 
@@ -976,6 +1036,31 @@ export default function DemoLoginPage() {
                         aria-hidden="true"
                       />
                       <span>{inviteCopy.roleSubModes.createNewShg}</span>
+                    </button>
+                  ) : selectedRole === "buyer" ? (
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={effectiveSubMode === "create_buyer"}
+                      data-testid="role-submode-secondary"
+                      data-tour="create-buyer-btn"
+                      onClick={() => {
+                        resetTransientSubmissionStates();
+                        setPickedRole("buyer");
+                        setSubMode("create_buyer");
+                      }}
+                      className={cn(
+                        "inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold transition-colors sm:min-h-9 sm:rounded-full sm:text-[13px]",
+                        effectiveSubMode === "create_buyer"
+                          ? "bg-surface-ivory text-ink-plum shadow-xs"
+                          : "text-ink-body hover:text-ink-plum"
+                      )}
+                    >
+                      <ShoppingBag
+                        className="size-3.5 shrink-0 text-accent-terracotta"
+                        aria-hidden="true"
+                      />
+                      <span>{buyerAuthCopy.createAccountTab}</span>
                     </button>
                   ) : (
                     <button
@@ -1116,7 +1201,131 @@ export default function DemoLoginPage() {
                       )}
                     </button>
                   </form>
-                ) : selectedRole !== "leader" && effectiveSubMode === "invite" ? (
+                ) : selectedRole === "buyer" && effectiveSubMode === "create_buyer" ? (
+                  <form
+                    onSubmit={handleCreateBuyer}
+                    className="space-y-3"
+                    data-testid="create-buyer-form"
+                  >
+                    <div className="rounded-xl border border-border-warm/80 bg-canvas-peach/50 px-3 py-2">
+                      <p className="text-xs font-bold text-ink-plum">
+                        {buyerAuthCopy.heading}
+                      </p>
+                      <p className="mt-0.5 text-[11.5px] leading-snug text-ink-body">
+                        {buyerAuthCopy.subtitle}
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                      <div>
+                        <label
+                          htmlFor="buyer-signup-name"
+                          className="mb-1 block text-xs font-bold text-ink-plum"
+                        >
+                          {buyerAuthCopy.nameLabel} *
+                        </label>
+                        <input
+                          id="buyer-signup-name"
+                          type="text"
+                          required
+                          value={buyerSignupName}
+                          onChange={(e) => {
+                            setBuyerSignupName(e.target.value);
+                            if (buyerSignupError) setBuyerSignupError(null);
+                          }}
+                          placeholder={buyerAuthCopy.namePlaceholder}
+                          className="h-10.5 w-full rounded-xl border border-border-warm bg-white px-3 text-sm text-ink-plum focus:border-accent-terracotta focus:outline-none focus:ring-2 focus:ring-accent-terracotta/25"
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="buyer-signup-phone"
+                          className="mb-1 block text-xs font-bold text-ink-plum"
+                        >
+                          {buyerAuthCopy.phoneLabel} *
+                        </label>
+                        <input
+                          id="buyer-signup-phone"
+                          type="tel"
+                          inputMode="numeric"
+                          required
+                          value={buyerSignupPhone}
+                          onChange={(e) => {
+                            setBuyerSignupPhone(e.target.value);
+                            if (buyerSignupError) setBuyerSignupError(null);
+                          }}
+                          placeholder={buyerAuthCopy.phonePlaceholder}
+                          className="h-10.5 w-full rounded-xl border border-border-warm bg-white px-3 text-sm text-ink-plum focus:border-accent-terracotta focus:outline-none focus:ring-2 focus:ring-accent-terracotta/25"
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="buyer-signup-business"
+                          className="mb-1 block text-xs font-bold text-ink-plum"
+                        >
+                          {buyerAuthCopy.businessLabel}
+                        </label>
+                        <input
+                          id="buyer-signup-business"
+                          type="text"
+                          value={buyerSignupBusiness}
+                          onChange={(e) => setBuyerSignupBusiness(e.target.value)}
+                          placeholder={buyerAuthCopy.businessPlaceholder}
+                          className="h-10.5 w-full rounded-xl border border-border-warm bg-white px-3 text-sm text-ink-plum focus:border-accent-terracotta focus:outline-none focus:ring-2 focus:ring-accent-terracotta/25"
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="buyer-signup-address"
+                          className="mb-1 block text-xs font-bold text-ink-plum"
+                        >
+                          {buyerAuthCopy.addressLabel}
+                        </label>
+                        <input
+                          id="buyer-signup-address"
+                          type="text"
+                          value={buyerSignupAddress}
+                          onChange={(e) => setBuyerSignupAddress(e.target.value)}
+                          placeholder={buyerAuthCopy.addressPlaceholder}
+                          className="h-10.5 w-full rounded-xl border border-border-warm bg-white px-3 text-sm text-ink-plum focus:border-accent-terracotta focus:outline-none focus:ring-2 focus:ring-accent-terracotta/25"
+                        />
+                      </div>
+                    </div>
+
+                    <p className="text-[11px] text-ink-body">{buyerAuthCopy.independentNote}</p>
+
+                    {buyerSignupError && (
+                      <p
+                        role="alert"
+                        className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
+                      >
+                        {buyerSignupError}
+                      </p>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={isCreatingBuyer}
+                      data-testid="create-buyer-submit-btn"
+                      className="inline-flex h-11.5 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-accent-terracotta px-6 text-[15px] font-semibold text-white shadow-sm transition-all duration-200 hover:bg-[#B8615B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-plum focus-visible:ring-offset-2 disabled:opacity-75"
+                    >
+                      {isCreatingBuyer ? (
+                        <>
+                          <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                          <span>{buyerAuthCopy.submittingBtn}</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>{buyerAuthCopy.submitBtn}</span>
+                          <ArrowRight className="size-4" aria-hidden="true" />
+                        </>
+                      )}
+                    </button>
+                  </form>
+                ) : selectedRole !== "leader" && selectedRole !== "buyer" && effectiveSubMode === "invite" ? (
                   <form
                     onSubmit={handleJoinInvite}
                     className="space-y-3"

@@ -237,7 +237,7 @@ function buildDefaultMockProfiles(): Record<string, ProfileMeResponse> {
       daily_hours: 4.5,
       available_for_orders: true,
       upi_id: "leader.shg@upi",
-      shg_name: "Demo Enterprise Collective A",
+      shg_name: "Mahila Shakti Bachat Gat",
       village_area: "Baramati, Pune",
       group_upi_id: "shramvati.shg@upi",
       does_production: false,
@@ -264,7 +264,7 @@ function buildDefaultMockProfiles(): Record<string, ProfileMeResponse> {
       daily_hours: 7,
       available_for_orders: true,
       upi_id: "member.a@upi",
-      shg_name: "Demo Enterprise Collective A",
+      shg_name: "Mahila Shakti Bachat Gat",
       village_area: "Baramati, Pune",
       group_upi_id: "shramvati.shg@upi",
       does_production: true,
@@ -284,7 +284,7 @@ function buildDefaultMockProfiles(): Record<string, ProfileMeResponse> {
       daily_hours: 4.5,
       available_for_orders: true,
       upi_id: "checker.demo@upi",
-      shg_name: "Demo Enterprise Collective A",
+      shg_name: "Mahila Shakti Bachat Gat",
       village_area: "Baramati, Pune",
       group_upi_id: "shramvati.shg@upi",
       does_production: false,
@@ -297,7 +297,7 @@ function buildDefaultMockProfiles(): Record<string, ProfileMeResponse> {
       group_id: "11111111-1111-4111-8111-000000000001",
       role: "buyer",
       canonical_role: "buyer",
-      display_name: "Buyer (Demo)",
+      display_name: "Ananya Deshmukh",
       phone: "9823011299",
       profile_completed: true,
       skills: [],
@@ -310,11 +310,11 @@ function buildDefaultMockProfiles(): Record<string, ProfileMeResponse> {
       does_production: false,
       inspection_specialties: [],
       invite_codes: {},
-      business_name: "Sahyadri Institutional Buyers",
-      email: "procurement@sahyadri.example",
+      business_name: "Sahyadri Retail & Gifting",
+      email: "ananya@sahyadriretail.example",
       delivery_address: "MG Road, Shivajinagar, Pune, Maharashtra 411005",
       gst_number: "",
-      saved_shg_slugs: ["demo-enterprise-collective-a"],
+      saved_shg_slugs: ["mahila-shakti-bachat-gat"],
       buyer_stats: {
         active_orders: 0,
         total_orders: 0,
@@ -339,7 +339,7 @@ function buildDefaultMockProfiles(): Record<string, ProfileMeResponse> {
       daily_hours: 7,
       available_for_orders: true,
       upi_id: "member.b@upi",
-      shg_name: "Demo Enterprise Collective A",
+      shg_name: "Mahila Shakti Bachat Gat",
       village_area: "Baramati, Pune",
       group_upi_id: "shramvati.shg@upi",
       does_production: true,
@@ -363,7 +363,7 @@ function buildDefaultMockProfiles(): Record<string, ProfileMeResponse> {
       daily_hours: 4.5,
       available_for_orders: true,
       upi_id: "member.c@upi",
-      shg_name: "Demo Enterprise Collective A",
+      shg_name: "Mahila Shakti Bachat Gat",
       village_area: "Baramati, Pune",
       group_upi_id: "shramvati.shg@upi",
       does_production: true,
@@ -387,7 +387,7 @@ function buildDefaultMockProfiles(): Record<string, ProfileMeResponse> {
       daily_hours: 7,
       available_for_orders: true,
       upi_id: "member.d@upi",
-      shg_name: "Demo Enterprise Collective A",
+      shg_name: "Mahila Shakti Bachat Gat",
       village_area: "Baramati, Pune",
       group_upi_id: "shramvati.shg@upi",
       does_production: true,
@@ -2319,7 +2319,7 @@ export const apiClient = {
             : roleKey === "member"
             ? "SHG Member (Demo)"
             : roleKey === "buyer"
-            ? "Buyer (Demo)"
+            ? "Ananya Deshmukh"
             : "Quality Checker (Demo)",
         profileCompleted: true,
       };
@@ -3036,6 +3036,40 @@ export const apiClient = {
       };
       writeMockProfilesMap(profilesMap);
 
+      // Auto-publish newly created SHG into mock storefront directory
+      if (typeof window !== "undefined") {
+        try {
+          const slug = cleanGroup
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/^-+|-+$/g, "") || `shg-${groupId.slice(0, 6)}`;
+          const raw = window.localStorage.getItem("shramvati_mock_storefronts_v1");
+          const existing: Array<{
+            id: string;
+            name: string;
+            slug: string;
+            village_area?: string;
+            group_upi_id?: string | null;
+            member_count?: number;
+            active_items?: number;
+          }> = raw ? JSON.parse(raw) : [];
+          if (!existing.some((s) => s.id === groupId)) {
+            existing.push({
+              id: groupId,
+              name: cleanGroup,
+              slug,
+              village_area: "",
+              group_upi_id: null,
+              member_count: 1,
+              active_items: 0,
+            });
+            window.localStorage.setItem("shramvati_mock_storefronts_v1", JSON.stringify(existing));
+          }
+        } catch {
+          // Ignore storage errors
+        }
+      }
+
       return {
         group_id: groupId,
         group_name: cleanGroup,
@@ -3118,6 +3152,87 @@ export const apiClient = {
           ...opts,
         }
       );
+    } catch (err) {
+      if (isOfflineOrTransientError(err)) {
+        return runMock();
+      }
+      throw err;
+    }
+  },
+
+  registerBuyerAccount: async (input: {
+    display_name: string;
+    phone: string;
+    business_name?: string;
+    delivery_address?: string;
+    email?: string;
+    preferred_language?: string;
+  }): Promise<AuthSessionResponse> => {
+    const cleanName = input.display_name.trim();
+    const digits = input.phone.replace(/\D/g, "");
+    const tenDigit =
+      digits.length === 12 && digits.startsWith("91") ? digits.slice(2) : digits.slice(-10);
+    const runMock = (): AuthSessionResponse => {
+      const profilesMap = readMockProfilesMap();
+      const existing = Object.values(profilesMap).find(
+        (p) => p.role === "buyer" && (p.phone || "").replace(/\D/g, "").slice(-10) === tenDigit
+      );
+      const userId = existing?.user_id ?? `buyer-${Date.now()}`;
+      const buyerGroupId = "00000000-0000-4000-8000-000000000000";
+      const now = new Date().toISOString();
+      profilesMap[userId] = {
+        user_id: userId,
+        group_id: buyerGroupId,
+        role: "buyer",
+        canonical_role: "buyer",
+        display_name: cleanName || existing?.display_name || "Buyer",
+        phone: tenDigit,
+        profile_completed: Boolean(input.business_name?.trim() || input.delivery_address?.trim()),
+        skills: [],
+        daily_hours: 0,
+        available_for_orders: false,
+        upi_id: null,
+        shg_name: "",
+        village_area: "",
+        group_upi_id: null,
+        does_production: false,
+        inspection_specialties: [],
+        invite_codes: {},
+        business_name: input.business_name?.trim() || existing?.business_name || "",
+        email: input.email?.trim() || existing?.email || null,
+        delivery_address: input.delivery_address?.trim() || existing?.delivery_address || "",
+        gst_number: existing?.gst_number ?? null,
+        saved_shg_slugs: existing?.saved_shg_slugs ?? [],
+        updated_at: now,
+      };
+      writeMockProfilesMap(profilesMap);
+      return {
+        accessToken: `demo.${userId}.buyer`,
+        tokenType: "bearer",
+        expiresIn: 86400,
+        memberId: userId,
+        groupId: buyerGroupId,
+        role: "buyer",
+        displayName: profilesMap[userId].display_name,
+        profileCompleted: profilesMap[userId].profile_completed,
+      };
+    };
+
+    if (isMockModeEnabled()) {
+      return runMock();
+    }
+    try {
+      return await apiRequest<AuthSessionResponse>("/api/auth/buyer/register", {
+        method: "POST",
+        body: {
+          display_name: cleanName,
+          phone: tenDigit,
+          business_name: input.business_name?.trim() ?? "",
+          delivery_address: input.delivery_address?.trim() ?? "",
+          email: input.email?.trim() || undefined,
+          preferred_language: input.preferred_language ?? "en",
+        },
+      });
     } catch (err) {
       if (isOfflineOrTransientError(err)) {
         return runMock();
@@ -3381,7 +3496,7 @@ export const apiClient = {
             : canonicalRole === "checker"
             ? "Quality Checker (Demo)"
             : canonicalRole === "buyer"
-            ? "Buyer (Demo)"
+            ? "Ananya Deshmukh"
             : "SHG Member (Demo)",
         phone: null,
         profile_completed: true,
@@ -3389,7 +3504,7 @@ export const apiClient = {
         daily_hours: canonicalRole === "buyer" ? 0 : 4.5,
         available_for_orders: canonicalRole !== "buyer",
         upi_id: null,
-        shg_name: canonicalRole === "buyer" ? "" : (grpState?.groupName ?? "Demo Enterprise Collective A"),
+        shg_name: canonicalRole === "buyer" ? "" : (grpState?.groupName ?? "Mahila Shakti Bachat Gat"),
         village_area: "",
         group_upi_id: canonicalRole === "buyer" ? null : "shramvati.shg@upi",
         does_production: canonicalRole === "member",

@@ -1,6 +1,6 @@
 import type { Locale } from "./i18n";
 
-export type LoginRoleSubMode = "direct" | "create_shg" | "invite";
+export type LoginRoleSubMode = "direct" | "create_shg" | "invite" | "create_buyer";
 
 export interface InviteOnboardingCopy {
   loginTabs: {
@@ -421,7 +421,12 @@ export function resolveSubModeForRoleSwitch(
       ? "create_shg"
       : "direct";
   }
-  if (previousRole === "leader") {
+  if (nextRole === "buyer") {
+    return previousRole === "buyer" && currentSubMode === "create_buyer"
+      ? "create_buyer"
+      : "direct";
+  }
+  if (previousRole === "leader" || previousRole === "buyer") {
     return "direct";
   }
   return currentSubMode === "invite" ? "invite" : "direct";

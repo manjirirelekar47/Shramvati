@@ -140,7 +140,7 @@ export default function BuyerReceivablesPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <LeaderOrdersSubTabs />
 
       <div className="space-y-1.5">

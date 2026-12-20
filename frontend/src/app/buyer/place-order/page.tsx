@@ -10,9 +10,17 @@ import {
   ShoppingBag,
   Sparkles,
 } from "lucide-react";
+import { ReferencePhotoField } from "@/components/marketplace/ReferencePhotoField";
+import { apiClient } from "@/lib/api";
 import { getBuyerCopy } from "@/lib/buyer-i18n";
 import { useI18n } from "@/lib/i18n";
 import { marketplaceApi } from "@/lib/marketplace-api";
+import {
+  getProductCategoryLabel,
+  PRODUCT_CATEGORY_CODES,
+  type ProductCategoryCode,
+  resolveCategoryForSubmit,
+} from "@/lib/product-categories";
 import { useRole } from "@/lib/role-context";
 import type { IncomingOrderRequest, PublicShgSummary } from "@/types/api";
 
@@ -23,7 +31,7 @@ function defaultDeadlineIso(daysAhead = 14): string {
 
 export default function BuyerPlaceOrderPage() {
   const { locale } = useI18n();
-  const { role, userProfile } = useRole();
+  const { role, userProfile, setUserProfile } = useRole();
   const allCopy = useMemo(() => getBuyerCopy(locale), [locale]);
   const copy = allCopy.placeOrder;
   const sfCopy = allCopy.storefront;
@@ -31,7 +39,8 @@ export default function BuyerPlaceOrderPage() {
   const [groups, setGroups] = useState<PublicShgSummary[]>([]);
   const [shgSlug, setShgSlug] = useState("");
   const [item, setItem] = useState("");
-  const [category, setCategory] = useState<"garments" | "food" | "handicrafts">("garments");
+  const [category, setCategory] = useState<ProductCategoryCode>("garments");
+  const [customCategory, setCustomCategory] = useState("");
   const [quantity, setQuantity] = useState(50);
   const [deadline, setDeadline] = useState("");
   const [budget, setBudget] = useState("");
@@ -39,7 +48,7 @@ export default function BuyerPlaceOrderPage() {
   const [contactInput, setContact] = useState<string | null>(null);
   const [deliveryAddressInput, setDeliveryAddress] = useState<string | null>(null);
   const buyerName = buyerNameInput ?? userProfile?.display_name ?? "";
-  const contact = contactInput ?? userProfile?.phone ?? userProfile?.email ?? "";
+  const contact = contactInput ?? (userProfile?.phone || userProfile?.email || "");
   const deliveryAddress = deliveryAddressInput ?? userProfile?.delivery_address ?? "";
   const [photoUrl, setPhotoUrl] = useState("");
   const [notes, setNotes] = useState("");
@@ -58,11 +67,19 @@ export default function BuyerPlaceOrderPage() {
       setGroups(list);
       if (list.length > 0) setShgSlug((prev) => prev || list[0].slug);
     }).catch(() => {});
+    if (role === "buyer") {
+      apiClient
+        .getMyProfile({ role: "buyer", locale })
+        .then((fresh) => {
+          if (active) setUserProfile(fresh);
+        })
+        .catch(() => {});
+    }
     return () => {
       active = false;
       window.clearTimeout(id);
     };
-  }, []);
+  }, [locale, role, setUserProfile]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,12 +87,13 @@ export default function BuyerPlaceOrderPage() {
     setBusy(true);
     setError(null);
     try {
+      const resolvedCategory = resolveCategoryForSubmit(category, customCategory);
       const created = await marketplaceApi.submitIncomingOrder(
         {
           order_source: "direct_app",
           shg_slug: shgSlug,
           item: item.trim(),
-          category,
+          category: resolvedCategory,
           quantity,
           target_deadline: deadline,
           budget: budget.trim() || undefined,
@@ -109,7 +127,7 @@ export default function BuyerPlaceOrderPage() {
 
           <div className="mt-5 space-y-2 rounded-2xl bg-white/80 p-4 text-xs text-ink-plum">
             <p className="font-bold">
-              {submitted.item} · {submitted.quantity} units ({submitted.category})
+              {submitted.item} · {submitted.quantity} units ({getProductCategoryLabel(submitted.category, allCopy.categories)})
             </p>
             <p className="inline-flex items-center gap-1.5 font-semibold text-accent-terracotta">
               <Sparkles className="size-3.5" aria-hidden="true" />
@@ -206,14 +224,33 @@ export default function BuyerPlaceOrderPage() {
             <select
               id="po-cat"
               value={category}
-              onChange={(e) => setCategory(e.target.value as "garments" | "food" | "handicrafts")}
+              onChange={(e) => setCategory(e.target.value as ProductCategoryCode)}
               className="h-11 w-full rounded-xl border border-border-warm bg-white px-3 text-sm text-ink-plum focus:border-accent-terracotta focus:outline-none"
             >
-              <option value="garments">{allCopy.categories.garments}</option>
-              <option value="food">{allCopy.categories.food}</option>
-              <option value="handicrafts">{allCopy.categories.handicrafts}</option>
+              {PRODUCT_CATEGORY_CODES.map((code) => (
+                <option key={code} value={code}>
+                  {allCopy.categories[code]}
+                </option>
+              ))}
             </select>
           </div>
+
+          {category === "other" && (
+            <div className="space-y-1.5 sm:col-span-2">
+              <label htmlFor="po-custom-cat" className="block text-xs font-semibold text-ink-plum">
+                {allCopy.customCategoryLabel} *
+              </label>
+              <input
+                id="po-custom-cat"
+                type="text"
+                required
+                value={customCategory}
+                onChange={(e) => setCustomCategory(e.target.value)}
+                placeholder={allCopy.customCategoryPlaceholder}
+                className="h-11 w-full rounded-xl border border-border-warm bg-white px-3 text-sm text-ink-plum focus:border-accent-terracotta focus:outline-none"
+              />
+            </div>
+          )}
 
           <div className="space-y-1.5">
             <label htmlFor="po-qty" className="block text-xs font-semibold text-ink-plum">
@@ -302,19 +339,15 @@ export default function BuyerPlaceOrderPage() {
             />
           </div>
 
-          <div className="space-y-1.5 sm:col-span-2">
-            <label htmlFor="po-photo" className="block text-xs font-semibold text-ink-plum">
-              {sfCopy.photoUrlLabel}
-            </label>
-            <input
-              id="po-photo"
-              type="url"
-              value={photoUrl}
-              onChange={(e) => setPhotoUrl(e.target.value)}
-              placeholder="https://..."
-              className="h-11 w-full rounded-xl border border-border-warm bg-white px-3 text-sm text-ink-plum focus:border-accent-terracotta focus:outline-none"
-            />
-          </div>
+          <ReferencePhotoField
+            idPrefix="po"
+            value={photoUrl}
+            onChange={setPhotoUrl}
+            urlLabel={sfCopy.photoUrlLabel}
+            uploadLabel={sfCopy.uploadPhotoLabel}
+            removeLabel={sfCopy.removePhotoBtn}
+            hintLabel={sfCopy.photoUploadHint}
+          />
 
           <div className="space-y-1.5 sm:col-span-2">
             <label htmlFor="po-notes" className="block text-xs font-semibold text-ink-plum">
