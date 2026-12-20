@@ -26,13 +26,13 @@ import {
   Wallet,
   X,
 } from "lucide-react";
+import { TourRoleAvatar } from "@/components/tour/TourRoleAvatar";
 import { useI18n } from "@/lib/i18n";
 import { useReadAloud } from "@/lib/read-aloud-context";
 import { normalizePathname } from "@/lib/role-access";
 import { useTour } from "@/lib/tour-context";
 import {
   TOUR_CHROME_COPY,
-  TOUR_ROLE_PORTRAIT,
   type TourStepDefinition,
 } from "@/lib/tour-data";
 import { cn } from "@/lib/utils";
@@ -596,18 +596,18 @@ export function SpotlightTourOverlay() {
             <div className="flex min-w-0 items-center gap-2">
               {currentStep.nextHandoffRole ? (
                 <span className="flex shrink-0 items-center gap-1">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={TOUR_ROLE_PORTRAIT[currentStep.ownerRole]}
+                  <TourRoleAvatar
+                    role={currentStep.ownerRole}
                     alt={chromeCopy.roleLabels[currentStep.ownerRole]}
-                    className="size-6 rounded-full border border-border-warm object-cover object-top"
+                    className="size-6 border border-border-warm"
+                    iconClassName="size-3.5"
                   />
                   <ArrowRight className="size-3 text-accent-terracotta" aria-hidden="true" />
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={TOUR_ROLE_PORTRAIT[currentStep.nextHandoffRole]}
+                  <TourRoleAvatar
+                    role={currentStep.nextHandoffRole}
                     alt={chromeCopy.roleLabels[currentStep.nextHandoffRole]}
-                    className="size-6 rounded-full border border-border-warm object-cover object-top"
+                    className="size-6 border border-border-warm"
+                    iconClassName="size-3.5"
                   />
                 </span>
               ) : (

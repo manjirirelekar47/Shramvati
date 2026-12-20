@@ -192,7 +192,7 @@ export function PreLoginIntroModal() {
               <div className="flex flex-col items-center rounded-xl border border-border-warm bg-surface-ivory p-2 shadow-2xs">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={TOUR_ROLE_PORTRAIT.leader}
+                  src={TOUR_ROLE_PORTRAIT.leader ?? ""}
                   alt={chromeCopy.roleLabels.leader}
                   className="h-20 w-full rounded-lg object-contain"
                 />
@@ -209,7 +209,7 @@ export function PreLoginIntroModal() {
               <div className="flex flex-col items-center rounded-xl border border-border-warm bg-surface-ivory p-2 shadow-2xs">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={TOUR_ROLE_PORTRAIT.member}
+                  src={TOUR_ROLE_PORTRAIT.member ?? ""}
                   alt={chromeCopy.roleLabels.member}
                   className="h-20 w-full rounded-lg object-contain"
                 />
@@ -221,7 +221,7 @@ export function PreLoginIntroModal() {
               <div className="flex flex-col items-center rounded-xl border border-border-warm bg-surface-ivory p-2 shadow-2xs">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={TOUR_ROLE_PORTRAIT.checker}
+                  src={TOUR_ROLE_PORTRAIT.checker ?? ""}
                   alt={chromeCopy.roleLabels.checker}
                   className="h-20 w-full rounded-lg object-contain"
                 />

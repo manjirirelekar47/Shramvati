@@ -13,14 +13,23 @@ export function getTourProgressStorageKey(role: string | CanonicalRole): string 
   return `shramvati_tour_progress_${normalizeRoleKey(role)}_v1`;
 }
 
-export const TOUR_ROLE_PORTRAIT: Record<CanonicalRole, string> = {
+export const TOUR_ROLE_PORTRAIT: Record<CanonicalRole, string | null> = {
   leader: "/images/tour/role-leader.webp",
   member: "/images/tour/role-member.webp",
   checker: "/images/tour/role-qc.webp",
-  buyer: "/images/tour/role-member.webp",
+  buyer: null,
 };
 
 export const TOUR_WELCOME_HERO_IMAGE = "/images/tour/welcome-hero.webp";
+export const TOUR_BUYER_HERO_IMAGE = "/images/buyer-tour-banner.png";
+
+export function getTourWelcomeHeroImage(
+  role: string | CanonicalRole | null | undefined
+): string {
+  return normalizeRoleKey(role) === "buyer"
+    ? TOUR_BUYER_HERO_IMAGE
+    : TOUR_WELCOME_HERO_IMAGE;
+}
 
 export interface PreLoginOptionCardCopy {
   id: "demo" | "create";

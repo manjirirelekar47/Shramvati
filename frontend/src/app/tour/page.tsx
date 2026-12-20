@@ -30,13 +30,13 @@ import { usePageReadAloud } from "@/lib/read-aloud-context";
 import { canRoleAccessPath, type CanonicalRole } from "@/lib/role-access";
 import { useRole } from "@/lib/role-context";
 import { useTour } from "@/lib/tour-context";
+import { TourRoleAvatar } from "@/components/tour/TourRoleAvatar";
 import {
   BUYER_JOURNEY_STRIP,
   getAccessibleTourRolesForRole,
   ORDER_JOURNEY_STRIP,
   ROLE_DIRECTORY_CARDS,
   TOUR_CHROME_COPY,
-  TOUR_ROLE_PORTRAIT,
   type OrderJourneyStage,
 } from "@/lib/tour-data";
 import { TOUR_PAGE_COPY } from "@/lib/tour-page-i18n";
@@ -216,11 +216,11 @@ export default function TourPage() {
                 </div>
 
                 <div className="flex items-center gap-1.5 rounded-full bg-canvas-peach px-2.5 py-1">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={TOUR_ROLE_PORTRAIT[stage.role]}
+                  <TourRoleAvatar
+                    role={stage.role}
                     alt={chromeCopy.roleLabels[stage.role]}
-                    className="size-5 rounded-full object-cover object-top"
+                    className="size-5"
+                    iconClassName="size-3"
                   />
                   <span className="text-[11px] font-semibold text-ink-plum">
                     {chromeCopy.roleLabels[stage.role]}
@@ -287,12 +287,12 @@ export default function TourPage() {
                       : "text-ink-plum hover:bg-canvas-peach"
                   )}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={TOUR_ROLE_PORTRAIT[r]}
+                  <TourRoleAvatar
+                    role={r}
                     alt=""
-                    aria-hidden="true"
-                    className="size-5 rounded-full object-cover object-top"
+                    ariaHidden
+                    className="size-5"
+                    iconClassName="size-3"
                   />
                   <span>{chromeCopy.roleLabels[r]}</span>
                 </button>

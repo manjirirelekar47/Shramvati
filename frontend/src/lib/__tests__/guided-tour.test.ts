@@ -7,6 +7,7 @@ import {
   getResumeStepIndex,
   getTourProgressStorageKey,
   getTourStepsForRole,
+  getTourWelcomeHeroImage,
   getWelcomeSeenStorageKey,
   LOGIN_SPOTLIGHT_STEPS,
   LOGIN_TOUR_HELP_COPY,
@@ -14,6 +15,7 @@ import {
   ORDER_JOURNEY_STRIP,
   PRELOGIN_INTRO_COPY,
   ROLE_DIRECTORY_CARDS,
+  TOUR_BUYER_HERO_IMAGE,
   TOUR_CHROME_COPY,
   TOUR_ROLE_PORTRAIT,
   TOUR_WELCOME_HERO_IMAGE,
@@ -195,9 +197,15 @@ describe("SHRAMVATI Guided Tour & /tour Visual Journey", () => {
     expect(LOGIN_SPOTLIGHT_STEPS[0].copy.hi.description).toContain("खरीदार");
 
     expect(TOUR_WELCOME_HERO_IMAGE).toBe("/images/tour/welcome-hero.webp");
+    expect(TOUR_BUYER_HERO_IMAGE).toBe("/images/buyer-tour-banner.png");
+    expect(getTourWelcomeHeroImage("buyer")).toBe("/images/buyer-tour-banner.png");
+    expect(getTourWelcomeHeroImage("leader")).toBe("/images/tour/welcome-hero.webp");
+    expect(getTourWelcomeHeroImage("member")).toBe("/images/tour/welcome-hero.webp");
+    expect(getTourWelcomeHeroImage("checker")).toBe("/images/tour/welcome-hero.webp");
     expect(TOUR_ROLE_PORTRAIT.leader).toBe("/images/tour/role-leader.webp");
     expect(TOUR_ROLE_PORTRAIT.member).toBe("/images/tour/role-member.webp");
     expect(TOUR_ROLE_PORTRAIT.checker).toBe("/images/tour/role-qc.webp");
+    expect(TOUR_ROLE_PORTRAIT.buyer).toBeNull();
     expect(ORDER_JOURNEY_STRIP).toHaveLength(7);
 
     for (const locale of ["en", "mr", "hi"] as const) {
