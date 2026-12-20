@@ -72,7 +72,7 @@ export function ModulePlaceholder({ routeHref }: ModulePlaceholderProps) {
                 {t.placeholder.ownerLabel}
               </p>
               <p className="mt-1 text-base font-semibold text-ink-plum">
-                {routeMeta?.owner ?? "UNNATI Team"}
+                {routeMeta?.owner ?? "SHRAMVATI Team"}
               </p>
             </div>
             <div>

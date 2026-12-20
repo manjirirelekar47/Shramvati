@@ -51,23 +51,23 @@ import type {
   WorkLogInput,
 } from "../types/api";
 
-export const CREATED_ORDERS_STORAGE_KEY = "unnati_created_orders_v1";
-export const BUYER_PAYMENTS_STORAGE_KEY = "unnati_buyer_payments_v1";
-export const PAYOUT_APPROVALS_STORAGE_KEY = "unnati_payout_approvals_v1";
-const WORK_LOGS_STORAGE_KEY = "unnati_work_logs_v1";
-const QUALITY_INSPECTIONS_STORAGE_KEY = "unnati_quality_inspections_v1";
-const COSTING_SNAPSHOTS_STORAGE_KEY = "unnati_costing_snapshots_v1";
-const CREATED_PROPOSALS_STORAGE_KEY = "unnati_created_proposals_v1";
-const PROPOSAL_DECISIONS_STORAGE_KEY = "unnati_proposal_decisions_v1";
-const ALLOCATION_PLANS_STORAGE_KEY = "unnati_allocation_plans_v1";
-const EVIDENCE_PROOFS_STORAGE_KEY = "unnati_evidence_proofs_v1";
-const MOCK_AGENT_EVENTS_STORAGE_KEY = "unnati_agent_events_v1";
-const MOCK_MEMBERS_STORAGE_KEY = "unnati_members_v1";
-const MOCK_REWORK_RESOLVED_STORAGE_KEY = "unnati_rework_resolved_v1";
-const ORDER_COSTING_STORAGE_KEY = "unnati_order_costing_v1";
-const MEMBER_QUALITY_STORAGE_KEY = "unnati_member_quality_v1";
-const PAYOUT_SETTLEMENTS_STORAGE_KEY = "unnati_payout_settlements_v1";
-export const ANNOUNCEMENTS_STORAGE_KEY = "unnati_announcements_v1";
+export const CREATED_ORDERS_STORAGE_KEY = "shramvati_created_orders_v1";
+export const BUYER_PAYMENTS_STORAGE_KEY = "shramvati_buyer_payments_v1";
+export const PAYOUT_APPROVALS_STORAGE_KEY = "shramvati_payout_approvals_v1";
+const WORK_LOGS_STORAGE_KEY = "shramvati_work_logs_v1";
+const QUALITY_INSPECTIONS_STORAGE_KEY = "shramvati_quality_inspections_v1";
+const COSTING_SNAPSHOTS_STORAGE_KEY = "shramvati_costing_snapshots_v1";
+const CREATED_PROPOSALS_STORAGE_KEY = "shramvati_created_proposals_v1";
+const PROPOSAL_DECISIONS_STORAGE_KEY = "shramvati_proposal_decisions_v1";
+const ALLOCATION_PLANS_STORAGE_KEY = "shramvati_allocation_plans_v1";
+const EVIDENCE_PROOFS_STORAGE_KEY = "shramvati_evidence_proofs_v1";
+const MOCK_AGENT_EVENTS_STORAGE_KEY = "shramvati_agent_events_v1";
+const MOCK_MEMBERS_STORAGE_KEY = "shramvati_members_v1";
+const MOCK_REWORK_RESOLVED_STORAGE_KEY = "shramvati_rework_resolved_v1";
+const ORDER_COSTING_STORAGE_KEY = "shramvati_order_costing_v1";
+const MEMBER_QUALITY_STORAGE_KEY = "shramvati_member_quality_v1";
+const PAYOUT_SETTLEMENTS_STORAGE_KEY = "shramvati_payout_settlements_v1";
+export const ANNOUNCEMENTS_STORAGE_KEY = "shramvati_announcements_v1";
 
 export interface StoredOrderCostMetrics {
   orderId: string;
@@ -133,7 +133,7 @@ function readMockProfileUpiLookup(): Record<string, string | null> {
     out[id] = meta.upiId;
   }
   const profiles = readJson<Record<string, { user_id?: string; upi_id?: string | null }>>(
-    "unnati_mock_profiles_v1",
+    "shramvati_mock_profiles_v1",
     {}
   );
   for (const p of Object.values(profiles)) {
@@ -144,7 +144,7 @@ function readMockProfileUpiLookup(): Record<string, string | null> {
   return out;
 }
 
-export const MOCK_DISPUTES_STORAGE_KEY = "unnati_mock_disputes_v1";
+export const MOCK_DISPUTES_STORAGE_KEY = "shramvati_mock_disputes_v1";
 
 export function readMockDisputesMap(): Record<string, DisputeRecord[]> {
   return readJson<Record<string, DisputeRecord[]>>(MOCK_DISPUTES_STORAGE_KEY, {});

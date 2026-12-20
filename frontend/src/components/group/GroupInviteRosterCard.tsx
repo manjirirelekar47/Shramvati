@@ -86,8 +86,8 @@ export function GroupInviteRosterCard() {
     return null;
   }
 
-  const qcCode = data?.inviteCodes?.quality_checker || "UNNATI-QC-482";
-  const memCode = data?.inviteCodes?.member || "UNNATI-MEM-482";
+  const qcCode = data?.inviteCodes?.quality_checker || "SHRAMVATI-QC-482";
+  const memCode = data?.inviteCodes?.member || "SHRAMVATI-MEM-482";
   const groupName = data?.groupName || "Savitribai Mahila Bachat Gat";
   const loginUrl =
     isClientHydrated && typeof window !== "undefined"

@@ -19,7 +19,7 @@ export const LOCALE_OPTIONS: LocaleOption[] = [
 
 const dictionaries = {
   en: {
-    brandName: "UNNATI",
+    brandName: "SHRAMVATI",
     brandTagline: "Organised Bulk Orders for Women’s Self-Help Groups",
     mockModeBadge: "Demo Mode",
     liveModeBadge: "Live",
@@ -83,7 +83,7 @@ const dictionaries = {
       },
       andMoreDesc:
         "Any product your group produces — with flexible units like kg, litres, jars, packs, sets, or pieces.",
-      howTitle: "How UNNATI works",
+      howTitle: "How SHRAMVATI works",
       howSubtitle:
         "Four simple steps from a buyer’s enquiry to group-approved pay.",
       steps: [
@@ -112,7 +112,7 @@ const dictionaries = {
             "Show every member why they got their amount in plain words, then release pay only after group approval.",
         },
       ],
-      pillarsTitle: "The Four Pillars of UNNATI",
+      pillarsTitle: "The Four Pillars of SHRAMVATI",
       pillarsSubtitle:
         "Suggested prices and plans stay transparent — your group makes every final call.",
       pillars: [
@@ -160,12 +160,12 @@ const dictionaries = {
       statusBadge: "Workspace Ready",
       comingSoonTitle: "Ready for feature integration",
       comingSoonBody:
-        "This screen shares the UNNATI theme, language switcher, role switcher, and API client.",
+        "This screen shares the SHRAMVATI theme, language switcher, role switcher, and API client.",
       backToOverview: "Back to Home",
     },
   },
   mr: {
-    brandName: "उन्नती",
+    brandName: "श्रमवती",
     brandTagline: "महिला बचत गटांसाठी एकत्रित ऑर्डर मंच",
     mockModeBadge: "डेमो मोड",
     liveModeBadge: "लाइव्ह",
@@ -229,7 +229,7 @@ const dictionaries = {
       },
       andMoreDesc:
         "तुमचा गट जे बनवतो ते सर्व — किलो, लिटर, बरण्या, पॅकेट्स, सेट किंवा नग अशा सोप्या मोजमापांसह.",
-      howTitle: "उन्नती कसे काम करते",
+      howTitle: "श्रमवती कसे काम करते",
       howSubtitle: "ऑर्डर आल्यापासून गटाने मंजूर केलेल्या पेमेंटपर्यंत चार सोपे टप्पे.",
       steps: [
         {
@@ -257,7 +257,7 @@ const dictionaries = {
             "प्रत्येक सदस्याला मिळालेल्या रकमेचे सोपे कारण दाखवा आणि गटाच्या संमतीने पेमेंट द्या.",
         },
       ],
-      pillarsTitle: "उन्नतीचे चार आधारस्तंभ",
+      pillarsTitle: "श्रमवतीचे चार आधारस्तंभ",
       pillarsSubtitle: "सर्व हिशोब पारदर्शक राहतात — अंतिम निर्णय नेहमी तुमचा गट घेतो.",
       pillars: [
         {
@@ -303,12 +303,12 @@ const dictionaries = {
       statusBadge: "तयार",
       comingSoonTitle: "विभाग जोडण्यासाठी तयार आहे",
       comingSoonBody:
-        "हा विभाग उन्नतीची मांडणी, भाषा निवड, भूमिका बदल आणि API जोडणी वापरतो.",
+        "हा विभाग श्रमवतीची मांडणी, भाषा निवड, भूमिका बदल आणि API जोडणी वापरतो.",
       backToOverview: "मुख्य पानावर जा",
     },
   },
   hi: {
-    brandName: "उन्नति",
+    brandName: "श्रमवती",
     brandTagline: "महिला स्वयं सहायता समूहों के लिए संगठित ऑर्डर मंच",
     mockModeBadge: "डेमो मोड",
     liveModeBadge: "लाइव",
@@ -372,7 +372,7 @@ const dictionaries = {
       },
       andMoreDesc:
         "आपका समूह जो भी बनाए — किलो, लीटर, जार, पैकेट, सेट या पीस जैसी लचीली इकाइयों के साथ।",
-      howTitle: "उन्नति कैसे काम करता है",
+      howTitle: "श्रमवती कैसे काम करता है",
       howSubtitle: "ऑर्डर मिलने से लेकर समूह द्वारा स्वीकृत भुगतान तक चार आसान कदम।",
       steps: [
         {
@@ -400,7 +400,7 @@ const dictionaries = {
             "हर सदस्य को आसान भाषा में उनकी कमाई बताएं और समूह की सहमति के बाद भुगतान जारी करें।",
         },
       ],
-      pillarsTitle: "उन्नति के चार स्तंभ",
+      pillarsTitle: "श्रमवती के चार स्तंभ",
       pillarsSubtitle: "हर हिसाब पारदर्शी रहता है — अंतिम फैसला हमेशा आपका समूह लेता है।",
       pillars: [
         {
@@ -446,7 +446,7 @@ const dictionaries = {
       statusBadge: "तैयार",
       comingSoonTitle: "एकीकरण के लिए तैयार",
       comingSoonBody:
-        "यह पेज साझा उन्नति थीम, भाषा स्विचर, भूमिका स्विचर और API क्लाइंट से जुड़ा है।",
+        "यह पेज साझा श्रमवती थीम, भाषा स्विचर, भूमिका स्विचर और API क्लाइंट से जुड़ा है।",
       backToOverview: "मुख्य पृष्ठ पर जाएं",
     },
   },
@@ -460,7 +460,7 @@ interface I18nContextValue {
   t: TranslationDictionary;
 }
 
-const STORAGE_KEY = "unnati_locale";
+const STORAGE_KEY = "shramvati_locale";
 
 function isValidLocale(value: string): value is Locale {
   return value === "en" || value === "mr" || value === "hi";

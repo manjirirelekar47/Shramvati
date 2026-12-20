@@ -1,4 +1,4 @@
-"""Unit and 15-pair retrieval evaluation tests for UNNATI RAG pipeline."""
+"""Unit and 15-pair retrieval evaluation tests for SHRAMVATI RAG pipeline."""
 
 from __future__ import annotations
 
@@ -114,7 +114,7 @@ def test_rag_15_pair_evaluation_harness(tmp_path: Path) -> None:
     assert summary["keyword_match_rate"] >= 0.85
 
 
-def test_rag_natural_unnati_questions_succeed_in_mock_mode() -> None:
+def test_rag_natural_shramvati_questions_succeed_in_mock_mode() -> None:
     store = build_seeded_rag_store(mock_mode=True)
     for query in (
         "what is quality check",

@@ -31,7 +31,7 @@ export function buildPayoutSlipCsv(
           slip.orderCode ?? "",
           slip.title,
           slip.buyerName ?? "",
-          slip.shgName ?? "UNNATI Women SHG",
+          slip.shgName ?? "SHRAMVATI Women SHG",
           line.label,
           line.value.replace(/[^\d.,-]/g, "") || line.value,
         ])
@@ -43,7 +43,7 @@ export function buildPayoutSlipCsv(
         slip.orderCode ?? "",
         slip.title,
         slip.buyerName ?? "",
-        slip.shgName ?? "UNNATI Women SHG",
+        slip.shgName ?? "SHRAMVATI Women SHG",
         slip.quantitySummary,
         slip.totalAmountInr,
       ])
@@ -279,8 +279,8 @@ export function buildSlipPdfLines(slip: ShareSlipData): {
 } {
   if (slip.kind === "quote") {
     return {
-      title: `UNNATI Buyer Quote - ${slip.orderCode || slip.title}`,
-      subtitle: `Buyer: ${slip.buyerName || "Buyer"} | Group: ${slip.shgName || "UNNATI SHG"}`,
+      title: `SHRAMVATI Buyer Quote - ${slip.orderCode || slip.title}`,
+      subtitle: `Buyer: ${slip.buyerName || "Buyer"} | Group: ${slip.shgName || "SHRAMVATI SHG"}`,
       lines: [
         `Quantity: ${slip.quantitySummary}`,
         ...slip.lines.map((l) => `${l.label}: ${l.value}`),
@@ -291,7 +291,7 @@ export function buildSlipPdfLines(slip: ShareSlipData): {
     };
   }
   return {
-    title: `UNNATI Member Payout Slip - ${slip.memberName}`,
+    title: `SHRAMVATI Member Payout Slip - ${slip.memberName}`,
     subtitle: `Order: ${slip.orderTitle}${slip.orderCode ? ` (${slip.orderCode})` : ""}`,
     lines: [
       `Task: ${slip.taskName}`,
@@ -342,7 +342,7 @@ export function buildOrderPayrollPdfLines(orders: OrderPayoutSummary[]): {
     }
   }
   return {
-    title: "UNNATI Collective SHG Payroll Sheet",
+    title: "SHRAMVATI Collective SHG Payroll Sheet",
     subtitle: firstTitle,
     lines,
   };

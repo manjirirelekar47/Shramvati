@@ -1,4 +1,4 @@
-"""Deterministic skill- and capacity-aware work allocation engine for UNNATI."""
+"""Deterministic skill- and capacity-aware work allocation engine for SHRAMVATI."""
 
 from __future__ import annotations
 

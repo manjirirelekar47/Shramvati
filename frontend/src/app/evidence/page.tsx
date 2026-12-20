@@ -73,7 +73,7 @@ interface SavedEvidenceItem {
   timestamp: string;
 }
 
-const THUMB_CACHE_KEY = "unnati_evidence_thumb_cache_v1";
+const THUMB_CACHE_KEY = "shramvati_evidence_thumb_cache_v1";
 
 function thumbCacheEntryKey(orderId: string, fileName: string, compressedBytes: number): string {
   return `${orderId}::${fileName}::${compressedBytes}`;

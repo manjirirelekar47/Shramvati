@@ -16,6 +16,7 @@ import {
   setClientDemoSessionMode,
 } from "./api";
 import { toDemoRole } from "./role-access";
+import { readMigratedStorageItem } from "./brand";
 import type { ProfileMeResponse } from "../types/api";
 
 export type DemoRole = "leader" | "member" | "quality_checker";
@@ -56,13 +57,13 @@ interface RoleContextValue {
   canSwitchRole: boolean;
 }
 
-const STORAGE_KEY = "unnati_demo_role";
-const LOGGED_IN_KEY = "unnati_logged_in";
-const LEGACY_SESSION_KEY = "unnati_demo_session";
-const ACCOUNT_NAME_STORAGE_KEY = "unnati_demo_account_name";
-const GROUP_ID_STORAGE_KEY = "unnati_group_id";
-const GROUP_NAME_STORAGE_KEY = "unnati_group_name";
-const INVITE_SESSION_KEY = "unnati_joined_via_invite";
+const STORAGE_KEY = "shramvati_demo_role";
+const LOGGED_IN_KEY = "shramvati_logged_in";
+const LEGACY_SESSION_KEY = "shramvati_demo_session";
+const ACCOUNT_NAME_STORAGE_KEY = "shramvati_demo_account_name";
+const GROUP_ID_STORAGE_KEY = "shramvati_group_id";
+const GROUP_NAME_STORAGE_KEY = "shramvati_group_name";
+const INVITE_SESSION_KEY = "shramvati_joined_via_invite";
 
 function isValidRole(value: string | null): value is DemoRole {
   return value === "leader" || value === "member" || value === "quality_checker";
@@ -89,16 +90,41 @@ function readStoredAuthState(): {
     };
   }
   try {
-    const rawRole = window.localStorage.getItem(STORAGE_KEY);
-    const loggedIn = window.sessionStorage.getItem(LOGGED_IN_KEY) === "true";
+    const rawRole = readMigratedStorageItem(
+      window.localStorage,
+      STORAGE_KEY,
+      "unnati_demo_role"
+    );
+    const loggedIn =
+      readMigratedStorageItem(
+        window.sessionStorage,
+        LOGGED_IN_KEY,
+        "unnati_logged_in"
+      ) === "true";
     const accountName =
-      window.localStorage.getItem(ACCOUNT_NAME_STORAGE_KEY) ?? "";
+      readMigratedStorageItem(
+        window.localStorage,
+        ACCOUNT_NAME_STORAGE_KEY,
+        "unnati_demo_account_name"
+      ) ?? "";
     const groupId =
-      window.localStorage.getItem(GROUP_ID_STORAGE_KEY) || DEFAULT_GROUP_ID;
+      readMigratedStorageItem(
+        window.localStorage,
+        GROUP_ID_STORAGE_KEY,
+        "unnati_group_id"
+      ) || DEFAULT_GROUP_ID;
     const groupName =
-      window.localStorage.getItem(GROUP_NAME_STORAGE_KEY) ?? "";
+      readMigratedStorageItem(
+        window.localStorage,
+        GROUP_NAME_STORAGE_KEY,
+        "unnati_group_name"
+      ) ?? "";
     const joinedViaInvite =
-      window.sessionStorage.getItem(INVITE_SESSION_KEY) === "true";
+      readMigratedStorageItem(
+        window.sessionStorage,
+        INVITE_SESSION_KEY,
+        "unnati_joined_via_invite"
+      ) === "true";
     const hasToken = Boolean(getAuthToken());
     return {
       role: isValidRole(rawRole) ? rawRole : "leader",

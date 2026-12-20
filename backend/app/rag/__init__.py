@@ -1,4 +1,4 @@
-"""UNNATI Retrieval-Augmented Generation (RAG) package."""
+"""SHRAMVATI Retrieval-Augmented Generation (RAG) package."""
 
 from .chunker import DocumentChunk, DocumentInput, chunk_document, count_tokens
 from .embeddings import DEFAULT_EMBEDDING_DIM, cosine_similarity, embed_text, embed_text_local

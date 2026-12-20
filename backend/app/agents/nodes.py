@@ -11,7 +11,7 @@ from typing import Any, TypedDict
 from langchain_core.runnables import RunnableConfig
 
 from app.core.auth import RequestContext
-from app.db.database import UnnatiDatabase, get_db
+from app.db.database import ShramvatiDatabase, get_db
 from app.engines.money import round_money
 from app.llm import LLMGateway, LLMGatewayError, ModelTier, get_llm_gateway
 from app.schemas.api import ProposalDecisionInput
@@ -124,7 +124,7 @@ def _utc_now() -> str:
     )
 
 
-def _get_runtime(config: RunnableConfig | None) -> tuple[UnnatiDatabase, LLMGateway]:
+def _get_runtime(config: RunnableConfig | None) -> tuple[ShramvatiDatabase, LLMGateway]:
     cfg = (config or {}).get("configurable", {})
     db = cfg.get("db") or get_db()
     gateway = cfg.get("gateway") or get_llm_gateway()
@@ -195,7 +195,7 @@ def _call_llm_for_specialist(
         default=str,
     )
     system_prompt = (
-        f"You are the UNNATI '{specialist}' agent assisting Indian Women's Self-Help Groups. "
+        f"You are the SHRAMVATI '{specialist}' agent assisting Indian Women's Self-Help Groups. "
         f"Respond in language '{lang}' ('en' English, 'mr' Marathi Devanagari, 'hi' Hindi Devanagari). "
         "STRICT GROUNDING RULES: "
         "1. Every rupee figure, quantity, percentage, date, task name, and member name MUST come verbatim from the verified tool outputs below. "

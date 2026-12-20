@@ -479,13 +479,13 @@ export function presentAgentEvent(
     category = "routine";
     if (locale === "en") {
       title = "Checked Policy & Buyer Specs";
-      explanation = "Checked UNNATI policy rules and buyer specifications for guidance.";
+      explanation = "Checked SHRAMVATI policy rules and buyer specifications for guidance.";
     } else if (locale === "mr") {
       title = "नियम व खरेदीदार तपशील तपासले";
-      explanation = "मार्गदर्शनासाठी उन्नती नियम आणि खरेदीदार तपशील तपासले.";
+      explanation = "मार्गदर्शनासाठी श्रमवती नियम आणि खरेदीदार तपशील तपासले.";
     } else {
       title = "नीति और खरीदार विवरण जांचे";
-      explanation = "मार्गदर्शन के लिए उन्नति नियम और खरीदार विवरण खोजे गए।";
+      explanation = "मार्गदर्शन के लिए श्रमवती नियम और खरीदार विवरण खोजे गए।";
     }
   } else if (rawToolName === "parse_voice_intake" || rawEventType === "tool_parse_voice_intake") {
     category = "orders";

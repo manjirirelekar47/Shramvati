@@ -1,4 +1,4 @@
-"""Seed data and golden regression scenarios for UNNATI."""
+"""Seed data and golden regression scenarios for SHRAMVATI."""
 
 from __future__ import annotations
 
@@ -121,7 +121,7 @@ SEED_GROUPS: list[dict[str, str]] = [
         "name": "Demo Enterprise Collective A",
         "primary_language": "mr",
         "village_area": "Baramati, Pune",
-        "group_upi_id": "unnati.shg@upi",
+        "group_upi_id": "shramvati.shg@upi",
         "created_at": "2026-11-20T08:00:00Z",
     },
     {

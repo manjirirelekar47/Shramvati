@@ -50,11 +50,11 @@ export function PreLoginIntroModal() {
       setOpen(true);
     };
     checkIntro();
-    window.addEventListener("unnati:replay-intro", checkIntro);
-    window.addEventListener("unnati:open-login-intro", openManually);
+    window.addEventListener("shramvati:replay-intro", checkIntro);
+    window.addEventListener("shramvati:open-login-intro", openManually);
     return () => {
-      window.removeEventListener("unnati:replay-intro", checkIntro);
-      window.removeEventListener("unnati:open-login-intro", openManually);
+      window.removeEventListener("shramvati:replay-intro", checkIntro);
+      window.removeEventListener("shramvati:open-login-intro", openManually);
     };
   }, [mounted]);
 

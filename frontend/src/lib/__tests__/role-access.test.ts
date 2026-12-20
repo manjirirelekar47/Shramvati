@@ -173,9 +173,9 @@ describe("Role-Based Access & Navigation", () => {
     };
 
     try {
-      store.set("unnati_demo_mobile", "9823011223");
-      store.set("unnati_buyer_payments_v1", "{}");
-      store.set("unnati_material_stock_v1", "{}");
+      store.set("shramvati_demo_mobile", "9823011223");
+      store.set("shramvati_buyer_payments_v1", "{}");
+      store.set("shramvati_material_stock_v1", "{}");
       await enqueueOfflineItem({
         actionType: "work_log",
         endpoint: "/api/work-logs",
@@ -184,9 +184,9 @@ describe("Role-Based Access & Navigation", () => {
       expect((await listPendingOfflineItems()).length).toBeGreaterThan(0);
 
       await apiClient.resetDemoData({ role: "leader", locale: "en" });
-      expect(store.has("unnati_demo_mobile")).toBe(false);
-      expect(store.has("unnati_buyer_payments_v1")).toBe(false);
-      expect(store.has("unnati_material_stock_v1")).toBe(false);
+      expect(store.has("shramvati_demo_mobile")).toBe(false);
+      expect(store.has("shramvati_buyer_payments_v1")).toBe(false);
+      expect(store.has("shramvati_material_stock_v1")).toBe(false);
       expect(await listPendingOfflineItems()).toHaveLength(0);
     } finally {
       (globalThis as { window?: unknown }).window = prevWindow;

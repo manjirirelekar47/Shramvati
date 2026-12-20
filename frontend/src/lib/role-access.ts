@@ -287,7 +287,7 @@ export function getLoginPageCopy(locale: Locale) {
       illustrationAlt:
         "तीन बचत गट महिला लॅपटॉपसमोर ऑर्डर, कापड, मसाल्याच्या बरण्या आणि हस्तकलेच्या टोपलीसोबत काम करताना",
       welcomePrefix: "स्वागत आहे",
-      welcomeBrand: "उन्नती",
+      welcomeBrand: "श्रमवती",
       welcomeSubtitle: "तुमच्या गट कार्यक्षेत्रात पुढे जा",
       demoModeBadge: "डेमो मोड · थेट नमुना माहिती",
       selectRoleLabel: "तुमची भूमिका निवडा",
@@ -313,7 +313,7 @@ export function getLoginPageCopy(locale: Locale) {
       changeNumberCta: "नंबर बदला",
       otpSentNote: (masked: string) => `${masked} वर SMS द्वारे OTP पाठवला आहे.`,
       otpMockNote: (code: string) => `डेमो मोड SMS सिम्युलेशन · OTP: ${code}`,
-      footerPrompt: "उन्नतीवर नवीन आहात?",
+      footerPrompt: "श्रमवतीवर नवीन आहात?",
       footerAction: "तुमच्या गट प्रमुखांशी संपर्क साधा",
       footerHelpNote:
         "डेमो माहिती: येथे सर्व तीन भूमिका पासवर्डशिवाय तयार आहेत — वर कोणतीही भूमिका निवडा आणि 'पुढे जा' दाबा.",
@@ -330,7 +330,7 @@ export function getLoginPageCopy(locale: Locale) {
       registerGroupCta: "नवीन गट तयार करा",
       registeringGroupCta: "गट तयार होत आहे...",
       eyebrow: "सामायिक गट कार्यक्षेत्र • डेमो प्रवेश",
-      pageTitle: "उन्नती डेमो लॉगिन",
+      pageTitle: "श्रमवती डेमो लॉगिन",
       pageSubtitle:
         "एकाच थेट बचत गट ऑर्डरवर काम पाहण्यासाठी कोणतीही भूमिका निवडा. सर्व खाती काल्पनिक डेमो लॉगिन आहेत — पासवर्डची गरज नाही.",
       demoDisclaimerBadge: "काल्पनिक डेमो लॉगिन • पासवर्ड लागत नाही",
@@ -387,7 +387,7 @@ export function getLoginPageCopy(locale: Locale) {
       illustrationAlt:
         "लैपटॉप के सामने फोल्ड किए कपड़े, अचार जार और बुनी हुई टोकरी के साथ काम करती तीन स्वयं सहायता समूह की महिलाएं",
       welcomePrefix: "आपका स्वागत है",
-      welcomeBrand: "उन्नति",
+      welcomeBrand: "श्रमवती",
       welcomeSubtitle: "अपने समूह कार्यक्षेत्र में आगे बढ़ें",
       demoModeBadge: "डेमो मोड · लाइव नमूना डेटा",
       selectRoleLabel: "अपनी भूमिका चुनें",
@@ -413,7 +413,7 @@ export function getLoginPageCopy(locale: Locale) {
       changeNumberCta: "नंबर बदलें",
       otpSentNote: (masked: string) => `${masked} पर SMS द्वारा OTP भेजा गया है।`,
       otpMockNote: (code: string) => `डेमो मोड SMS सिमुलेशन · OTP: ${code}`,
-      footerPrompt: "उन्नति पर नए हैं?",
+      footerPrompt: "श्रमवती पर नए हैं?",
       footerAction: "अपने समूह प्रमुख से संपर्क करें",
       footerHelpNote:
         "डेमो नोट: डेमो मोड में सभी तीन भूमिकाएं बिना पासवर्ड के उपलब्ध हैं — कोई भी भूमिका चुनें और जारी रखें।",
@@ -430,7 +430,7 @@ export function getLoginPageCopy(locale: Locale) {
       registerGroupCta: "नया समूह बनाएं",
       registeringGroupCta: "समूह बन रहा है...",
       eyebrow: "साझा समूह कार्यक्षेत्र • डेमो प्रवेश",
-      pageTitle: "उन्नति डेमो लॉगिन",
+      pageTitle: "श्रमवती डेमो लॉगिन",
       pageSubtitle:
         "एक ही लाइव स्वयं सहायता समूह ऑर्डर डेटा देखने के लिए अपनी भूमिका चुनें। सभी खाते काल्पनिक डेमो लॉगिन हैं — पासवर्ड की आवश्यकता नहीं है।",
       demoDisclaimerBadge: "काल्पनिक डेमो लॉगिन • पासवर्ड जरूरी नहीं",
@@ -486,7 +486,7 @@ export function getLoginPageCopy(locale: Locale) {
     illustrationAlt:
       "Three Self-Help Group women collaborating around a laptop with folded handloom textiles, glass spice jars, and a woven basket",
     welcomePrefix: "Welcome to",
-    welcomeBrand: "UNNATI",
+    welcomeBrand: "SHRAMVATI",
     welcomeSubtitle: "Continue to your group workspace",
     demoModeBadge: "Demo Mode · Live Sample Data",
     selectRoleLabel: "Select your role",
@@ -512,7 +512,7 @@ export function getLoginPageCopy(locale: Locale) {
     changeNumberCta: "Change number",
     otpSentNote: (masked: string) => `SMS OTP sent to ${masked}.`,
     otpMockNote: (code: string) => `Demo mode SMS simulation · OTP: ${code}`,
-    footerPrompt: "New to UNNATI?",
+    footerPrompt: "New to SHRAMVATI?",
     footerAction: "Contact your group leader",
     footerHelpNote:
       "Demo note: All three fictional demo accounts open immediately without a password — pick any role above and press Continue.",
@@ -529,7 +529,7 @@ export function getLoginPageCopy(locale: Locale) {
     registerGroupCta: "Create SHG & Continue",
     registeringGroupCta: "Creating group...",
     eyebrow: "Shared SHG Workspace • Demo Sign-In",
-    pageTitle: "UNNATI Demo Login",
+    pageTitle: "SHRAMVATI Demo Login",
     pageSubtitle:
       "Choose a role in one click to explore the same live group data through that role’s focused workspace. These are fictional demo accounts — no real password required.",
     demoDisclaimerBadge: "Fictional Demo Logins • No Password Required",

@@ -186,7 +186,7 @@ def pcm_to_wav_bytes(
 
 
 def _resolve_disk_cache_dir() -> Path | None:
-    explicit = os.getenv("UNNATI_TTS_CACHE_DIR", "").strip()
+    explicit = (os.getenv("SHRAMVATI_TTS_CACHE_DIR") or os.getenv("UNNATI_TTS_CACHE_DIR") or "").strip()
     if explicit:
         return Path(explicit)
     if os.getenv("PYTEST_CURRENT_TEST"):

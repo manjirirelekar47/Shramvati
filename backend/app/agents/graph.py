@@ -8,7 +8,7 @@ from typing import Any
 from langgraph.graph import END, START, StateGraph
 
 from app.core.auth import RequestContext
-from app.db.database import CrossGroupAccessError, UnnatiDatabase, get_db
+from app.db.database import CrossGroupAccessError, ShramvatiDatabase, get_db
 from app.llm import LLMGateway, get_llm_gateway
 
 from .nodes import (
@@ -37,10 +37,10 @@ def _route_after_persist(state: AgentGraphState) -> str:
     return END
 
 
-def build_unnati_graph(
-    *, checkpointer: Any | None = None, db: UnnatiDatabase | None = None
+def build_shramvati_graph(
+    *, checkpointer: Any | None = None, db: ShramvatiDatabase | None = None
 ) -> Any:
-    """Build and compile the UNNATI Supervisor -> Specialist -> Critic -> Gate LangGraph."""
+    """Build and compile the SHRAMVATI Supervisor -> Specialist -> Critic -> Gate LangGraph."""
     builder = StateGraph(AgentGraphState)
     builder.add_node("supervisor", supervisor_node)
     builder.add_node("specialist", specialist_node)
@@ -90,7 +90,7 @@ def run_agent_workflow(
     input_payload: dict[str, Any] | None = None,
     thread_id: str | None = None,
     run_id: str | None = None,
-    db: UnnatiDatabase | None = None,
+    db: ShramvatiDatabase | None = None,
     gateway: LLMGateway | None = None,
     checkpointer: Any | None = None,
 ) -> dict[str, Any]:
@@ -106,7 +106,7 @@ def run_agent_workflow(
         if order is None:
             raise ValueError(f"Order '{order_id}' not found in group '{ctx.group_id}'.")
 
-    graph = build_unnati_graph(checkpointer=checkpointer, db=database)
+    graph = build_shramvati_graph(checkpointer=checkpointer, db=database)
     initial_state: AgentGraphState = {
         "run_id": resolved_run,
         "thread_id": resolved_thread,
@@ -137,14 +137,14 @@ def resume_agent_workflow(
     channel: str = "app",
     comment: str | None = None,
     already_decided: bool = False,
-    db: UnnatiDatabase | None = None,
+    db: ShramvatiDatabase | None = None,
     gateway: LLMGateway | None = None,
     checkpointer: Any | None = None,
 ) -> dict[str, Any]:
     """Resume a paused human-gate checkpoint after verifying group ownership."""
     database = db or get_db()
     llm_gateway = gateway or get_llm_gateway()
-    graph = build_unnati_graph(checkpointer=checkpointer, db=database)
+    graph = build_shramvati_graph(checkpointer=checkpointer, db=database)
     config = {
         "configurable": {
             "thread_id": thread_id,

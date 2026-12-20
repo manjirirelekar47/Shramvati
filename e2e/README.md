@@ -1,4 +1,4 @@
-# UNNATI End-to-End Tests (Playwright)
+# SHRAMVATI End-to-End Tests (Playwright)
 
 Covers:
 1. `tests/golden-path.spec.ts` — Fair-Cost Calculator golden numbers (`₹17,000.00` cost, `₹20,400.00` quote, `₹19,000.00` low-margin alert), Wage-Floor guardrail (`MH-MWA-2026-GARMENT-Z2`), Offline queue (`Saved offline` badge + sync), and Fair Work Allocation review + audit log.

@@ -1,5 +1,5 @@
-"""Database repository and SQLite initialization for UNNATI."""
+"""Database repository and SQLite initialization for SHRAMVATI."""
 
-from app.db.database import UnnatiDatabase, get_db
+from app.db.database import ShramvatiDatabase, get_db
 
-__all__ = ["UnnatiDatabase", "get_db"]
+__all__ = ["ShramvatiDatabase", "get_db"]

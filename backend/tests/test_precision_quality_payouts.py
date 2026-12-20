@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
-from app.db.database import UnnatiDatabase
+from app.db.database import ShramvatiDatabase
 from app.engines.precision_engine import (
     calculate_exact_costing,
     calculate_member_quality_payout,
@@ -13,8 +13,8 @@ from app.engines.precision_engine import (
 from app.main import create_app
 
 
-def _make_client() -> tuple[TestClient, UnnatiDatabase]:
-    db = UnnatiDatabase(":memory:")
+def _make_client() -> tuple[TestClient, ShramvatiDatabase]:
+    db = ShramvatiDatabase(":memory:")
     app = create_app()
     from app.api import routes as api_routes
 

@@ -1,4 +1,4 @@
-"""Mock and seed data for UNNATI backend."""
+"""Mock and seed data for SHRAMVATI backend."""
 
 from app.mocks.seed_data import (
     SEED_AGENT_EVENTS,

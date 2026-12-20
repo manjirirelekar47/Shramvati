@@ -18,8 +18,8 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "cn";
-import { UnnatiLogo } from "@/components/brand/UnnatiLogo";
-import { UnnatiMark } from "@/components/brand/UnnatiMark";
+import { ShramvatiLogo } from "@/components/brand/ShramvatiLogo";
+import { ShramvatiMark } from "@/components/brand/ShramvatiMark";
 import { PolicyAssistantDrawer } from "@/components/assistant/PolicyAssistantDrawer";
 import { HeaderReadAloudButton } from "@/components/layout/HeaderReadAloudButton";
 import { Footer } from "@/components/layout/Footer";
@@ -229,7 +229,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     };
 
     const handleSwMessage = (event: MessageEvent) => {
-      if (event.data && typeof event.data === "object" && (event.data as { type?: string }).type === "UNNATI_BG_SYNC") {
+      if (event.data && typeof event.data === "object" && (event.data as { type?: string }).type === "SHRAMVATI_BG_SYNC") {
         triggerGlobalSync();
       }
     };
@@ -366,7 +366,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="mx-auto flex max-w-7xl flex-nowrap items-center justify-between gap-1.5 px-2.5 py-2 sm:gap-3 sm:px-6 sm:py-2.5 lg:flex-nowrap lg:px-8">
           {/* Left: Clean Brand Lockup with generous breathing room */}
           <div className="mr-1 flex min-w-0 shrink-0 items-center gap-2 sm:mr-4 sm:gap-3.5 lg:mr-6">
-            <UnnatiLogo />
+            <ShramvatiLogo variant="horizontal" imgClassName="h-7 w-auto sm:h-9 lg:h-10" priority />
             {isLoginPage && (
               <span className="hidden border-l border-border-warm/90 pl-3.5 text-xs leading-snug font-medium text-ink-body sm:inline-block sm:max-w-[185px]">
                 {loginHeaderTagline}
@@ -399,7 +399,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   >
                     {isActive && (
                       <motion.span
-                        layoutId="unnati-nav-pill"
+                        layoutId="shramvati-nav-pill"
                         transition={{ type: "spring", stiffness: 420, damping: 34 }}
                         className="absolute inset-0 rounded-full bg-accent-terracotta"
                         aria-hidden="true"
@@ -426,7 +426,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 >
                   {isPartnerRouteActive && (
                     <motion.span
-                      layoutId="unnati-nav-pill"
+                      layoutId="shramvati-nav-pill"
                       transition={{ type: "spring", stiffness: 420, damping: 34 }}
                       className="absolute inset-0 rounded-full bg-accent-terracotta"
                       aria-hidden="true"
@@ -649,7 +649,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   >
                     <SheetHeader className="border-b border-border-warm px-4 py-4 pr-12">
                       <SheetTitle className="flex items-center gap-2.5 font-serif text-xl font-semibold text-ink-plum">
-                        <UnnatiMark size={28} />
+                        <ShramvatiMark size={30} />
                         <span>{t.brandName}</span>
                       </SheetTitle>
                       <SheetDescription className="text-xs text-ink-body">
@@ -904,7 +904,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {children}
             </div>
             <div className="absolute inset-0 flex min-h-[55vh] flex-col items-center justify-center gap-3 px-4 py-12 text-center">
-              <UnnatiMark size={36} />
+              <ShramvatiLogo variant="full" href={null} imgClassName="h-36 w-auto sm:h-44" priority />
               <p className="text-sm font-medium text-ink-body">
                 {loginHeaderTagline}
               </p>

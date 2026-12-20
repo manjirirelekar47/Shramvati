@@ -126,11 +126,11 @@ export function LoginSpotlightOverlay({
       setOpen(true);
     };
     checkFirstVisit();
-    window.addEventListener("unnati:replay-intro", handleReplay);
-    window.addEventListener("unnati:open-login-intro", handleReplay);
+    window.addEventListener("shramvati:replay-intro", handleReplay);
+    window.addEventListener("shramvati:open-login-intro", handleReplay);
     return () => {
-      window.removeEventListener("unnati:replay-intro", handleReplay);
-      window.removeEventListener("unnati:open-login-intro", handleReplay);
+      window.removeEventListener("shramvati:replay-intro", handleReplay);
+      window.removeEventListener("shramvati:open-login-intro", handleReplay);
     };
   }, [mounted]);
 

@@ -15,7 +15,7 @@ import {
   QrCode,
   X,
 } from "lucide-react";
-import { UnnatiMark } from "@/components/brand/UnnatiMark";
+import { ShramvatiMark } from "@/components/brand/ShramvatiMark";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
@@ -75,7 +75,7 @@ function ShareSlipDialogContent({
   const [upiId, setUpiId] = useState<string>(
     () =>
       slip.defaultUpiId ??
-      (slip.kind === "quote" ? "unnati.shg@upi" : "")
+      (slip.kind === "quote" ? "shramvati.shg@upi" : "")
   );
   const [paymentRef, setPaymentRef] = useState<string>(
     () => slip.defaultUpiRef ?? ""
@@ -88,13 +88,13 @@ function ShareSlipDialogContent({
 
   // Mark body while modal is open so @media print prints only the slip portal
   useEffect(() => {
-    document.body.classList.add("unnati-printing-slip");
+    document.body.classList.add("shramvati-printing-slip");
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", handleKey);
     return () => {
-      document.body.classList.remove("unnati-printing-slip");
+      document.body.classList.remove("shramvati-printing-slip");
       window.removeEventListener("keydown", handleKey);
     };
   }, [onClose]);
@@ -111,7 +111,7 @@ function ShareSlipDialogContent({
       upiId,
       payeeName:
         slip.kind === "quote"
-          ? slip.shgName || "UNNATI Women SHG"
+          ? slip.shgName || "SHRAMVATI Women SHG"
           : slip.memberName,
       amount: numericAmount,
       note:
@@ -198,7 +198,7 @@ function ShareSlipDialogContent({
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-|-$/g, "");
-    triggerDownload(csv, `${slug || "unnati-slip"}.csv`, "text/csv;charset=utf-8");
+    triggerDownload(csv, `${slug || "shramvati-slip"}.csv`, "text/csv;charset=utf-8");
   };
 
   const handleDownloadPdf = () => {
@@ -213,7 +213,7 @@ function ShareSlipDialogContent({
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-|-$/g, "");
     const copyBuffer = new Uint8Array(bytes).buffer;
-    triggerDownload(copyBuffer, `${slug || "unnati-slip"}.pdf`, "application/pdf");
+    triggerDownload(copyBuffer, `${slug || "shramvati-slip"}.pdf`, "application/pdf");
   };
 
   const intlLocale =
@@ -226,7 +226,7 @@ function ShareSlipDialogContent({
 
   const modalContent = (
     <div
-      id="unnati-print-portal"
+      id="shramvati-print-portal"
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#393136]/55 p-3 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-[2px] sm:p-4 print:static print:block print:bg-white print:p-0"
       role="dialog"
       aria-modal="true"
@@ -307,7 +307,7 @@ function ShareSlipDialogContent({
           {/* Slip Header */}
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border-warm pb-4">
             <div className="flex min-w-0 items-center gap-3">
-              <UnnatiMark size={36} />
+              <ShramvatiMark size={42} />
               <div className="min-w-0">
                 <p className="font-serif text-lg font-bold tracking-tight text-ink-plum">
                   {copy.brandTitle}

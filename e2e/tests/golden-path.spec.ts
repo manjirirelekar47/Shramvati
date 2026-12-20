@@ -6,7 +6,7 @@ async function signInAsLeader(page: Page) {
   await page.waitForURL((url) => url.pathname === "/");
 }
 
-test.describe("UNNATI Golden Path — Costing, Allocation & Offline Queue", () => {
+test.describe("SHRAMVATI Golden Path — Costing, Allocation & Offline Queue", () => {
   test("computes golden costing numbers, flags low-margin buyer offer, and saves snapshot", async ({
     page,
   }) => {

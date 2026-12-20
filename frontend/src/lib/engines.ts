@@ -1,5 +1,5 @@
 /**
- * Deterministic TypeScript mirror of UNNATI's Python money & allocation engines
+ * Deterministic TypeScript mirror of SHRAMVATI's Python money & allocation engines
  * (backend/app/engines/) for instant client preview and MOCK_MODE operation.
  */
 

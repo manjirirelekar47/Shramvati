@@ -10,8 +10,8 @@ export const ANNOUNCEMENT_CATEGORIES: AnnouncementCategory[] = [
 ];
 
 export const DISMISSED_ANNOUNCEMENTS_STORAGE_KEY =
-  "unnati_dismissed_announcement_ids_v1";
-export const ANNOUNCEMENTS_CHANGED_EVENT = "unnati-announcements-changed";
+  "shramvati_dismissed_announcement_ids_v1";
+export const ANNOUNCEMENTS_CHANGED_EVENT = "shramvati-announcements-changed";
 
 const memoryDismissedMap: Record<string, string[]> = {};
 

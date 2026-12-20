@@ -1,4 +1,4 @@
-"""Configuration models and environment loaders for the UNNATI LLM Gateway."""
+"""Configuration models and environment loaders for the SHRAMVATI LLM Gateway."""
 
 from __future__ import annotations
 

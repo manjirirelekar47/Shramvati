@@ -78,7 +78,7 @@ describe("Role-Based Profiles & Allocation/Order Matching", () => {
         skills: [],
         daily_hours: 4.5,
         available_for_orders: true,
-        shg_name: "UNNATI",
+        shg_name: "SHRAMVATI",
         village_area: "",
         does_production: false,
         inspection_specialties: ["garments", "herbal soap"],
@@ -90,7 +90,7 @@ describe("Role-Based Profiles & Allocation/Order Matching", () => {
       selectedHoursLabel: "४–५ तास",
       selectedSpecialtyLabels: ["वस्त्र व शिलाई", "Herbal Soap"],
       availableForOrders: true,
-      shgName: "UNNATI",
+      shgName: "SHRAMVATI",
       villageArea: "",
       doesProduction: false,
     });

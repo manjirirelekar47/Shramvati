@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/assets/unnati-logo.jpg" alt="UNNATI Logo" width="220" />
+  <img src="docs/assets/shramvati-logo.png" alt="SHRAMVATI Logo" width="220" />
 </p>
 
-<h1 align="center">UNNATI — Agentic Order Platform for Women’s Self-Help Groups</h1>
+<h1 align="center">SHRAMVATI — Every Effort. Shared Growth.</h1>
 
 <p align="center">
   Bulk orders without chaos · Fair costing down to the paisa · Custom team &amp; member payouts · Voice logging in 3 languages · Human-voted approvals
@@ -14,11 +14,11 @@
 
 ---
 
-## Hey! What is UNNATI?
+## Hey! What is SHRAMVATI?
 
 Imagine a Women's Self-Help Group (SHG) gets a big bulk order — like 100 cotton tote bags or 200 spice packs. Usually, everything happens on random paper notebooks and WhatsApp messages: nobody knows the true material cost, people forget who did how many units, someone gets underpaid, and payouts turn into arguments.
 
-**UNNATI** fixes that whole mess with one clean web app (that even works offline!). Here is the coolest engineering rule behind the whole project:
+**SHRAMVATI** fixes that whole mess with one clean web app (that even works offline!). Here is the coolest engineering rule behind the whole project:
 
 > **AI never touches the math.**  
 > Gemini + LangGraph write plain-language explanations, extract spoken work logs, and check buyer specs via RAG — while **every rupee, piece rate, wage floor, quality cut, and payout split** is calculated by deterministic Python/TypeScript math engines using integer paise (`Decimal`) so nothing can ever hallucinate or round wrong.
@@ -49,7 +49,7 @@ And even when AI suggests a plan or quote, **nothing goes live without human maj
 
 ## What It Can Do
 
-- **Two Ways to Start (`/login`)**: Jump straight into the **Demo Workspace** (`Open Workspace`) OR hit **Create New SHG** to spin up a brand-new group from `0` with auto-generated `UNNATI-MEM-*` and `UNNATI-QC-*` invite codes. Members and Quality Checkers can join via invite code or Mobile SMS OTP.
+- **Two Ways to Start (`/login`)**: Jump straight into the **Demo Workspace** (`Open Workspace`) OR hit **Create New SHG** to spin up a brand-new group from `0` with auto-generated `SHRAMVATI-MEM-*` and `SHRAMVATI-QC-*` invite codes. Members and Quality Checkers can join via invite code or Mobile SMS OTP.
 - **Role-Based Screens (`leader`, `member`, `checker`)**: Each role sees only what they need, in **English (`en`)**, **Marathi (`mr`)**, or **Hindi (`hi`)**, backed by both static dictionaries and cached live translation (`POST /api/translate`).
 - **Fair Costing & Custom Team Payments (`/costing`)**: Calculates raw materials, wastage, packaging/transport/overheads, coordination/QC fees, markup vs. margin, and buyer-offer loss alerts. Freshly created SHGs start completely at `0` (no hardcoded sample numbers), and you can pick official minimum-wage floors (`₹420` / `₹480` / `₹540` per day), enter a **Custom Rate (`₹/day`)**, or build a **Payment Breakdown for Everyone** (`Member / Role` rows that auto-sum Total Labour and Person-Days).
 - **Smart Work Sharing & Stock (`/allocation`)**: Matches order tasks to member skills and remaining capacity, tracks raw material stock (`material_stock`), and logs every leader override.
@@ -65,7 +65,7 @@ And even when AI suggests a plan or quote, **nothing goes live without human maj
 
 ## System Architecture
 
-Think of UNNATI as three clear layers talking to each other: a **Next.js 16 PWA** in the browser, a **FastAPI server** running deterministic math + LangGraph AI workflows, and a **SQLite / PostgreSQL database** keeping everything isolated per SHG (`group_id`).
+Think of SHRAMVATI as three clear layers talking to each other: a **Next.js 16 PWA** in the browser, a **FastAPI server** running deterministic math + LangGraph AI workflows, and a **SQLite / PostgreSQL database** keeping everything isolated per SHG (`group_id`).
 
 ```mermaid
 flowchart TB
@@ -172,7 +172,7 @@ flowchart TD
 
 ## Backend Architecture
 
-The backend (`backend/app/`) is a **FastAPI** modular monolith. Out of the box it runs on SQLite (`database/unnati.db`), and it can also run against PostgreSQL/Supabase via `pg_adapter.py`.
+The backend (`backend/app/`) is a **FastAPI** modular monolith. Out of the box it runs on SQLite (`database/shramvati.db`), and it can also run against PostgreSQL/Supabase via `pg_adapter.py`.
 
 ```mermaid
 flowchart TB
@@ -260,7 +260,7 @@ sequenceDiagram
     actor Group as SHG Members
     actor Checker as Quality Checker
     actor Buyer as Institutional Buyer
-    participant App as UNNATI Platform
+    participant App as SHRAMVATI Platform
 
     Leader->>App: 1. Create Order + Quality Checklist (/orders)
     Leader->>App: 2. Calculate Cost, Custom Wage Floor & Team Pay (/costing)
@@ -279,7 +279,7 @@ sequenceDiagram
 ### 3. Onboarding, Create New SHG & Invite Flow
 
 1. On `/login`, each role has **2 clear workspace options**:
-   - **Leader**: **Open Workspace** (existing/demo SHG) OR **Create New SHG** (`POST /api/groups/create`), which provisions an isolated `group_id`, fresh empty workspace, and unique `UNNATI-MEM-*` & `UNNATI-QC-*` invite codes.
+   - **Leader**: **Open Workspace** (existing/demo SHG) OR **Create New SHG** (`POST /api/groups/create`), which provisions an isolated `group_id`, fresh empty workspace, and unique `SHRAMVATI-MEM-*` & `SHRAMVATI-QC-*` invite codes.
    - **Member / Quality Checker**: **Direct Login** OR **Join with Invite** (`POST /api/auth/join-invite`), validating the invite code role before issuing a group-scoped JWT.
 2. First-time sign-ins route to `/profile` (`GET|PUT /api/profile/me`) to complete name, skills, UPI ID, and (for leaders) view/rotate invite codes and register keypad-only members.
 
@@ -350,9 +350,9 @@ Open [http://localhost:3000](http://localhost:3000).
 
 **Backend (`backend/.env`)**
 - `MOCK_MODE` — `"true"` for `X-Demo-Role` + mock AI/SMS fallback; `"false"` enforces JWT auth
-- `DATABASE_URL` — Optional PostgreSQL/Supabase URL (leave blank to use SQLite at `UNNATI_DB_PATH=database/unnati.db`)
+- `DATABASE_URL` — Optional PostgreSQL/Supabase URL (leave blank to use SQLite at `SHRAMVATI_DB_PATH=database/shramvati.db (legacy UNNATI_DB_PATH supported)`)
 - `CORS_ORIGINS` — Allowed browser origins (`https://unnati-two.vercel.app`, `http://localhost:3000`)
-- `UNNATI_AUTH_SECRET` — Secret key for signing JWTs, OTP hashes, and buyer tokens
+- `SHRAMVATI_AUTH_SECRET` — Secret key for signing JWTs, OTP hashes, and buyer tokens
 - `GEMINI_API_KEY` — Google Gemini key for live LLM/RAG/voice/translation (optional when `MOCK_MODE=true`)
 - `SMS_PROVIDER` — `"mock"`, `"twilio"`, `"msg91"`, or `"fast2sms"`
 

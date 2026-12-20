@@ -1,4 +1,4 @@
-"""Public interface for the UNNATI LLM Gateway."""
+"""Public interface for the SHRAMVATI LLM Gateway."""
 
 from .config import (
     FAST_MODEL,

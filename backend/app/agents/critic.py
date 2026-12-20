@@ -338,7 +338,7 @@ def verify_specialist_output(
         return CriticVerdict(
             passed=False,
             reasons=[f"Unknown specialist '{specialist}'."],
-            feedback="Use a supported UNNATI specialist.",
+            feedback="Use a supported SHRAMVATI specialist.",
         )
 
     raw_dict = candidate.model_dump() if isinstance(candidate, BaseModel) else dict(candidate)

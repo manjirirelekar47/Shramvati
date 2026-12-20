@@ -44,13 +44,13 @@ describe("SMS share formatting, phone normalization, and sms: URIs", () => {
 
   it("strips Markdown formatting so basic phones receive clean plain text", () => {
     const raw =
-      "## **UNNATI Quote**\n*Total:* `₹17,000.00`\n__Reply__ **YES** or **NO**";
+      "## **SHRAMVATI Quote**\n*Total:* `₹17,000.00`\n__Reply__ **YES** or **NO**";
     const cleaned = stripMarkdownForSms(raw);
     expect(cleaned).not.toContain("**");
     expect(cleaned).not.toContain("##");
     expect(cleaned).not.toContain("`");
     expect(cleaned).not.toContain("__");
-    expect(cleaned).toContain("UNNATI Quote");
+    expect(cleaned).toContain("SHRAMVATI Quote");
     expect(cleaned).toContain("Reply YES or NO");
   });
 

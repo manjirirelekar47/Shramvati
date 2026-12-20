@@ -177,7 +177,7 @@ export const SEEDED_MATERIAL_STOCK: Record<string, MaterialStockItem[]> = {
   ],
 };
 
-const MATERIAL_STORAGE_KEY = "unnati_material_stock_v1";
+const MATERIAL_STORAGE_KEY = "shramvati_material_stock_v1";
 let memoryMaterialStore: Record<string, MaterialStockItem[]> | null = null;
 
 export function readStoredMaterialStock(): Record<string, MaterialStockItem[]> {

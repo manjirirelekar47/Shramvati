@@ -104,7 +104,7 @@ describe("Multilingual completeness across Orders, Proposals, Payouts & Agents",
       },
       { locale: "mr" }
     );
-    expect(mrText).toContain("उन्नती खरेदीदार दरपत्रक");
+    expect(mrText).toContain("श्रमवती खरेदीदार दरपत्रक");
 
     const hiText = buildWhatsAppSummaryText(
       {
@@ -117,7 +117,7 @@ describe("Multilingual completeness across Orders, Proposals, Payouts & Agents",
       },
       { locale: "hi" }
     );
-    expect(hiText).toContain("उन्नति खरीदार कोटेशन");
+    expect(hiText).toContain("श्रमवती खरीदार कोटेशन");
   });
 
   it("cleans proposal scannability, pills, warnings, and INR formatting across locales", () => {

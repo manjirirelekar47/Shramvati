@@ -45,7 +45,7 @@ export interface TourPageCopy {
 export const TOUR_PAGE_COPY: Record<Locale, TourPageCopy> = {
   en: {
     eyebrow: "Visual Guide",
-    pageTitle: "How UNNATI Works",
+    pageTitle: "How SHRAMVATI Works",
     pageSubtitle: "7 clear steps from order to payout — tap below to explore or practice.",
     startSpotlightBtn: "Start Guided Tour",
     replayIntroBtn: "Replay Intro",
@@ -86,7 +86,7 @@ export const TOUR_PAGE_COPY: Record<Locale, TourPageCopy> = {
   },
   mr: {
     eyebrow: "सोपे मार्गदर्शन",
-    pageTitle: "उन्नती कसे काम करते",
+    pageTitle: "श्रमवती कसे काम करते",
     pageSubtitle: "ऑर्डरपासून पेमेंटपर्यंत ७ सोपे टप्पे — खाली पाहून सराव करा.",
     startSpotlightBtn: "सहल सुरू करा",
     replayIntroBtn: "पुन्हा ओळख पहा",
@@ -127,7 +127,7 @@ export const TOUR_PAGE_COPY: Record<Locale, TourPageCopy> = {
   },
   hi: {
     eyebrow: "विज़ुअल गाइड",
-    pageTitle: "उन्नति कैसे काम करता है",
+    pageTitle: "श्रमवती कैसे काम करता है",
     pageSubtitle: "ऑर्डर से भुगतान तक 7 आसान कदम — नीचे देखें और अभ्यास करें।",
     startSpotlightBtn: "टूर शुरू करें",
     replayIntroBtn: "परिचय फिर देखें",
