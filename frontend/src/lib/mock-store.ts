@@ -332,6 +332,7 @@ export interface StoredCostSnapshot {
   recommendedPrice: number;
   buyerOffer: number | null;
   status: string;
+  breakdown?: Record<string, unknown>;
 }
 
 export interface StoredProposalDecision {
@@ -560,12 +561,167 @@ export function saveMockQualityInspection(
   return record;
 }
 
+export const MOCK_SEEDED_COST_SHEETS: Record<string, StoredCostSnapshot> = {
+  "10000000-0000-4000-8000-000000000101": {
+    version: 1,
+    createdAt: "01 Dec 2026",
+    orderId: "10000000-0000-4000-8000-000000000101",
+    orderName: "Handloom Cotton Tote Sets",
+    orderQuantity: 100,
+    totalCost: 17000,
+    recommendedPrice: 20400,
+    buyerOffer: 19000,
+    status: "below_target",
+    breakdown: {
+      notificationId: "MH-MWA-2026-GARMENT-Z2",
+      formState: {
+        orderName: "Handloom Cotton Tote Sets",
+        orderQuantity: 100,
+        category: "garments",
+        materials: [
+          {
+            id: "mat-101-1",
+            name: "Cotton Canvas Fabric (240 GSM)",
+            quantity: 100,
+            unit: "meters",
+            rate: 80,
+          },
+        ],
+        labourMode: "fixed",
+        labourTotal: 7000,
+        pieceRate: 70,
+        labourHours: 112,
+        hourlyRate: 62.5,
+        packagingCost: 500,
+        transportCost: 500,
+        utilitiesCost: 0,
+        sharedOverheadCost: 500,
+        leaderCoordinationFee: 300,
+        qcInspectionFee: 200,
+        expectedWastagePct: 0,
+        pricingMode: "markup",
+        targetPct: 20,
+        buyerOffer: 19000,
+        estimatedPersonDays: 14,
+        skillLevel: "semi_skilled",
+      },
+    },
+  },
+  "10000000-0000-4000-8000-000000000102": {
+    version: 1,
+    createdAt: "02 Dec 2026",
+    orderId: "10000000-0000-4000-8000-000000000102",
+    orderName: "Mango Pickle Jars & Spice Blends",
+    orderQuantity: 120,
+    totalCost: 22000,
+    recommendedPrice: 26400,
+    buyerOffer: 26400,
+    status: "above_target",
+    breakdown: {
+      notificationId: "MH-MWA-2026-FOOD-Z2",
+      formState: {
+        orderName: "Mango Pickle Jars & Spice Blends",
+        orderQuantity: 120,
+        category: "food",
+        materials: [
+          {
+            id: "mat-102-1",
+            name: "Raw Mangoes, Spices & Cold-Pressed Oil",
+            quantity: 120,
+            unit: "batches",
+            rate: 75,
+          },
+          {
+            id: "mat-102-2",
+            name: "Food-Grade Glass Jars & Tamper Lids",
+            quantity: 120,
+            unit: "jars",
+            rate: 25,
+          },
+        ],
+        labourMode: "fixed",
+        labourTotal: 7200,
+        pieceRate: 60,
+        labourHours: 120,
+        hourlyRate: 60,
+        packagingCost: 900,
+        transportCost: 800,
+        utilitiesCost: 300,
+        sharedOverheadCost: 300,
+        leaderCoordinationFee: 300,
+        qcInspectionFee: 200,
+        expectedWastagePct: 0,
+        pricingMode: "markup",
+        targetPct: 20,
+        buyerOffer: 26400,
+        estimatedPersonDays: 15,
+        skillLevel: "semi_skilled",
+      },
+    },
+  },
+  "10000000-0000-4000-8000-000000000103": {
+    version: 1,
+    createdAt: "03 Dec 2026",
+    orderId: "10000000-0000-4000-8000-000000000103",
+    orderName: "Hand-Painted Terracotta Planters",
+    orderQuantity: 90,
+    totalCost: 13125,
+    recommendedPrice: 15750,
+    buyerOffer: 15750,
+    status: "above_target",
+    breakdown: {
+      notificationId: "MH-MWA-2026-CRAFTS-Z2",
+      formState: {
+        orderName: "Hand-Painted Terracotta Planters",
+        orderQuantity: 90,
+        category: "crafts",
+        materials: [
+          {
+            id: "mat-103-1",
+            name: "Raw Kiln-Fired Terracotta Planters",
+            quantity: 90,
+            unit: "pcs",
+            rate: 55,
+          },
+          {
+            id: "mat-103-2",
+            name: "Mineral Paints & Matte Sealant",
+            quantity: 90,
+            unit: "sets",
+            rate: 15,
+          },
+        ],
+        labourMode: "fixed",
+        labourTotal: 4800,
+        pieceRate: 53.33,
+        labourHours: 80,
+        hourlyRate: 60,
+        packagingCost: 625,
+        transportCost: 500,
+        utilitiesCost: 150,
+        sharedOverheadCost: 250,
+        leaderCoordinationFee: 300,
+        qcInspectionFee: 200,
+        expectedWastagePct: 0,
+        pricingMode: "markup",
+        targetPct: 20,
+        buyerOffer: 15750,
+        estimatedPersonDays: 10,
+        skillLevel: "semi_skilled",
+      },
+    },
+  },
+};
+
 export function readMockCostingSnapshots(orderKey = "default"): StoredCostSnapshot[] {
   const all = readJson<Record<string, StoredCostSnapshot[]>>(
     COSTING_SNAPSHOTS_STORAGE_KEY,
     {}
   );
-  return all[orderKey] ?? [];
+  const existing = all[orderKey];
+  if (existing && existing.length > 0) return existing;
+  const seeded = MOCK_SEEDED_COST_SHEETS[orderKey];
+  return seeded ? [seeded] : [];
 }
 
 export function saveMockCostingSnapshot(

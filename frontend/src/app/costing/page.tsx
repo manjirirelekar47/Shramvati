@@ -36,9 +36,9 @@ import {
 import {
   calculateCostEstimate,
   formatInr,
+  getWageNotificationForCategory,
   GOLDEN_COST_PRESET,
   WAGE_FLOOR_SCHEDULE,
-  WAGE_NOTIFICATION_ID,
   type CostCalculatorInput,
   type LabourMode,
   type MaterialItemInput,
@@ -172,6 +172,96 @@ function findPreferredGoldenOrderId(orderList: Order[]): string {
   return preferred?.id ?? "";
 }
 
+function getOrderCategory(order?: Order | null): string | undefined {
+  if (!order) return undefined;
+  return order.items[0]?.productCategoryId || order.categoryLabel || undefined;
+}
+
+function buildEmptyFormForOrder(order?: Order | null): CostCalculatorInput {
+  if (!order) return EMPTY_PRESET;
+  const qty = order.items.reduce((sum, item) => sum + item.quantity, 0);
+  const offerNum = Number(order.totalAmount);
+  return {
+    ...EMPTY_PRESET,
+    orderName: order.title || "",
+    orderQuantity: qty > 0 ? qty : 0,
+    category: getOrderCategory(order),
+    materials: [{ id: "mat-blank-1", name: "", quantity: 0, unit: "", rate: 0 }],
+    buyerOffer: Number.isFinite(offerNum) && offerNum > 0 ? offerNum : null,
+  };
+}
+
+function normalizeHydratedForm(
+  raw: Record<string, unknown>,
+  matchedOrder?: Order | null
+): CostCalculatorInput {
+  const base = buildEmptyFormForOrder(matchedOrder);
+  const rawMats = Array.isArray(raw.materials) ? raw.materials : [];
+  const materials: MaterialItemInput[] =
+    rawMats.length > 0
+      ? rawMats.map((m, idx) => {
+          const item = (m && typeof m === "object" ? m : {}) as Record<string, unknown>;
+          return {
+            id:
+              typeof item.id === "string" && item.id.trim()
+                ? item.id
+                : `mat-hydrated-${idx + 1}`,
+            name: String(item.name ?? ""),
+            quantity: Number(item.quantity) || 0,
+            unit: String(item.unit ?? ""),
+            rate: Number(item.rate) || 0,
+          };
+        })
+      : [{ id: "mat-blank-1", name: "", quantity: 0, unit: "", rate: 0 }];
+
+  const labourMode: LabourMode =
+    raw.labourMode === "piece" || raw.labourMode === "hourly"
+      ? raw.labourMode
+      : "fixed";
+  const pricingMode: PricingMode = raw.pricingMode === "margin" ? "margin" : "markup";
+  const skillLevel: SkillLevel =
+    raw.skillLevel === "unskilled" || raw.skillLevel === "skilled"
+      ? raw.skillLevel
+      : "semi_skilled";
+  const hasBuyerOffer =
+    raw.buyerOffer !== null && raw.buyerOffer !== undefined && raw.buyerOffer !== "";
+  const parsedBuyerOffer = hasBuyerOffer ? Number(raw.buyerOffer) : null;
+
+  return {
+    orderName:
+      typeof raw.orderName === "string" && raw.orderName.trim()
+        ? raw.orderName
+        : base.orderName,
+    orderQuantity:
+      raw.orderQuantity !== undefined ? Math.max(0, Number(raw.orderQuantity) || 0) : base.orderQuantity,
+    category:
+      typeof raw.category === "string" && raw.category.trim()
+        ? raw.category
+        : base.category,
+    materials,
+    labourMode,
+    labourTotal: Number(raw.labourTotal) || 0,
+    pieceRate: Number(raw.pieceRate) || 0,
+    labourHours: Number(raw.labourHours) || 0,
+    hourlyRate: Number(raw.hourlyRate) || 0,
+    packagingCost: Number(raw.packagingCost) || 0,
+    transportCost: Number(raw.transportCost) || 0,
+    utilitiesCost: Number(raw.utilitiesCost) || 0,
+    sharedOverheadCost: Number(raw.sharedOverheadCost) || 0,
+    leaderCoordinationFee: Number(raw.leaderCoordinationFee) || 0,
+    qcInspectionFee: Number(raw.qcInspectionFee) || 0,
+    expectedWastagePct: Number(raw.expectedWastagePct) || 0,
+    pricingMode,
+    targetPct: Number(raw.targetPct) || 0,
+    buyerOffer:
+      parsedBuyerOffer !== null && Number.isFinite(parsedBuyerOffer)
+        ? parsedBuyerOffer
+        : base.buyerOffer,
+    estimatedPersonDays: Number(raw.estimatedPersonDays) || 0,
+    skillLevel,
+  };
+}
+
 export default function CostingPage() {
   const { locale } = useI18n();
   const { role, userProfile, groupName, groupId, isHydrated, isMockMode } = useRole();
@@ -180,31 +270,15 @@ export default function CostingPage() {
   const payUiCopy = CUSTOM_PAY_UI_COPY[locale];
   const isNewShg = isHydrated && groupId !== DEFAULT_GROUP_ID;
 
-  const goldenSeedSnapshot: SavedCostSnapshot = useMemo(
-    () => ({
-      version: 1,
-      createdAt: extra.goldenSeedTimestamp,
-      orderName: GOLDEN_COST_PRESET.orderName,
-      orderQuantity: 100,
-      totalCost: 17000,
-      recommendedPrice: 20400,
-      buyerOffer: 19000,
-      status: "below_target",
-    }),
-    [extra.goldenSeedTimestamp]
-  );
-
   const hasUserEditedRef = useRef(false);
+  const skipNextHydrateRef = useRef(false);
   const nextPaymentSeqRef = useRef(0);
-  const [form, setForm] = useState<CostCalculatorInput>(() =>
-    groupId !== DEFAULT_GROUP_ID ? EMPTY_PRESET : GOLDEN_COST_PRESET
-  );
+  const ordersRef = useRef<Order[]>([]);
+  const [form, setForm] = useState<CostCalculatorInput>(EMPTY_PRESET);
   const [simulatedOffline, setSimulatedOffline] = useState(false);
   const [orders, setOrders] = useState<Order[]>([]);
   const [selectedOrderId, setSelectedOrderId] = useState<string>("");
-  const [snapshots, setSnapshots] = useState<SavedCostSnapshot[]>(() =>
-    groupId !== DEFAULT_GROUP_ID ? [] : [goldenSeedSnapshot]
-  );
+  const [snapshots, setSnapshots] = useState<SavedCostSnapshot[]>([]);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -235,11 +309,12 @@ export default function CostingPage() {
             ? fetchedOrders.filter((o) => !DEMO_SEEDED_ORDER_IDS.has(o.id))
             : fetchedOrders;
         setLoadError(null);
+        ordersRef.current = scopedOrders;
         setOrders(scopedOrders);
         const requestedOrderId = new URLSearchParams(window.location.search).get("orderId");
         if (scopedOrders.length > 0) {
           const nextSelected =
-            (requestedOrderId && scopedOrders.some((order) => order.id === requestedOrderId))
+            requestedOrderId && scopedOrders.some((order) => order.id === requestedOrderId)
               ? requestedOrderId
               : isNewShg
               ? scopedOrders[0].id
@@ -247,28 +322,22 @@ export default function CostingPage() {
           setSelectedOrderId((prev) =>
             prev && scopedOrders.some((o) => o.id === prev) ? prev : nextSelected
           );
-          if (isNewShg && !hasUserEditedRef.current) {
-            const firstOrder = scopedOrders[0];
-            const firstQty = firstOrder.items.reduce((s, it) => s + it.quantity, 0);
-            setForm({
-              ...EMPTY_PRESET,
-              orderName: firstOrder.title,
-              orderQuantity: firstQty > 0 ? firstQty : 0,
-            });
-          }
         } else {
           setSelectedOrderId("");
-          if (isNewShg && !hasUserEditedRef.current) {
+          if (!hasUserEditedRef.current) {
             setForm(EMPTY_PRESET);
+            setSnapshots([]);
           }
         }
       })
       .catch((err) => {
         if (!active) return;
-        if (isNewShg && !hasUserEditedRef.current) {
+        if (!hasUserEditedRef.current) {
           setForm(EMPTY_PRESET);
+          ordersRef.current = [];
           setOrders([]);
           setSelectedOrderId("");
+          setSnapshots([]);
         }
         setLoadError(
           err instanceof Error && err.message ? err.message : extra.costingLoadError
@@ -283,24 +352,36 @@ export default function CostingPage() {
     if (!isHydrated) return;
     const snapshotQueryOrderId =
       selectedOrderId || (isNewShg && isMockMode ? `group:${groupId}` : undefined);
-    if (!snapshotQueryOrderId && !isNewShg) return;
+    if (!snapshotQueryOrderId) return;
     let active = true;
-    const matchedOrder = orders.find((o) => o.id === selectedOrderId);
-    apiClient
-      .listCostingSnapshots(snapshotQueryOrderId, { role, locale })
-      .then((saved) => {
+    const matchedOrder = ordersRef.current.find((o) => o.id === selectedOrderId) ?? null;
+
+    Promise.all([
+      selectedOrderId
+        ? apiClient.getOrderCostSheet(selectedOrderId, { role, locale }).catch(() => null)
+        : Promise.resolve(null),
+      apiClient.listCostingSnapshots(snapshotQueryOrderId, { role, locale }),
+    ])
+      .then(([costSheet, saved]) => {
         if (!active) return;
+        if (skipNextHydrateRef.current) {
+          skipNextHydrateRef.current = false;
+        } else if (costSheet?.formState) {
+          setForm(normalizeHydratedForm(costSheet.formState, matchedOrder));
+          setWorkerPayments([]);
+          setWageFloorMode("preset");
+          setCustomDailyFloorRate(0);
+          hasUserEditedRef.current = false;
+        } else {
+          setForm(buildEmptyFormForOrder(matchedOrder));
+          setWorkerPayments([]);
+          setWageFloorMode("preset");
+          setCustomDailyFloorRate(0);
+          hasUserEditedRef.current = false;
+        }
+
         if (saved.length === 0) {
-          if (isNewShg) {
-            setSnapshots([]);
-          } else if (
-            selectedOrderId &&
-            selectedOrderId === findPreferredGoldenOrderId(orders)
-          ) {
-            setSnapshots([goldenSeedSnapshot]);
-          } else {
-            setSnapshots([]);
-          }
+          setSnapshots([]);
           return;
         }
         const hydrated = saved.map((est) => ({
@@ -311,9 +392,8 @@ export default function CostingPage() {
       })
       .catch((err) => {
         if (!active) return;
-        if (isNewShg) {
-          setSnapshots([]);
-        }
+        setSnapshots([]);
+        setForm(buildEmptyFormForOrder(matchedOrder));
         setLoadError((prev) =>
           prev ??
           (err instanceof Error && err.message ? err.message : extra.costingLoadError)
@@ -324,13 +404,11 @@ export default function CostingPage() {
     };
   }, [
     extra.costingLoadError,
-    goldenSeedSnapshot,
     groupId,
     isHydrated,
     isMockMode,
     isNewShg,
     locale,
-    orders,
     reloadNonce,
     role,
     selectedOrderId,
@@ -452,10 +530,10 @@ export default function CostingPage() {
         ...prev.materials,
         {
           id: `mat-${Date.now()}`,
-          name: isNewShg ? "" : "Thread & Accessories",
-          quantity: isNewShg ? 0 : prev.orderQuantity,
-          unit: isNewShg ? "" : "sets",
-          rate: isNewShg ? 0 : 5,
+          name: "",
+          quantity: 0,
+          unit: "",
+          rate: 0,
         },
       ],
     }));
@@ -509,7 +587,7 @@ export default function CostingPage() {
           payload: {
             ...(effectiveSnapshotOrderId ? { orderId: effectiveSnapshotOrderId } : {}),
             ...snapshot,
-            breakdown: result,
+            breakdown: { ...result, formState: form },
           },
         });
         setSnapshots((prev) => [snapshot, ...prev]);
@@ -521,7 +599,7 @@ export default function CostingPage() {
         {
           ...(effectiveSnapshotOrderId ? { orderId: effectiveSnapshotOrderId } : {}),
           ...snapshot,
-          breakdown: result,
+          breakdown: { ...result, formState: form },
         },
         { role, locale }
       );
@@ -574,11 +652,13 @@ export default function CostingPage() {
                 ? { labourTotal: form.labourTotal }
                 : form.labourMode === "piece"
                 ? { pieceRate: form.pieceRate }
-                : { labourTotal: result.totalLabourCost }),
+                : { labourHours: form.labourHours, hourlyRate: form.hourlyRate }),
               packagingCost: form.packagingCost,
               transportCost: form.transportCost,
               utilitiesCost: form.utilitiesCost,
               sharedOverheadCost: form.sharedOverheadCost,
+              leaderCoordinationFee: form.leaderCoordinationFee ?? 0,
+              qcInspectionFee: form.qcInspectionFee ?? 0,
               expectedWastagePct: form.expectedWastagePct,
               pricingMode: form.pricingMode,
               targetPct: form.targetPct,
@@ -593,6 +673,7 @@ export default function CostingPage() {
           .listOrders({ role, locale })
           .catch(() => null);
         if (refreshedOrders && refreshedOrders.length > 0) {
+          ordersRef.current = refreshedOrders;
           setOrders(refreshedOrders);
         }
       }
@@ -705,7 +786,10 @@ export default function CostingPage() {
                 setWageFloorMode("preset");
                 setCustomDailyFloorRate(0);
                 const preferredId = findPreferredGoldenOrderId(orders);
-                if (preferredId) setSelectedOrderId(preferredId);
+                if (preferredId && preferredId !== selectedOrderId) {
+                  skipNextHydrateRef.current = true;
+                  setSelectedOrderId(preferredId);
+                }
               }}
               data-testid="load-golden-preset-btn"
             >
@@ -722,10 +806,6 @@ export default function CostingPage() {
               setWorkerPayments([]);
               setWageFloorMode("preset");
               setCustomDailyFloorRate(0);
-              if (!isNewShg) {
-                const preferredId = findPreferredGoldenOrderId(orders);
-                if (preferredId) setSelectedOrderId(preferredId);
-              }
             }}
           >
             <RotateCcw className="size-4" />
@@ -795,15 +875,17 @@ export default function CostingPage() {
                     value={selectedOrderId}
                     onChange={(e) => {
                       const nextId = e.target.value;
+                      setStatusMessage(null);
+                      setErrorMessage(null);
                       setSelectedOrderId(nextId);
-                      const ord = orders.find((o) => o.id === nextId);
-                      if (ord) {
-                        const qty = ord.items.reduce((s, it) => s + it.quantity, 0) || form.orderQuantity;
-                        updateForm((p) => ({
-                          ...p,
-                          orderName: ord.title,
-                          orderQuantity: qty,
-                        }));
+                      if (typeof window !== "undefined") {
+                        const url = new URL(window.location.href);
+                        if (nextId) {
+                          url.searchParams.set("orderId", nextId);
+                        } else {
+                          url.searchParams.delete("orderId");
+                        }
+                        window.history.replaceState({}, "", url.pathname + url.search);
                       }
                     }}
                     className="mt-1.5 h-11 w-full rounded-xl border border-input bg-background px-3 text-sm"
@@ -950,7 +1032,7 @@ export default function CostingPage() {
                 {wageFloorMode === "custom"
                   ? payUiCopy.customFloorSubtitle(formatInr(customDailyFloorRate))
                   : extra.wageScheduleNote(
-                      WAGE_NOTIFICATION_ID,
+                      getWageNotificationForCategory(form.category).notificationId,
                       WAGE_FLOOR_SCHEDULE[form.skillLevel]
                     )}
               </CardDescription>
