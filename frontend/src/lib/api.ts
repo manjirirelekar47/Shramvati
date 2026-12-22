@@ -153,7 +153,7 @@ export function isOfflineOrTransientError(err: unknown): boolean {
   if (err instanceof ApiError) {
     return err.status === 0 || err.status === 502 || err.status === 503 || err.status === 504;
   }
-  return true;
+  return err instanceof TypeError;
 }
 
 export function normalizeIndianMobile(

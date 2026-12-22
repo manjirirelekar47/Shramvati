@@ -144,6 +144,7 @@ const VOICE_LOCALE_MAP: Record<Locale, string> = {
 
 const SEEDED_PROOF_GALLERY: Array<{
   id: string;
+  orderId: string;
   proofType: EvidenceProofCategory;
   orderTitle: string;
   caption: string;
@@ -152,24 +153,27 @@ const SEEDED_PROOF_GALLERY: Array<{
 }> = [
   {
     id: "seed-proof-1",
+    orderId: "10000000-0000-4000-8000-000000000101",
     proofType: "batch_completion",
-    orderTitle: "Hand-Printed Cotton Tote Sets",
+    orderTitle: "Handloom Cotton Tote Sets",
     caption: "100 stitched & block-printed tote sets inspected and bundled",
     imageSrc: "/images/shg-garments.jpg",
     kb: 84,
   },
   {
     id: "seed-proof-2",
+    orderId: "10000000-0000-4000-8000-000000000102",
     proofType: "packaging",
-    orderTitle: "Mango Pickle & Roasted Masala Jars",
+    orderTitle: "Mango Pickle Jars & Spice Blends",
     caption: "Sealed 500g glass jars with tamper-evident lids & batch labels",
     imageSrc: "/images/shg-food.jpg",
     kb: 79,
   },
   {
     id: "seed-proof-3",
+    orderId: "10000000-0000-4000-8000-000000000103",
     proofType: "dispatch_receipt",
-    orderTitle: "Hand-Painted Terracotta Festival Planters",
+    orderTitle: "Hand-Painted Terracotta Planters",
     caption: "Cushioned bamboo & terracotta crates ready for courier pickup",
     imageSrc: "/images/shg-crafts.jpg",
     kb: 91,
@@ -1166,11 +1170,13 @@ export default function EvidencePage() {
 
               {showSeededGallery &&
                 SEEDED_PROOF_GALLERY.map((seed) => {
+                const liveTitle = orders.find((o) => o.id === seed.orderId)?.title ?? seed.orderTitle;
                 const seedRoleKey = resolveProofUploaderRole(seed.proofType);
                 const seedRoleLabel = copy.uploaderRoles[seedRoleKey];
                 return (
                   <div
                     key={seed.id}
+                    data-order-title={liveTitle}
                     className="flex flex-col gap-2.5 rounded-xl border border-border-warm bg-canvas-peach/30 p-3 text-xs sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div className="flex min-w-0 items-center gap-3">
@@ -1185,7 +1191,7 @@ export default function EvidencePage() {
                       </div>
                       <div className="min-w-0 space-y-0.5">
                         <p className="truncate font-semibold text-ink-plum">
-                          {copy.proofTypes[seed.proofType]} • {tx(seed.orderTitle)}
+                          {copy.proofTypes[seed.proofType]} • {tx(liveTitle)}
                         </p>
                         <p className="truncate text-muted-foreground">
                           {seed.caption}

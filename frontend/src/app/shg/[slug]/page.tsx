@@ -2,7 +2,7 @@
 
 import React, { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import {
   ArrowLeft,
@@ -29,6 +29,7 @@ import {
   normalizeProductCategory,
   PRODUCT_CATEGORY_CODES,
 } from "@/lib/product-categories";
+import { getPublicPageReturnTarget } from "@/lib/role-access";
 import { useRole } from "@/lib/role-context";
 import { copyTextToClipboard } from "@/lib/share-slip";
 import { cn } from "@/lib/utils";
@@ -44,11 +45,17 @@ function defaultDeadlineIso(daysAhead = 14): string {
 
 function StorefrontContent() {
   const params = useParams<{ slug: string }>();
+  const router = useRouter();
   const { locale } = useI18n();
   const { role, isAuthenticated, userProfile, setUserProfile } = useRole();
   const isClientHydrated = useIsClientHydrated();
   const allCopy = useMemo(() => getBuyerCopy(locale), [locale]);
   const copy = allCopy.storefront;
+  const returnTarget = getPublicPageReturnTarget(
+    role,
+    isClientHydrated && isAuthenticated,
+    `/shg/${params.slug}`
+  );
 
   const [shop, setShop] = useState<StorefrontDetail | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
@@ -199,13 +206,28 @@ function StorefrontContent() {
           <p className="mt-3 font-serif text-xl font-bold text-ink-plum">
             {loadError || copy.notFound}
           </p>
-          <Link
-            href="/buyer"
-            className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-full bg-accent-terracotta px-5 text-sm font-semibold text-white"
-          >
-            <ArrowLeft className="size-4" aria-hidden="true" />
-            <span>{allCopy.nav.browseShgs}</span>
-          </Link>
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                if (typeof window !== "undefined" && window.history.length > 1) {
+                  router.back();
+                } else {
+                  router.push(returnTarget.fallbackBackHref);
+                }
+              }}
+              className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-border-warm bg-white px-5 text-sm font-semibold text-ink-plum hover:bg-canvas-peach"
+            >
+              <ArrowLeft className="size-4 text-accent-terracotta" aria-hidden="true" />
+              <span>{allCopy.nav.back}</span>
+            </button>
+            <Link
+              href={returnTarget.href}
+              className="inline-flex min-h-10 items-center gap-2 rounded-full bg-accent-terracotta px-5 text-sm font-semibold text-white hover:bg-ink-plum"
+            >
+              <span>{allCopy.nav[returnTarget.labelKey]}</span>
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -254,15 +276,14 @@ function StorefrontContent() {
               )}
               <span>{copied ? copy.copiedLink : copy.copyLink}</span>
             </button>
-            {isAuthenticated && role === "buyer" && (
-              <Link
-                href="/buyer"
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-border-warm bg-white px-4 text-xs font-semibold text-ink-plum hover:bg-canvas-peach"
-              >
-                <ArrowLeft className="size-3.5 text-accent-terracotta" aria-hidden="true" />
-                <span>{allCopy.nav.browseShgs}</span>
-              </Link>
-            )}
+            <Link
+              href={returnTarget.href}
+              data-testid="storefront-return-btn"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-border-warm bg-white px-4 text-xs font-semibold text-ink-plum hover:bg-canvas-peach"
+            >
+              <ArrowLeft className="size-3.5 text-accent-terracotta" aria-hidden="true" />
+              <span>{allCopy.nav[returnTarget.labelKey]}</span>
+            </Link>
           </div>
         </div>
 

@@ -859,6 +859,37 @@ class ShramvatiDatabase:
                         (data["shared_oh"], json.dumps(data["bd"], default=str), ce_id),
                     )
 
+        # Keep seeded proposals reconciled on existing SQLite DBs
+        cur.execute(
+            """
+            UPDATE proposals
+            SET total_cost = '22000.00', fair_wage_floor_per_unit = '183.33'
+            WHERE order_id = ? AND group_id = ? AND total_cost = '21600.00'
+            """,
+            (ORDER_G1_FOOD_ID, GROUP_1_ID),
+        )
+        cur.execute(
+            """
+            UPDATE proposals
+            SET summary = '90 pieces: Raw planters & paints ₹6,300.00, Labour ₹4,800.00, Pack+Trans+Util+OH ₹1,525.00, Leader ₹300.00, QC ₹200.00.',
+                plain_explanation = 'Group profit: ₹2,625.00 after fair wages & costs (₹175.00/pc at 20% markup).',
+                fair_wage_floor_per_unit = '145.83',
+                total_cost = '13125.00',
+                buyer_offer = '15750.00',
+                warnings_json = '[]'
+            WHERE order_id = ? AND group_id = ? AND total_cost = '12600.00'
+            """,
+            (ORDER_G1_CRAFTS_ID, GROUP_1_ID),
+        )
+        # Keep seeded buyer_ledger total reconciled for crafts order when unpaid
+        cur.execute(
+            """
+            UPDATE incoming_orders
+            SET budget = '15750.00', quote_total = '15750.00'
+            WHERE internal_order_id = ? AND group_id = ? AND quote_total = '16200.00'
+            """,
+            (ORDER_G1_CRAFTS_ID, GROUP_1_ID),
+        )
         # Seeded order numbers aligned to cost sheets when orders exist
         for oid, mat_unit, lab_unit, tot_cost, fair_q, profit, margin_pct in (
             (ORDER_G1_FOOD_ID, "100.00", "60.00", "22000.00", "26400.00", "4400.00", "16.67"),
@@ -6827,6 +6858,11 @@ class ShramvatiDatabase:
                 ),
             )
             self._recompute_order_payouts_locked(order_id, ctx.group_id)
+            if order.status in {"intake", "costing", "awaiting_approval"}:
+                try:
+                    sync_ledger_total(self, order_id, ctx.group_id, est.recommended_price)
+                except Exception:
+                    pass
             self._write_audit_event(
                 group_id=ctx.group_id,
                 entity_type="cost_estimate",

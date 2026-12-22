@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
+  ArrowLeft,
   CheckCircle2,
   Loader2,
   Package,
@@ -20,6 +21,7 @@ import {
   PRODUCT_CATEGORY_CODES,
   type ProductCategoryCode,
   resolveCategoryForSubmit,
+  splitCategoryForForm,
 } from "@/lib/product-categories";
 import { useRole } from "@/lib/role-context";
 import type { IncomingOrderRequest, PublicShgSummary } from "@/types/api";
@@ -60,7 +62,23 @@ export default function BuyerPlaceOrderPage() {
   useEffect(() => {
     let active = true;
     const id = window.setTimeout(() => {
-      if (active) setDeadline((prev) => prev || defaultDeadlineIso(14));
+      if (!active) return;
+      setDeadline((prev) => prev || defaultDeadlineIso(14));
+      if (typeof window !== "undefined") {
+        const params = new URLSearchParams(window.location.search);
+        const qShg = params.get("shg");
+        const qItem = params.get("item");
+        const qCat = params.get("category");
+        const qMoq = Number(params.get("moq"));
+        if (qShg) setShgSlug(qShg);
+        if (qItem) setItem((prev) => prev || qItem);
+        if (qCat) {
+          const parsed = splitCategoryForForm(qCat);
+          setCategory(parsed.selected);
+          setCustomCategory(parsed.custom);
+        }
+        if (Number.isFinite(qMoq) && qMoq > 0) setQuantity(Math.round(qMoq));
+      }
     }, 0);
     marketplaceApi.listStorefronts().then((list) => {
       if (!active) return;
@@ -166,6 +184,21 @@ export default function BuyerPlaceOrderPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link
+          href="/buyer"
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border-warm bg-surface-ivory px-3.5 text-xs font-semibold text-ink-plum hover:bg-canvas-peach"
+        >
+          <ArrowLeft className="size-3.5 text-accent-terracotta" aria-hidden="true" />
+          <span>{allCopy.nav.browseShgs}</span>
+        </Link>
+        <Link
+          href="/buyer/orders"
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border-warm bg-surface-ivory px-3.5 text-xs font-semibold text-ink-plum hover:bg-canvas-peach"
+        >
+          <span>{allCopy.nav.myOrders}</span>
+        </Link>
+      </div>
       <div className="space-y-1.5">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-canvas-peach px-3 py-1 text-xs font-semibold text-accent-terracotta">
           <ShoppingBag className="size-3.5" aria-hidden="true" />

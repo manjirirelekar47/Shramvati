@@ -244,16 +244,15 @@ export const MOCK_PROPOSALS: Proposal[] = [
     orderName: "Hand-Painted Terracotta Planters",
     categoryLabel: "Handmade crafts",
     summary:
-      "90 pieces: Clay & natural pigments, Kiln fuel, Packaging, Fair wages (6 members).",
-    plainExplanation: "Group profit: ₹3,150.00 after fair wages & costs",
-    totalCost: "12600.00",
+      "90 pieces: Raw planters & paints ₹6,300.00, Labour ₹4,800.00, Pack+Trans+Util+OH ₹1,525.00, Leader ₹300.00, QC ₹200.00.",
+    plainExplanation:
+      "Group profit: ₹2,625.00 after fair wages & costs (₹175.00/pc at 20% markup).",
+    totalCost: "13125.00",
     recommendedPrice: "15750.00",
-    buyerOffer: "14500.00",
+    buyerOffer: "15750.00",
     quantity: 90,
     unitLabel: "pieces",
-    warnings: [
-      "Buyer offer is ₹1,250.00 below target — still covers cost, but lowers group profit.",
-    ],
+    warnings: [],
     status: "pending",
     approvalsReceived: 1,
     approvalsRequired: 3,
@@ -271,7 +270,7 @@ export const MOCK_PROPOSALS: Proposal[] = [
       "Balanced jar filling, sealing, and weighing across 4 available members.",
     plainExplanation:
       "Leaves 20% capacity buffer per member before the 12 Dec deadline.",
-    totalCost: "21600.00",
+    totalCost: "22000.00",
     recommendedPrice: "26400.00",
     quantity: 120,
     unitLabel: "jars",
