@@ -47,6 +47,104 @@ OFFICIAL_WAGE_NOTIFICATION = WageNotificationSchedule(
     },
 )
 
+_DEFAULT_FLOOR_BY_SKILL = {
+    "unskilled": Decimal("420.00"),
+    "semi_skilled": Decimal("480.00"),
+    "skilled": Decimal("540.00"),
+}
+
+CATEGORY_WAGE_NOTIFICATIONS: dict[str, WageNotificationSchedule] = {
+    "garments": OFFICIAL_WAGE_NOTIFICATION,
+    "food": WageNotificationSchedule(
+        notification_id="MH-MWA-2026-FOOD-Z2",
+        title="Maharashtra Minimum Wages Notification — Food Processing & Spices (Zone II)",
+        authority="Industries, Energy and Labour Department, Government of Maharashtra",
+        effective_date="2026-01-01",
+        standard_hours_per_day=Decimal("8"),
+        daily_floor_by_skill=_DEFAULT_FLOOR_BY_SKILL,
+    ),
+    "food_products": WageNotificationSchedule(
+        notification_id="MH-MWA-2026-FOOD-Z2",
+        title="Maharashtra Minimum Wages Notification — Food Processing & Spices (Zone II)",
+        authority="Industries, Energy and Labour Department, Government of Maharashtra",
+        effective_date="2026-01-01",
+        standard_hours_per_day=Decimal("8"),
+        daily_floor_by_skill=_DEFAULT_FLOOR_BY_SKILL,
+    ),
+    "crafts": WageNotificationSchedule(
+        notification_id="MH-MWA-2026-CRAFTS-Z2",
+        title="Maharashtra Minimum Wages Notification — Handicrafts & Artisan Units (Zone II)",
+        authority="Industries, Energy and Labour Department, Government of Maharashtra",
+        effective_date="2026-01-01",
+        standard_hours_per_day=Decimal("8"),
+        daily_floor_by_skill=_DEFAULT_FLOOR_BY_SKILL,
+    ),
+    "handicrafts": WageNotificationSchedule(
+        notification_id="MH-MWA-2026-CRAFTS-Z2",
+        title="Maharashtra Minimum Wages Notification — Handicrafts & Artisan Units (Zone II)",
+        authority="Industries, Energy and Labour Department, Government of Maharashtra",
+        effective_date="2026-01-01",
+        standard_hours_per_day=Decimal("8"),
+        daily_floor_by_skill=_DEFAULT_FLOOR_BY_SKILL,
+    ),
+    "bags_packaging": WageNotificationSchedule(
+        notification_id="MH-MWA-2026-PACKAGING-Z2",
+        title="Maharashtra Minimum Wages Notification — Bags & Eco-Packaging (Zone II)",
+        authority="Industries, Energy and Labour Department, Government of Maharashtra",
+        effective_date="2026-01-01",
+        standard_hours_per_day=Decimal("8"),
+        daily_floor_by_skill=_DEFAULT_FLOOR_BY_SKILL,
+    ),
+    "handloom_textiles": WageNotificationSchedule(
+        notification_id="MH-MWA-2026-HANDLOOM-Z2",
+        title="Maharashtra Minimum Wages Notification — Handloom & Textiles (Zone II)",
+        authority="Industries, Energy and Labour Department, Government of Maharashtra",
+        effective_date="2026-01-01",
+        standard_hours_per_day=Decimal("8"),
+        daily_floor_by_skill=_DEFAULT_FLOOR_BY_SKILL,
+    ),
+    "personal_care": WageNotificationSchedule(
+        notification_id="MH-MWA-2026-HERBAL-Z2",
+        title="Maharashtra Minimum Wages Notification — Personal Care & Herbal Units (Zone II)",
+        authority="Industries, Energy and Labour Department, Government of Maharashtra",
+        effective_date="2026-01-01",
+        standard_hours_per_day=Decimal("8"),
+        daily_floor_by_skill=_DEFAULT_FLOOR_BY_SKILL,
+    ),
+    "festive_gifting": WageNotificationSchedule(
+        notification_id="MH-MWA-2026-CRAFTS-Z2",
+        title="Maharashtra Minimum Wages Notification — Handicrafts & Artisan Units (Zone II)",
+        authority="Industries, Energy and Labour Department, Government of Maharashtra",
+        effective_date="2026-01-01",
+        standard_hours_per_day=Decimal("8"),
+        daily_floor_by_skill=_DEFAULT_FLOOR_BY_SKILL,
+    ),
+}
+
+GENERAL_SHG_WAGE_NOTIFICATION = WageNotificationSchedule(
+    notification_id="MH-MWA-2026-SHG-Z2",
+    title="Maharashtra Minimum Wages Notification — General SHG Enterprises (Zone II)",
+    authority="Industries, Energy and Labour Department, Government of Maharashtra",
+    effective_date="2026-01-01",
+    standard_hours_per_day=Decimal("8"),
+    daily_floor_by_skill=_DEFAULT_FLOOR_BY_SKILL,
+)
+
+
+def get_wage_notification_for_category(category: str | None) -> WageNotificationSchedule:
+    key = (category or "").strip().lower()
+    if not key:
+        return GENERAL_SHG_WAGE_NOTIFICATION
+    if key in CATEGORY_WAGE_NOTIFICATIONS:
+        return CATEGORY_WAGE_NOTIFICATIONS[key]
+    if any(tok in key for tok in ("food", "spice", "pickle", "masala")):
+        return CATEGORY_WAGE_NOTIFICATIONS["food"]
+    if any(tok in key for tok in ("craft", "terracotta", "clay", "pottery", "decor", "gift")):
+        return CATEGORY_WAGE_NOTIFICATIONS["crafts"]
+    if any(tok in key for tok in ("garment", "tailor", "stitch", "kurta", "apparel")):
+        return OFFICIAL_WAGE_NOTIFICATION
+    return GENERAL_SHG_WAGE_NOTIFICATION
+
 
 @dataclass(frozen=True)
 class WageFloorResult:

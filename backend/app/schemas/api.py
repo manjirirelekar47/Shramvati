@@ -1129,6 +1129,8 @@ class CostEstimateRequest(BaseModel):
     transportCost: str | int | float = "0.00"
     utilitiesCost: str | int | float = "0.00"
     sharedOverheadCost: str | int | float = "0.00"
+    leaderCoordinationFee: str | int | float = "0.00"
+    qcInspectionFee: str | int | float = "0.00"
     expectedWastagePct: str | int | float = "0"
     pricingMode: Literal["markup", "margin"] = "markup"
     targetPct: str | int | float = "20"
@@ -1151,7 +1153,15 @@ class CostEstimateResponse(BaseModel):
     transportCost: str
     utilitiesCost: str
     sharedOverheadCost: str
+    leaderCoordinationFee: str = "0.00"
+    qcInspectionFee: str = "0.00"
     wastageBufferCost: str
+    expectedWastagePct: str = "0"
+    labourMode: str = "fixed"
+    estimatedPersonDays: str = "0"
+    skillLevel: str = "semi_skilled"
+    materials: list[dict[str, Any]] = Field(default_factory=list)
+    notificationId: str | None = None
     totalCost: str
     costPerUnit: str
     laborRatePerUnit: str | None = None

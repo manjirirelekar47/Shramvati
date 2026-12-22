@@ -44,7 +44,7 @@ from app.engines.cost_engine import (
     MaterialLineItem,
     calculate_order_cost as engine_calculate_order_cost,
 )
-from app.engines.money import format_inr, round_money
+from app.engines.money import format_inr, round_money, to_decimal
 from app.engines.payout_engine import (
     MemberWorkInput,
     calculate_payouts as engine_calculate_payouts,
@@ -53,7 +53,10 @@ from app.engines.precision_engine import (
     calculate_exact_costing,
     calculate_member_quality_payout,
 )
-from app.engines.wage_floor import check_wage_floor as engine_check_wage_floor
+from app.engines.wage_floor import (
+    check_wage_floor as engine_check_wage_floor,
+    get_wage_notification_for_category,
+)
 from app.mocks.seed_data import (
     GOLDEN_COST_ESTIMATE,
     GROUP_1_ID,
@@ -415,6 +418,7 @@ class ShramvatiDatabase:
                         """,
                         (mqc_id, GROUP_1_ID, oid, mid, stg, asg, ga, rw, rj, mnotes, MEMBER_G1_CHECKER_ID, "2026-12-03T09:15:00Z"),
                     )
+        self._ensure_seeded_order_cost_sheets_locked(cur)
         self._conn.commit()
 
     def _ensure_profile_schema_migrations(self) -> None:
@@ -606,6 +610,269 @@ class ShramvatiDatabase:
             seededMembers=members_cnt,
             timestamp=_utc_now(),
         )
+
+    def _build_seed_cost_estimate_rows(self) -> list[tuple[str, str, dict[str, Any]]]:
+        """Return deterministic seeded cost sheets for ORD-2026-101, 102, and 103."""
+        from app.engines.wage_floor import get_wage_notification_for_category
+
+        rows: list[tuple[str, str, dict[str, Any]]] = []
+        specs = [
+            (
+                "40000000-0000-4000-8000-000000000401",
+                ORDER_G1_GARMENTS_ID,
+                "Handloom Cotton Tote Sets",
+                "garments",
+                100,
+                [
+                    {"id": "mat-101-1", "name": "Cotton Canvas Fabric (240 GSM)", "quantity": 100, "unit": "meters", "rate": 80.0},
+                ],
+                "7000.00",
+                "14",
+                "500.00",
+                "500.00",
+                "0.00",
+                "500.00",
+                "300.00",
+                "200.00",
+                "20",
+                "19000.00",
+                "2026-12-01T09:05:00Z",
+            ),
+            (
+                "40000000-0000-4000-8000-000000000402",
+                ORDER_G1_FOOD_ID,
+                "Mango Pickle Jars & Spice Blends",
+                "food",
+                120,
+                [
+                    {"id": "mat-102-1", "name": "Raw Mangoes, Spices & Cold-Pressed Oil", "quantity": 120, "unit": "batches", "rate": 75.0},
+                    {"id": "mat-102-2", "name": "Food-Grade Glass Jars & Tamper Lids", "quantity": 120, "unit": "jars", "rate": 25.0},
+                ],
+                "7200.00",
+                "15",
+                "900.00",
+                "800.00",
+                "300.00",
+                "300.00",
+                "300.00",
+                "200.00",
+                "20",
+                "26400.00",
+                "2026-12-02T08:30:00Z",
+            ),
+            (
+                "40000000-0000-4000-8000-000000000403",
+                ORDER_G1_CRAFTS_ID,
+                "Hand-Painted Terracotta Planters",
+                "crafts",
+                90,
+                [
+                    {"id": "mat-103-1", "name": "Raw Kiln-Fired Terracotta Planters", "quantity": 90, "unit": "pcs", "rate": 55.0},
+                    {"id": "mat-103-2", "name": "Mineral Paints & Matte Sealant", "quantity": 90, "unit": "sets", "rate": 15.0},
+                ],
+                "4800.00",
+                "10",
+                "625.00",
+                "500.00",
+                "150.00",
+                "250.00",
+                "300.00",
+                "200.00",
+                "20",
+                "15750.00",
+                "2026-12-03T09:15:00Z",
+            ),
+        ]
+        for (
+            ce_id,
+            oid,
+            title,
+            cat,
+            qty,
+            mats,
+            labour_tot,
+            person_days,
+            pack,
+            trans,
+            util,
+            oh,
+            leader_fee,
+            qc_fee,
+            markup_pct,
+            buyer_offer,
+            ts,
+        ) in specs:
+            sched = get_wage_notification_for_category(cat)
+            combined_oh = format_inr(
+                to_decimal(oh) + to_decimal(leader_fee) + to_decimal(qc_fee)
+            )
+            spec = CostEstimateInput(
+                order_quantity=qty,
+                materials=[
+                    MaterialLineItem(
+                        name=m["name"],
+                        quantity=m["quantity"],
+                        rate=str(m["rate"]),
+                        unit=m["unit"],
+                    )
+                    for m in mats
+                ],
+                labour_total=labour_tot,
+                packaging_cost=pack,
+                transport_cost=trans,
+                utilities_cost=util,
+                shared_overhead_cost=combined_oh,
+                pricing_mode="markup",
+                target_pct=markup_pct,
+                buyer_offer=buyer_offer,
+                estimated_person_days=person_days,
+                skill_level="semi_skilled",
+                version=1,
+            )
+            est = engine_calculate_order_cost(spec)
+            wf = engine_check_wage_floor(
+                total_labour_cost=est.total_labour_cost,
+                person_days=person_days,
+                skill_level="semi_skilled",
+                schedule=sched,
+            ).to_dict()
+            form_state = {
+                "orderName": title,
+                "orderQuantity": qty,
+                "category": cat,
+                "materials": mats,
+                "labourMode": "fixed",
+                "labourTotal": float(labour_tot),
+                "pieceRate": float(round_money(to_decimal(labour_tot) / Decimal(qty))),
+                "labourHours": float(person_days) * 8,
+                "hourlyRate": float(round_money(to_decimal(labour_tot) / (to_decimal(person_days) * Decimal("8")))),
+                "packagingCost": float(pack),
+                "transportCost": float(trans),
+                "utilitiesCost": float(util),
+                "sharedOverheadCost": float(oh),
+                "leaderCoordinationFee": float(leader_fee),
+                "qcInspectionFee": float(qc_fee),
+                "expectedWastagePct": 0,
+                "pricingMode": "markup",
+                "targetPct": float(markup_pct),
+                "buyerOffer": float(buyer_offer),
+                "estimatedPersonDays": float(person_days),
+                "skillLevel": "semi_skilled",
+            }
+            bd = {
+                **est.to_dict(),
+                "materials": mats,
+                "leaderCoordinationFee": leader_fee,
+                "qcInspectionFee": qc_fee,
+                "sharedOverheadCost": oh,
+                "expectedWastagePct": "0",
+                "labourMode": "fixed",
+                "estimatedPersonDays": person_days,
+                "skillLevel": "semi_skilled",
+                "notificationId": sched.notification_id,
+                "wage_floor_check": wf,
+                "formState": form_state,
+            }
+            rows.append((ce_id, oid, {
+                "est": est,
+                "shared_oh": oh,
+                "leader_fee": leader_fee,
+                "qc_fee": qc_fee,
+                "wf": wf,
+                "bd": bd,
+                "ts": ts,
+            }))
+        return rows
+
+    def _ensure_seeded_order_cost_sheets_locked(self, cur: Any) -> None:
+        for ce_id, oid, data in self._build_seed_cost_estimate_rows():
+            order_exists = cur.execute(
+                "SELECT 1 FROM orders WHERE id = ? LIMIT 1", (oid,)
+            ).fetchone()
+            if not order_exists:
+                continue
+            exists = cur.execute(
+                "SELECT 1 FROM cost_estimates WHERE order_id = ? LIMIT 1", (oid,)
+            ).fetchone()
+            if exists:
+                continue
+            est = data["est"]
+            wf = data["wf"]
+            boa = est.buyer_offer_analysis
+            cur.execute(
+                """
+                INSERT INTO cost_estimates (
+                    id, group_id, order_id, version, order_quantity, pricing_mode, target_pct,
+                    total_material_cost, total_labour_cost, packaging_cost, transport_cost,
+                    utilities_cost, shared_overhead_cost, other_order_expenses,
+                    wastage_buffer_cost, total_cost, cost_per_unit, minimum_viable_price,
+                    recommended_price, price_per_unit, expected_profit,
+                    recommended_markup_pct, recommended_margin_pct, buyer_offer,
+                    buyer_offer_status, wage_floor_ok, warnings_json, snapshot_hash,
+                    breakdown_json, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    ce_id,
+                    GROUP_1_ID,
+                    oid,
+                    est.version,
+                    est.order_quantity,
+                    est.pricing_mode,
+                    est.target_pct,
+                    est.total_material_cost,
+                    est.total_labour_cost,
+                    est.packaging_cost,
+                    est.transport_cost,
+                    est.utilities_cost,
+                    data["shared_oh"],
+                    est.other_order_expenses,
+                    est.wastage_buffer_cost,
+                    est.total_cost,
+                    est.cost_per_unit,
+                    est.minimum_viable_price,
+                    est.recommended_price,
+                    est.price_per_unit,
+                    est.expected_profit,
+                    est.recommended_markup_pct,
+                    est.recommended_margin_pct,
+                    boa.buyer_offer if boa else None,
+                    boa.status.value if boa else None,
+                    1 if not wf.get("is_below_floor") else 0,
+                    json.dumps(list(est.warnings)),
+                    est.snapshot_hash,
+                    json.dumps(data["bd"], default=str),
+                    data["ts"],
+                ),
+            )
+
+        # Ensure cost_estimates v1 for ORD-2026-101 also has formState/fees on older DBs
+        for ce_id, oid, data in self._build_seed_cost_estimate_rows():
+            existing_row = cur.execute(
+                "SELECT id, breakdown_json FROM cost_estimates WHERE id = ?", (ce_id,)
+            ).fetchone()
+            if existing_row:
+                cur_bd = json.loads(existing_row["breakdown_json"] or "{}")
+                if "formState" not in cur_bd:
+                    cur.execute(
+                        "UPDATE cost_estimates SET shared_overhead_cost = ?, breakdown_json = ? WHERE id = ?",
+                        (data["shared_oh"], json.dumps(data["bd"], default=str), ce_id),
+                    )
+
+        # Seeded order numbers aligned to cost sheets when orders exist
+        for oid, mat_unit, lab_unit, tot_cost, fair_q, profit, margin_pct in (
+            (ORDER_G1_FOOD_ID, "100.00", "60.00", "22000.00", "26400.00", "4400.00", "16.67"),
+            (ORDER_G1_CRAFTS_ID, "70.00", "53.33", "13125.00", "15750.00", "2625.00", "16.67"),
+        ):
+            cur.execute(
+                """
+                UPDATE orders
+                SET material_cost_per_unit = ?, labor_rate_per_unit = ?, piece_rate = ?,
+                    total_cost = ?, fair_quote = ?, projected_group_profit = ?, estimated_margin_pct = ?
+                WHERE id = ? AND group_id = ? AND total_cost IN ('21600.00', '12600.00')
+                """,
+                (mat_unit, lab_unit, lab_unit, tot_cost, fair_q, profit, margin_pct, oid, GROUP_1_ID),
+            )
 
     def _insert_seed_data(self, *, only_group_id: str | None = None) -> None:
         cur = self._conn.cursor()
@@ -849,54 +1116,8 @@ class ShramvatiDatabase:
             self._conn.commit()
             return
 
-        # Seed golden costing snapshot for ORDER_G1_GARMENTS_ID
-        g = GOLDEN_COST_ESTIMATE
-        cur.execute(
-            """
-            INSERT INTO cost_estimates (
-                id, group_id, order_id, version, order_quantity, pricing_mode, target_pct,
-                total_material_cost, total_labour_cost, packaging_cost, transport_cost,
-                utilities_cost, shared_overhead_cost, other_order_expenses,
-                wastage_buffer_cost, total_cost, cost_per_unit, minimum_viable_price,
-                recommended_price, price_per_unit, expected_profit,
-                recommended_markup_pct, recommended_margin_pct, buyer_offer,
-                buyer_offer_status, wage_floor_ok, warnings_json, snapshot_hash,
-                breakdown_json, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                "40000000-0000-4000-8000-000000000401",
-                GROUP_1_ID,
-                ORDER_G1_GARMENTS_ID,
-                g.version,
-                g.order_quantity,
-                g.pricing_mode,
-                g.target_pct,
-                g.total_material_cost,
-                g.total_labour_cost,
-                g.packaging_cost,
-                g.transport_cost,
-                g.utilities_cost,
-                g.shared_overhead_cost,
-                g.other_order_expenses,
-                g.wastage_buffer_cost,
-                g.total_cost,
-                g.cost_per_unit,
-                g.minimum_viable_price,
-                g.recommended_price,
-                g.price_per_unit,
-                g.expected_profit,
-                g.recommended_markup_pct,
-                g.recommended_margin_pct,
-                g.buyer_offer_analysis.buyer_offer if g.buyer_offer_analysis else None,
-                g.buyer_offer_analysis.status.value if g.buyer_offer_analysis else None,
-                1 if (not g.wage_floor_check or not g.wage_floor_check.is_below_floor) else 0,
-                json.dumps(list(g.warnings)),
-                g.snapshot_hash,
-                json.dumps(g.to_dict()),
-                "2026-12-01T09:05:00Z",
-            ),
-        )
+        # Seed golden + food + crafts costing sheets for Group 1
+        self._ensure_seeded_order_cost_sheets_locked(cur)
 
         # Seed tasks, assignments, work_logs, quality_checks, defects, rework_records
         task_id = "60000000-0000-4000-8000-000000000601"
@@ -1349,6 +1570,7 @@ class ShramvatiDatabase:
                 "2026-12-01T09:05:00Z",
             ),
         )
+        g = GOLDEN_COST_ESTIMATE
         cur.execute(
             """
             INSERT INTO tool_calls (
@@ -6402,6 +6624,15 @@ class ShramvatiDatabase:
                 )
                 for m in payload.materials
             ]
+            raw_shared_oh = to_decimal(payload.sharedOverheadCost)
+            leader_fee_dec = to_decimal(payload.leaderCoordinationFee)
+            qc_fee_dec = to_decimal(payload.qcInspectionFee)
+            combined_shared_oh = format_inr(raw_shared_oh + leader_fee_dec + qc_fee_dec)
+            raw_shared_oh_str = format_inr(raw_shared_oh)
+            leader_fee_str = format_inr(leader_fee_dec)
+            qc_fee_str = format_inr(qc_fee_dec)
+            wage_schedule = get_wage_notification_for_category(order.category)
+
             spec = CostEstimateInput(
                 order_quantity=qty,
                 materials=materials,
@@ -6412,7 +6643,7 @@ class ShramvatiDatabase:
                 packaging_cost=payload.packagingCost,
                 transport_cost=payload.transportCost,
                 utilities_cost=payload.utilitiesCost,
-                shared_overhead_cost=payload.sharedOverheadCost,
+                shared_overhead_cost=combined_shared_oh,
                 expected_wastage_pct=payload.expectedWastagePct,
                 pricing_mode=payload.pricingMode,
                 target_pct=payload.targetPct,
@@ -6422,14 +6653,73 @@ class ShramvatiDatabase:
                 version=next_version,
             )
             est = engine_calculate_order_cost(spec)
-            wf_dict = est.wage_floor_check.to_dict() if est.wage_floor_check else None
-            if wf_dict is None and payload.estimatedPersonDays is not None:
-                wf_dict = engine_check_wage_floor(
+            wf_dict = (
+                engine_check_wage_floor(
                     total_labour_cost=est.total_labour_cost,
                     person_days=payload.estimatedPersonDays,
                     skill_level=payload.skillLevel,
+                    schedule=wage_schedule,
                 ).to_dict()
+                if payload.estimatedPersonDays is not None and to_decimal(payload.estimatedPersonDays) > 0
+                else None
+            )
             wage_ok = not bool(wf_dict and wf_dict.get("is_below_floor"))
+
+            labour_mode = (
+                "piece"
+                if payload.labourTotal is None and payload.pieceRate is not None
+                else (
+                    "hourly"
+                    if payload.labourTotal is None and payload.labourHours is not None
+                    else "fixed"
+                )
+            )
+            mats_serialized = [
+                {
+                    "id": f"mat-{order_id[-4:]}-{idx + 1}",
+                    "name": m.name,
+                    "quantity": float(m.quantity),
+                    "rate": float(m.rate),
+                    "unit": m.unit,
+                }
+                for idx, m in enumerate(payload.materials)
+            ]
+            est_days_val = (
+                float(to_decimal(payload.estimatedPersonDays))
+                if payload.estimatedPersonDays is not None
+                else 0.0
+            )
+            form_state = {
+                "orderName": order.title,
+                "orderQuantity": qty,
+                "category": order.category,
+                "materials": mats_serialized,
+                "labourMode": labour_mode,
+                "labourTotal": float(to_decimal(est.total_labour_cost)),
+                "pieceRate": float(
+                    to_decimal(payload.pieceRate)
+                    if payload.pieceRate is not None
+                    else round_money(to_decimal(est.total_labour_cost) / Decimal(max(1, qty)))
+                ),
+                "labourHours": float(to_decimal(payload.labourHours)) if payload.labourHours is not None else est_days_val * 8,
+                "hourlyRate": float(to_decimal(payload.hourlyRate)) if payload.hourlyRate is not None else (
+                    float(round_money(to_decimal(est.total_labour_cost) / Decimal(str(est_days_val * 8))))
+                    if est_days_val > 0
+                    else 0.0
+                ),
+                "packagingCost": float(to_decimal(est.packaging_cost)),
+                "transportCost": float(to_decimal(est.transport_cost)),
+                "utilitiesCost": float(to_decimal(est.utilities_cost)),
+                "sharedOverheadCost": float(raw_shared_oh),
+                "leaderCoordinationFee": float(leader_fee_dec),
+                "qcInspectionFee": float(qc_fee_dec),
+                "expectedWastagePct": float(to_decimal(est.expected_wastage_pct if hasattr(est, "expected_wastage_pct") else payload.expectedWastagePct)),
+                "pricingMode": est.pricing_mode,
+                "targetPct": float(to_decimal(est.target_pct)),
+                "buyerOffer": float(to_decimal(payload.buyerOffer)) if payload.buyerOffer is not None else None,
+                "estimatedPersonDays": est_days_val,
+                "skillLevel": payload.skillLevel,
+            }
 
             ce_id = str(uuid.uuid4())
             now = _utc_now()
@@ -6460,7 +6750,7 @@ class ShramvatiDatabase:
                     est.packaging_cost,
                     est.transport_cost,
                     est.utilities_cost,
-                    est.shared_overhead_cost,
+                    raw_shared_oh_str,
                     est.other_order_expenses,
                     est.wastage_buffer_cost,
                     est.total_cost,
@@ -6479,15 +6769,17 @@ class ShramvatiDatabase:
                     json.dumps(
                         {
                             **est.to_dict(),
-                            "materials": [
-                                {
-                                    "name": m.name,
-                                    "quantity": m.quantity,
-                                    "rate": m.rate,
-                                    "unit": m.unit,
-                                }
-                                for m in payload.materials
-                            ],
+                            "materials": mats_serialized,
+                            "leaderCoordinationFee": leader_fee_str,
+                            "qcInspectionFee": qc_fee_str,
+                            "sharedOverheadCost": raw_shared_oh_str,
+                            "expectedWastagePct": str(payload.expectedWastagePct),
+                            "labourMode": labour_mode,
+                            "estimatedPersonDays": str(payload.estimatedPersonDays or "0"),
+                            "skillLevel": payload.skillLevel,
+                            "notificationId": wage_schedule.notification_id,
+                            "wage_floor_check": wf_dict,
+                            "formState": form_state,
                         },
                         default=str,
                     ),
@@ -6566,8 +6858,16 @@ class ShramvatiDatabase:
                 packagingCost=est.packaging_cost,
                 transportCost=est.transport_cost,
                 utilitiesCost=est.utilities_cost,
-                sharedOverheadCost=est.shared_overhead_cost,
+                sharedOverheadCost=raw_shared_oh_str,
+                leaderCoordinationFee=leader_fee_str,
+                qcInspectionFee=qc_fee_str,
                 wastageBufferCost=est.wastage_buffer_cost,
+                expectedWastagePct=str(payload.expectedWastagePct),
+                labourMode=labour_mode,
+                estimatedPersonDays=str(payload.estimatedPersonDays or "0"),
+                skillLevel=payload.skillLevel,
+                materials=mats_serialized,
+                notificationId=wage_schedule.notification_id,
                 totalCost=est.total_cost,
                 costPerUnit=est.cost_per_unit,
                 laborRatePerUnit=labor_rate_str,
@@ -6615,7 +6915,19 @@ class ShramvatiDatabase:
                     transportCost=r["transport_cost"],
                     utilitiesCost=r["utilities_cost"],
                     sharedOverheadCost=r["shared_overhead_cost"],
+                    leaderCoordinationFee=str(bd.get("leaderCoordinationFee", "0.00")),
+                    qcInspectionFee=str(bd.get("qcInspectionFee", "0.00")),
                     wastageBufferCost=r["wastage_buffer_cost"],
+                    expectedWastagePct=str(bd.get("expectedWastagePct", "0")),
+                    labourMode=str(bd.get("labourMode", "fixed")),
+                    estimatedPersonDays=str(bd.get("estimatedPersonDays", "0")),
+                    skillLevel=str(bd.get("skillLevel", "semi_skilled")),
+                    materials=list(bd.get("materials") or []),
+                    notificationId=bd.get("notificationId") or (
+                        (bd.get("wage_floor_check") or {}).get("notification_id")
+                        if isinstance(bd.get("wage_floor_check"), dict)
+                        else None
+                    ),
                     totalCost=r["total_cost"],
                     costPerUnit=r["cost_per_unit"],
                     minimumViablePrice=r["minimum_viable_price"],

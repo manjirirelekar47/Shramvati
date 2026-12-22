@@ -309,6 +309,12 @@ def _run_pricing_tools(
             person_days_hint = wf["person_days"]
 
     skill_level = str(input_payload.get("skill_level") or "semi_skilled")
+    ce_breakdown = ce_defaults.get("breakdown") if isinstance(ce_defaults.get("breakdown"), dict) else {}
+    default_shared_oh = (
+        Decimal(str(ce_defaults.get("shared_overhead_cost", "0.00") or "0.00"))
+        + Decimal(str(ce_breakdown.get("leaderCoordinationFee", "0.00") or "0.00"))
+        + Decimal(str(ce_breakdown.get("qcInspectionFee", "0.00") or "0.00"))
+    )
     cost_res = executor.execute(
         "calculate_cost",
         {
@@ -321,7 +327,7 @@ def _run_pricing_tools(
             "packaging_cost": input_payload.get("packaging_cost", ce_defaults.get("packaging_cost", "0.00")),
             "transport_cost": input_payload.get("transport_cost", ce_defaults.get("transport_cost", "0.00")),
             "utilities_cost": input_payload.get("utilities_cost", ce_defaults.get("utilities_cost", "0.00")),
-            "shared_overhead_cost": input_payload.get("shared_overhead_cost", ce_defaults.get("shared_overhead_cost", "0.00")),
+            "shared_overhead_cost": input_payload.get("shared_overhead_cost", str(round_money(default_shared_oh))),
             "expected_wastage_pct": input_payload.get("expected_wastage_pct", "0"),
             "pricing_mode": input_payload.get("pricing_mode", ce_defaults.get("pricing_mode", "markup")),
             "target_pct": input_payload.get("target_pct", ce_defaults.get("target_pct", "20")),
