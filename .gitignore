@@ -51,3 +51,8 @@ desktop.ini
 
 database/unnati.db
 database/shramvati.db
+database/*.db
+database/*.db-shm
+database/*.db-wal
+*.db-shm
+*.db-wal
