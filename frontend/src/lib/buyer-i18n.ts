@@ -19,6 +19,13 @@ export interface BuyerFeatureCopy {
     activeOrdersTab: string;
     incomingRequestsTab: string;
     receivablesTab: string;
+    back: string;
+    backToBuyerWorkspace: string;
+    backToCatalog: string;
+    backToDashboard: string;
+    backToMyOrders: string;
+    backToOrders: string;
+    signInOrSwitch: string;
   };
   categories: {
     all: string;
@@ -278,6 +285,13 @@ const BUYER_COPY_MAP: Record<BuyerCopyLocale, BuyerFeatureCopy> = {
       activeOrdersTab: "Active Orders",
       incomingRequestsTab: "Incoming Requests",
       receivablesTab: "Buyer Receivables",
+      back: "Back",
+      backToBuyerWorkspace: "Back to Buyer Workspace",
+      backToCatalog: "Back to Catalog",
+      backToDashboard: "Back to Dashboard",
+      backToMyOrders: "Back to My Orders",
+      backToOrders: "Back to Orders",
+      signInOrSwitch: "Sign In / Switch Role",
     },
     categories: {
       all: "All Categories",
@@ -535,6 +549,13 @@ const BUYER_COPY_MAP: Record<BuyerCopyLocale, BuyerFeatureCopy> = {
       activeOrdersTab: "सक्रिय ऑर्डर्स",
       incomingRequestsTab: "आलेल्या विनंत्या",
       receivablesTab: "खरेदीदार येणे",
+      back: "मागे",
+      backToBuyerWorkspace: "खरेदीदार विभागात परत",
+      backToCatalog: "कॅटलॉगकडे परत",
+      backToDashboard: "डॅशबोर्डवर परत",
+      backToMyOrders: "माझ्या ऑर्डर्सवर परत",
+      backToOrders: "ऑर्डर्सवर परत",
+      signInOrSwitch: "लॉगिन / भूमिका बदला",
     },
     categories: {
       all: "सर्व प्रकार",
@@ -792,6 +813,13 @@ const BUYER_COPY_MAP: Record<BuyerCopyLocale, BuyerFeatureCopy> = {
       activeOrdersTab: "सक्रिय ऑर्डर",
       incomingRequestsTab: "आने वाले अनुरोध",
       receivablesTab: "खरीदार बकाया",
+      back: "पीछे",
+      backToBuyerWorkspace: "खरीदार कार्यक्षेत्र पर लौटें",
+      backToCatalog: "कैटलॉग पर लौटें",
+      backToDashboard: "डैशबोर्ड पर लौटें",
+      backToMyOrders: "मेरे ऑर्डर पर लौटें",
+      backToOrders: "ऑर्डर पर लौटें",
+      signInOrSwitch: "लॉगिन / भूमिका बदलें",
     },
     categories: {
       all: "सभी श्रेणियां",
@@ -1049,6 +1077,13 @@ const BUYER_COPY_MAP: Record<BuyerCopyLocale, BuyerFeatureCopy> = {
       activeOrdersTab: "ಸಕ್ರಿಯ ಆರ್ಡರ್‌ಗಳು",
       incomingRequestsTab: "ಬಂದ ವಿನಂತಿಗಳು",
       receivablesTab: "ಖರೀದಿದಾರರ ಬಾಕಿ",
+      back: "ಹಿಂದೆ",
+      backToBuyerWorkspace: "ಖರೀದಿದಾರ ಕಾರ್ಯಕ್ಷೇತ್ರಕ್ಕೆ ಹಿಂತಿರುಗಿ",
+      backToCatalog: "ಕ್ಯಾಟಲಾಗ್‌ಗೆ ಹಿಂತಿರುಗಿ",
+      backToDashboard: "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ಗೆ ಹಿಂತಿರುಗಿ",
+      backToMyOrders: "ನನ್ನ ಆರ್ಡರ್‌ಗಳಿಗೆ ಹಿಂತಿರುಗಿ",
+      backToOrders: "ಆರ್ಡರ್‌ಗಳಿಗೆ ಹಿಂತಿರುಗಿ",
+      signInOrSwitch: "ಸೈನ್ ಇನ್ / ಪಾತ್ರ ಬದಲಿಸಿ",
     },
     categories: {
       all: "ಎಲ್ಲಾ ವರ್ಗಗಳು",

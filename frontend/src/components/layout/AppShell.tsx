@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
+  ArrowLeft,
   ArrowRight,
   ChevronDown,
   Compass,
@@ -66,6 +67,8 @@ import { useIsClientHydrated } from "@/lib/persisted-store";
 import {
   canRoleAccessPath,
   getLoginHeaderTagline,
+  getLogoHomePath,
+  getPublicPageReturnTarget,
   getRoleNavigation,
   getRolesForPath,
   getRouteGuardCopy,
@@ -74,6 +77,7 @@ import {
   normalizePathname,
   toDemoRole,
 } from "@/lib/role-access";
+import { getBuyerCopy } from "@/lib/buyer-i18n";
 import {
   INCOMING_REQUESTS_CHANGED_EVENT,
   marketplaceApi,
@@ -146,9 +150,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     pathname === "/buyer/receivables" ||
     pathname.startsWith("/buyer/receivables/");
   const isBuyerRole = effectiveRole === "buyer";
+  const buyerNavCopy = useMemo(() => getBuyerCopy(locale).nav, [locale]);
+  const logoHomeHref = getLogoHomePath(effectiveRole, readyForClientRole && isAuthenticated);
+  const publicReturnTarget = getPublicPageReturnTarget(
+    effectiveRole,
+    readyForClientRole && isAuthenticated,
+    pathname
+  );
+  // Keep full Buyer workspace nav visible when a signed-in Buyer visits /shg/[slug] or /buyer/[orderId].
+  // Hide full workspace chrome only on /login, for guests, or when an SHG user previews a public storefront.
   const hideWorkspaceChrome =
     isLoginPage ||
-    isPublicStorefront ||
+    (isPublicStorefront && (!readyForClientRole || !isAuthenticated || effectiveRole !== "buyer")) ||
     (isGuestBuyerMilestone && (!readyForClientRole || !isAuthenticated));
   const requiresAuth =
     !isLoginPage && !isPublicStorefront && !isGuestBuyerMilestone;
@@ -432,11 +445,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="mx-auto flex max-w-7xl flex-nowrap items-center justify-between gap-1.5 px-2.5 py-2 sm:gap-3 sm:px-6 sm:py-2.5 lg:flex-nowrap lg:px-8">
           {/* Left: Clean Brand Lockup with generous breathing room */}
           <div className="mr-1 flex min-w-0 shrink-0 items-center gap-2 sm:mr-4 sm:gap-3.5 lg:mr-6">
-            <ShramvatiLogo variant="horizontal" imgClassName="h-7 w-auto sm:h-9 lg:h-10" priority />
+            <ShramvatiLogo
+              href={logoHomeHref}
+              variant="horizontal"
+              imgClassName="h-7 w-auto sm:h-9 lg:h-10"
+              priority
+            />
             {isLoginPage && (
               <span className="hidden border-l border-border-warm/90 pl-3.5 text-xs leading-snug font-medium text-ink-body sm:inline-block sm:max-w-[185px]">
                 {loginHeaderTagline}
               </span>
+            )}
+            {hideWorkspaceChrome && !isLoginPage && (
+              <button
+                type="button"
+                data-testid="public-header-back-btn"
+                onClick={() => {
+                  if (typeof window !== "undefined" && window.history.length > 1) {
+                    router.back();
+                  } else {
+                    router.push(publicReturnTarget.fallbackBackHref);
+                  }
+                }}
+                className="inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-border-warm bg-canvas-peach/65 px-3 text-xs font-semibold whitespace-nowrap text-ink-plum transition-colors hover:bg-canvas-peach focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-plum"
+              >
+                <ArrowLeft className="size-3.5 shrink-0 text-accent-terracotta" aria-hidden="true" />
+                <span>{buyerNavCopy.back}</span>
+              </button>
             )}
           </div>
 
@@ -593,6 +628,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           >
             {hideWorkspaceChrome ? (
               <>
+                {!isLoginPage && (
+                  <Link
+                    href={publicReturnTarget.href}
+                    data-testid="public-header-return-link"
+                    className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-accent-terracotta px-3 text-xs font-semibold whitespace-nowrap text-white transition-colors hover:bg-ink-plum focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-plum"
+                  >
+                    {isSignedInSession ? (
+                      <ArrowLeft className="size-3.5 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <LogIn className="size-3.5 shrink-0" aria-hidden="true" />
+                    )}
+                    <span className="hidden sm:inline">{buyerNavCopy[publicReturnTarget.labelKey]}</span>
+                    <span className="sm:hidden">
+                      {isSignedInSession ? buyerNavCopy.back : switchCopy.shortLabel}
+                    </span>
+                  </Link>
+                )}
+
                 <div
                   className="inline-flex shrink-0 items-center rounded-full border border-border-warm bg-surface-ivory p-0.5"
                   role="group"
@@ -624,7 +677,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <HeaderReadAloudButton />
 
                 {(isGuestBuyerMilestone || isBuyerWorkspacePage) && (
-                  <span className="inline-flex h-9 items-center rounded-full border border-border-warm bg-canvas-peach/65 px-3 text-xs font-semibold text-ink-plum">
+                  <span className="hidden h-9 items-center rounded-full border border-border-warm bg-canvas-peach/65 px-3 text-xs font-semibold text-ink-plum md:inline-flex">
                     {t.buyerViewBadge}
                   </span>
                 )}

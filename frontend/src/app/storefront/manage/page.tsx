@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 import {
+  ArrowLeft,
   Check,
   Copy,
   ExternalLink,
@@ -201,15 +202,24 @@ export default function ManageStorefrontPage() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1.5">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-canvas-peach px-3 py-1 text-xs font-semibold text-accent-terracotta">
-          <Store className="size-3.5" aria-hidden="true" />
-          {copy.eyebrow}
-        </span>
-        <h1 className="font-serif text-2xl font-bold text-ink-plum sm:text-3xl">
-          {copy.title}
-        </h1>
-        <p className="text-sm text-ink-body">{copy.subtitle}</p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-canvas-peach px-3 py-1 text-xs font-semibold text-accent-terracotta">
+            <Store className="size-3.5" aria-hidden="true" />
+            {copy.eyebrow}
+          </span>
+          <h1 className="font-serif text-2xl font-bold text-ink-plum sm:text-3xl">
+            {copy.title}
+          </h1>
+          <p className="text-sm text-ink-body">{copy.subtitle}</p>
+        </div>
+        <Link
+          href="/orders"
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-border-warm bg-surface-ivory px-4 text-xs font-semibold text-ink-plum hover:bg-canvas-peach"
+        >
+          <ArrowLeft className="size-3.5 text-accent-terracotta" aria-hidden="true" />
+          <span>{allCopy.nav.backToOrders}</span>
+        </Link>
       </div>
 
       {/* Shareable Storefront Link + QR */}

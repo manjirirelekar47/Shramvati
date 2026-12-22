@@ -110,13 +110,22 @@ export default function BuyerMyOrdersPage() {
           </h1>
           <p className="text-sm text-ink-body">{copy.subtitle}</p>
         </div>
-        <Link
-          href="/buyer"
-          className="inline-flex min-h-10 items-center gap-2 rounded-full bg-accent-terracotta px-5 text-sm font-semibold text-white hover:bg-ink-plum"
-        >
-          <Store className="size-4" aria-hidden="true" />
-          <span>{allCopy.nav.browseShgs}</span>
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/buyer/payments"
+            className="inline-flex min-h-10 items-center gap-2 rounded-full border border-border-warm bg-surface-ivory px-4 text-sm font-semibold text-ink-plum hover:bg-canvas-peach"
+          >
+            <CreditCard className="size-4 text-accent-terracotta" aria-hidden="true" />
+            <span>{allCopy.nav.payments}</span>
+          </Link>
+          <Link
+            href="/buyer"
+            className="inline-flex min-h-10 items-center gap-2 rounded-full bg-accent-terracotta px-5 text-sm font-semibold text-white hover:bg-ink-plum"
+          >
+            <Store className="size-4" aria-hidden="true" />
+            <span>{allCopy.nav.browseShgs}</span>
+          </Link>
+        </div>
       </div>
 
       {error && (

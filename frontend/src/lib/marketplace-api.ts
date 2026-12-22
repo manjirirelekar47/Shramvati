@@ -407,7 +407,7 @@ const DEMO_INCOMING_SEED: IncomingOrderRequest[] = [
     buyer_contact: "9823011299",
     buyer_name: "Sahyadri Eco Retail Co.",
     buyer_user_id: DEMO_BUYER_USER_ID,
-    budget: "16200.00",
+    budget: "15750.00",
     buyer_actor_role: "buyer",
     is_self_shg_order: false,
     conflict_of_interest_note: null,
@@ -417,7 +417,7 @@ const DEMO_INCOMING_SEED: IncomingOrderRequest[] = [
       budget_ok: true,
       leader_action: "counter_quote",
       leader_reason: "Includes kiln firing, mineral pigments, and 30% advance for raw clay.",
-      quote_total: "16200.00",
+      quote_total: "15750.00",
       advance_pct: 30,
       proposed_deadline: "2027-01-15",
       allocation_agent: "SHG has 140 free units across 4 available members.",
@@ -426,7 +426,7 @@ const DEMO_INCOMING_SEED: IncomingOrderRequest[] = [
     status: "counter_quote_sent",
     advance_pct: 30,
     proposed_deadline: "2027-01-15",
-    quote_total: "16200.00",
+    quote_total: "15750.00",
     created_at: "2026-12-17T09:00:00Z",
   },
   {
@@ -477,9 +477,9 @@ const DEMO_RECEIVABLES_SEED: BuyerReceivableRow[] = [
     quantity: 90,
     shg_name: "Mahila Shakti Bachat Gat",
     shg_upi_id: "shramvati.shg@upi",
-    total_amount: "16200.00",
+    total_amount: "15750.00",
     advance_paid: "0.00",
-    balance_pending: "16200.00",
+    balance_pending: "15750.00",
     advance_pct: 30,
     payment_status: "unpaid",
     receipts: [],
@@ -626,8 +626,10 @@ export const marketplaceApi = {
       const aliasId = LEGACY_DEMO_SLUG_ALIASES[slug];
       const found =
         all.find((s) => s.slug === slug) ??
-        (aliasId ? all.find((s) => s.id === aliasId) : undefined) ??
-        all[0];
+        (aliasId ? all.find((s) => s.id === aliasId) : undefined);
+      if (!found) {
+        throw new Error(`Storefront "${slug}" not found.`);
+      }
       const catalog = readMockCatalog().filter(
         (c) => c.is_active !== false && c.group_id === found.id
       );

@@ -143,6 +143,82 @@ export function isBuyerOrderMilestonePath(pathname: string): boolean {
   return !["place-order", "orders", "payments", "receivables"].includes(segment);
 }
 
+export interface PublicReturnTarget {
+  href: string;
+  labelKey:
+    | "backToBuyerWorkspace"
+    | "backToCatalog"
+    | "backToDashboard"
+    | "backToMyOrders"
+    | "backToOrders"
+    | "signInOrSwitch";
+  fallbackBackHref: string;
+}
+
+export function getLogoHomePath(
+  role: string | DemoRole | null | undefined,
+  isAuthenticated: boolean
+): string {
+  if (!isAuthenticated) return "/";
+  const key = normalizeRoleKey(role);
+  return ROLE_ACCESS_MAP[key].defaultHome;
+}
+
+export function getPublicPageReturnTarget(
+  role: string | DemoRole | null | undefined,
+  isAuthenticated: boolean,
+  pathname: string
+): PublicReturnTarget {
+  const norm = normalizePathname(pathname);
+  const isStorefront = norm.startsWith("/shg/");
+  if (!isAuthenticated) {
+    return {
+      href: "/login",
+      labelKey: "signInOrSwitch",
+      fallbackBackHref: "/login",
+    };
+  }
+  const key = normalizeRoleKey(role);
+  if (key === "buyer") {
+    return isStorefront
+      ? {
+          href: "/buyer",
+          labelKey: "backToBuyerWorkspace",
+          fallbackBackHref: "/buyer",
+        }
+      : {
+          href: "/buyer/orders",
+          labelKey: "backToMyOrders",
+          fallbackBackHref: "/buyer/orders",
+        };
+  }
+  if (key === "leader") {
+    return isStorefront
+      ? {
+          href: "/storefront/manage",
+          labelKey: "backToCatalog",
+          fallbackBackHref: "/storefront/manage",
+        }
+      : {
+          href: "/orders",
+          labelKey: "backToOrders",
+          fallbackBackHref: "/orders",
+        };
+  }
+  if (key === "checker") {
+    return {
+      href: "/quality",
+      labelKey: "backToDashboard",
+      fallbackBackHref: "/quality",
+    };
+  }
+  return {
+    href: "/work-log",
+    labelKey: "backToDashboard",
+    fallbackBackHref: "/work-log",
+  };
+}
+
 export function canRoleAccessPath(
   role: string | DemoRole | null | undefined,
   pathname: string

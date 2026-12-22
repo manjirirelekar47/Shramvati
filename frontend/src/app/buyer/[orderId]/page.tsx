@@ -2,9 +2,10 @@
 
 import React, { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import {
   AlertCircle,
+  ArrowLeft,
   CheckCircle2,
   CheckSquare,
   Clock,
@@ -26,6 +27,8 @@ import { apiClient } from "@/lib/api";
 import { useTranslatedTextLookup } from "@/lib/dynamic-translate";
 import { formatInrAmount, formatShortDate, formatTimeAgoOrClock } from "@/lib/format";
 import { type Locale, useI18n } from "@/lib/i18n";
+import { getBuyerCopy } from "@/lib/buyer-i18n";
+import { getPublicPageReturnTarget } from "@/lib/role-access";
 import { useRole } from "@/lib/role-context";
 import { localizeCategoryLabel } from "@/lib/workspace-pages-i18n";
 import { marketplaceApi } from "@/lib/marketplace-api";
@@ -196,10 +199,17 @@ export default function BuyerOrderMilestonePage() {
 
 function BuyerOrderMilestoneContent() {
   const params = useParams<{ orderId: string }>();
+  const router = useRouter();
   const orderId = params?.orderId ?? "";
   const { locale } = useI18n();
   const { isAuthenticated, isHydrated, role } = useRole();
   const copy = BUYER_COPY[locale];
+  const navCopy = useMemo(() => getBuyerCopy(locale).nav, [locale]);
+  const returnTarget = getPublicPageReturnTarget(
+    role,
+    isHydrated && isAuthenticated,
+    `/buyer/${orderId}`
+  );
   const canViewPayoutStepper =
     isHydrated && isAuthenticated && (role === "leader" || role === "member");
 
@@ -350,9 +360,9 @@ function BuyerOrderMilestoneContent() {
               variant="outline"
               className="min-h-11 rounded-full border-border-warm sm:min-h-9"
               nativeButton={false}
-              render={<Link href="/" />}
+              render={<Link href={returnTarget.href} />}
             >
-              {copy.backHome}
+              {navCopy[returnTarget.labelKey]}
             </Button>
           </CardContent>
         </Card>
@@ -385,6 +395,30 @@ function BuyerOrderMilestoneContent() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
+      {/* Top Return Navigation */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            if (typeof window !== "undefined" && window.history.length > 1) {
+              router.back();
+            } else {
+              router.push(returnTarget.fallbackBackHref);
+            }
+          }}
+          className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-border-warm bg-surface-ivory px-3.5 text-xs font-semibold text-ink-plum hover:bg-canvas-peach"
+        >
+          <ArrowLeft className="size-3.5 text-accent-terracotta" aria-hidden="true" />
+          <span>{navCopy.back}</span>
+        </button>
+        <Link
+          href={returnTarget.href}
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border-warm bg-surface-ivory px-3.5 text-xs font-semibold text-ink-plum hover:bg-canvas-peach"
+        >
+          <span>{navCopy[returnTarget.labelKey]}</span>
+        </Link>
+      </div>
+
       {/* Header Summary */}
       <Card className="border-border-warm bg-surface-ivory shadow-none">
         <CardHeader>
