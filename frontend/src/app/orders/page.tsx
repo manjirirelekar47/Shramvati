@@ -1150,7 +1150,7 @@ export default function OrdersPage() {
                           variant="outline"
                           className="min-h-11 h-auto w-full rounded-full border-border-warm px-5 py-2 whitespace-normal text-center text-ink-plum hover:bg-canvas-peach"
                           nativeButton={false}
-                          render={<Link href="/costing" />}
+                          render={<Link href={`/costing?orderId=${encodeURIComponent(selectedOrder.id)}`} />}
                         >
                           {copy.details.openCostCalc}
                         </Button>

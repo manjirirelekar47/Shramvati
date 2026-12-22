@@ -18,6 +18,7 @@ export type SkillLevel = "unskilled" | "semi_skilled" | "skilled";
 export interface CostCalculatorInput {
   orderName: string;
   orderQuantity: number;
+  category?: string;
   materials: MaterialItemInput[];
   labourMode: LabourMode;
   labourTotal: number;
@@ -119,6 +120,67 @@ export const WAGE_FLOOR_SCHEDULE: Record<SkillLevel, number> = {
 };
 
 export const WAGE_NOTIFICATION_ID = "MH-MWA-2026-GARMENT-Z2";
+
+const CATEGORY_WAGE_NOTIFICATIONS: Record<string, { notificationId: string; title: string }> = {
+  garments: {
+    notificationId: "MH-MWA-2026-GARMENT-Z2",
+    title: "Maharashtra Minimum Wages Notification — Readymade Garments & Tailoring (Zone II)",
+  },
+  food: {
+    notificationId: "MH-MWA-2026-FOOD-Z2",
+    title: "Maharashtra Minimum Wages Notification — Food Processing & Spices (Zone II)",
+  },
+  food_products: {
+    notificationId: "MH-MWA-2026-FOOD-Z2",
+    title: "Maharashtra Minimum Wages Notification — Food Processing & Spices (Zone II)",
+  },
+  crafts: {
+    notificationId: "MH-MWA-2026-CRAFTS-Z2",
+    title: "Maharashtra Minimum Wages Notification — Handicrafts & Artisan Units (Zone II)",
+  },
+  handicrafts: {
+    notificationId: "MH-MWA-2026-CRAFTS-Z2",
+    title: "Maharashtra Minimum Wages Notification — Handicrafts & Artisan Units (Zone II)",
+  },
+  bags_packaging: {
+    notificationId: "MH-MWA-2026-PACKAGING-Z2",
+    title: "Maharashtra Minimum Wages Notification — Bags & Eco-Packaging (Zone II)",
+  },
+  handloom_textiles: {
+    notificationId: "MH-MWA-2026-HANDLOOM-Z2",
+    title: "Maharashtra Minimum Wages Notification — Handloom & Textiles (Zone II)",
+  },
+  personal_care: {
+    notificationId: "MH-MWA-2026-HERBAL-Z2",
+    title: "Maharashtra Minimum Wages Notification — Personal Care & Herbal Units (Zone II)",
+  },
+  festive_gifting: {
+    notificationId: "MH-MWA-2026-CRAFTS-Z2",
+    title: "Maharashtra Minimum Wages Notification — Handicrafts & Artisan Units (Zone II)",
+  },
+};
+
+const GENERAL_SHG_WAGE_NOTIFICATION = {
+  notificationId: "MH-MWA-2026-SHG-Z2",
+  title: "Maharashtra Minimum Wages Notification — General SHG Enterprises (Zone II)",
+};
+
+export function getWageNotificationForCategory(category?: string | null): {
+  notificationId: string;
+  title: string;
+} {
+  const key = (category || "").trim().toLowerCase();
+  if (!key) return GENERAL_SHG_WAGE_NOTIFICATION;
+  if (CATEGORY_WAGE_NOTIFICATIONS[key]) return CATEGORY_WAGE_NOTIFICATIONS[key];
+  if (/(food|spice|pickle|masala)/.test(key)) return CATEGORY_WAGE_NOTIFICATIONS.food;
+  if (/(craft|terracotta|clay|pottery|decor|gift)/.test(key)) {
+    return CATEGORY_WAGE_NOTIFICATIONS.crafts;
+  }
+  if (/(garment|tailor|stitch|kurta|apparel)/.test(key)) {
+    return CATEGORY_WAGE_NOTIFICATIONS.garments;
+  }
+  return GENERAL_SHG_WAGE_NOTIFICATION;
+}
 
 export function toPaise(value: number | string): number {
   const n = typeof value === "string" ? Number(value) : value;
@@ -311,7 +373,7 @@ export function calculateCostEstimate(input: CostCalculatorInput): CostCalculati
     const totalShortfall = isBelowFloor ? round2(Math.max(0, floorDailyWage * days - totalLabourCost)) : 0;
 
     wageFloorCheck = {
-      notificationId: WAGE_NOTIFICATION_ID,
+      notificationId: getWageNotificationForCategory(input.category).notificationId,
       skillLevel: input.skillLevel,
       floorDailyWage,
       floorHourlyWage,
@@ -349,6 +411,7 @@ export function calculateCostEstimate(input: CostCalculatorInput): CostCalculati
 export const GOLDEN_COST_PRESET: CostCalculatorInput = {
   orderName: "Sahyadri Eco Retail — 100 Cotton Tote Bags",
   orderQuantity: 100,
+  category: "garments",
   materials: [
     {
       id: "mat-1",

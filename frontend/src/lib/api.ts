@@ -1075,6 +1075,7 @@ export const apiClient = {
         recommendedPrice: string;
         buyerOffer: string | null;
         status: string;
+        breakdown?: Record<string, unknown>;
       }>
     >(`/api/costing/snapshots${query}`, { method: "GET", ...opts }).catch(() => []);
     if (snapshots.length > 0) {
@@ -1088,6 +1089,7 @@ export const apiClient = {
         recommendedPrice: Number(s.recommendedPrice),
         buyerOffer: s.buyerOffer !== null ? Number(s.buyerOffer) : null,
         status: s.status || "no_offer",
+        breakdown: s.breakdown && typeof s.breakdown === "object" ? s.breakdown : undefined,
       }));
     }
     if (!orderId) return [];
@@ -1118,14 +1120,145 @@ export const apiClient = {
     }));
   },
 
+  getOrderCostSheet: async (
+    orderId: string,
+    opts?: { role?: string; locale?: string }
+  ): Promise<{
+    formState: Record<string, unknown>;
+    version: number;
+    createdAt: string;
+  } | null> => {
+    if (!orderId) return null;
+    if (isMockModeEnabled()) {
+      const saved = readMockCostingSnapshots(orderId);
+      const withForm = saved.find(
+        (s) => s.breakdown && typeof s.breakdown === "object" && "formState" in s.breakdown
+      );
+      if (withForm?.breakdown && typeof withForm.breakdown.formState === "object" && withForm.breakdown.formState) {
+        return {
+          formState: withForm.breakdown.formState as Record<string, unknown>,
+          version: withForm.version,
+          createdAt: withForm.createdAt,
+        };
+      }
+      return null;
+    }
+
+    const [snapshots, estimates] = await Promise.all([
+      apiRequest<
+        Array<{
+          version: number;
+          createdAt: string;
+          orderName: string;
+          orderQuantity: number;
+          breakdown?: Record<string, unknown>;
+        }>
+      >(`/api/costing/snapshots?orderId=${encodeURIComponent(orderId)}`, {
+        method: "GET",
+        ...opts,
+      }).catch(() => []),
+      apiRequest<
+        Array<{
+          version: number;
+          createdAt: string;
+          orderQuantity: number;
+          pricingMode?: string;
+          targetPct?: string;
+          totalLabourCost?: string;
+          packagingCost?: string;
+          transportCost?: string;
+          utilitiesCost?: string;
+          sharedOverheadCost?: string;
+          leaderCoordinationFee?: string;
+          qcInspectionFee?: string;
+          expectedWastagePct?: string;
+          labourMode?: string;
+          estimatedPersonDays?: string;
+          skillLevel?: string;
+          materials?: Array<{ id?: string; name?: string; quantity?: number; rate?: number; unit?: string }>;
+          buyerOffer?: string | null;
+        }>
+      >(`/api/orders/${encodeURIComponent(orderId)}/cost-estimates`, {
+        method: "GET",
+        ...opts,
+      }).catch(() => []),
+    ]);
+
+    const latestSnap = snapshots.find(
+      (s) =>
+        s.breakdown &&
+        typeof s.breakdown === "object" &&
+        s.breakdown.formState &&
+        typeof s.breakdown.formState === "object"
+    );
+    const latestEst = estimates[0];
+
+    const snapTime = latestSnap ? Date.parse(latestSnap.createdAt) || 0 : -1;
+    const estTime = latestEst ? Date.parse(latestEst.createdAt) || 0 : -1;
+
+    if (latestSnap && snapTime >= estTime) {
+      return {
+        formState: latestSnap.breakdown!.formState as Record<string, unknown>,
+        version: latestSnap.version,
+        createdAt: latestSnap.createdAt,
+      };
+    }
+
+    if (latestEst) {
+      const qty = Math.max(1, Number(latestEst.orderQuantity) || 1);
+      const labourTotal = Number(latestEst.totalLabourCost) || 0;
+      const days = Number(latestEst.estimatedPersonDays) || 0;
+      const hours = days > 0 ? days * 8 : 0;
+      const rawMats = Array.isArray(latestEst.materials) ? latestEst.materials : [];
+      const materials =
+        rawMats.length > 0
+          ? rawMats.map((m, idx) => ({
+              id: typeof m.id === "string" && m.id ? m.id : `mat-${orderId.slice(-4)}-${idx + 1}`,
+              name: String(m.name ?? ""),
+              quantity: Number(m.quantity) || 0,
+              unit: String(m.unit ?? ""),
+              rate: Number(m.rate) || 0,
+            }))
+          : [{ id: "mat-blank-1", name: "", quantity: 0, unit: "", rate: 0 }];
+      return {
+        formState: {
+          orderQuantity: Number(latestEst.orderQuantity) || 0,
+          materials,
+          labourMode: latestEst.labourMode || "fixed",
+          labourTotal,
+          pieceRate: Number((labourTotal / qty).toFixed(2)),
+          labourHours: hours,
+          hourlyRate: hours > 0 ? Number((labourTotal / hours).toFixed(2)) : 0,
+          packagingCost: Number(latestEst.packagingCost) || 0,
+          transportCost: Number(latestEst.transportCost) || 0,
+          utilitiesCost: Number(latestEst.utilitiesCost) || 0,
+          sharedOverheadCost: Number(latestEst.sharedOverheadCost) || 0,
+          leaderCoordinationFee: Number(latestEst.leaderCoordinationFee) || 0,
+          qcInspectionFee: Number(latestEst.qcInspectionFee) || 0,
+          expectedWastagePct: Number(latestEst.expectedWastagePct) || 0,
+          pricingMode: latestEst.pricingMode === "margin" ? "margin" : "markup",
+          targetPct: Number(latestEst.targetPct) || 0,
+          buyerOffer:
+            latestEst.buyerOffer !== null && latestEst.buyerOffer !== undefined
+              ? Number(latestEst.buyerOffer)
+              : null,
+          estimatedPersonDays: days,
+          skillLevel: latestEst.skillLevel || "semi_skilled",
+        },
+        version: latestEst.version,
+        createdAt: latestEst.createdAt,
+      };
+    }
+
+    return null;
+  },
+
   saveCostingSnapshot: async (
-    snapshot: StoredCostSnapshot & { breakdown?: unknown },
+    snapshot: StoredCostSnapshot & { breakdown?: Record<string, unknown> },
     opts?: { role?: string; locale?: string }
   ): Promise<void> => {
     if (isMockModeEnabled()) {
-      const { breakdown: _b, ...clean } = snapshot;
-      void _b;
-      saveMockCostingSnapshot(clean, snapshot.orderId || "default");
+      saveMockCostingSnapshot(snapshot, snapshot.orderId || "default");
       return;
     }
     await apiRequest("/api/costing/snapshots", {
@@ -1142,10 +1275,14 @@ export const apiClient = {
       materials: Array<{ name: string; quantity: number; rate: number; unit: string }>;
       labourTotal?: number;
       pieceRate?: number;
+      labourHours?: number;
+      hourlyRate?: number;
       packagingCost?: number;
       transportCost?: number;
       utilitiesCost?: number;
       sharedOverheadCost?: number;
+      leaderCoordinationFee?: number;
+      qcInspectionFee?: number;
       expectedWastagePct?: number;
       pricingMode?: "markup" | "margin";
       targetPct?: number;
