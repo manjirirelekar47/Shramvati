@@ -124,9 +124,10 @@ describe("Multilingual completeness across Orders, Proposals, Payouts & Agents",
     const legacyDbProposal = {
       ...MOCK_PROPOSALS[1],
       id: "custom-db-proposal",
+      buyerOffer: "14500.00",
       title: "Golden Fair-Price Quote for Cotton Tote Sets (100 sets)",
       plainExplanation:
-        "Suggested price ₹15750.00 keeps ₹3150.00 as collective surplus after fair labour.",
+        "Suggested price ₹15750.00 keeps ₹2625.00 as collective surplus after fair labour.",
       warnings: [
         "Buyer offer (₹14500.00) is below recommended price (₹15750.00); margin drops.",
       ],
@@ -134,7 +135,7 @@ describe("Multilingual completeness across Orders, Proposals, Payouts & Agents",
     const cleaned = localizeProposalContent(legacyDbProposal, "en");
     expect(cleaned.title).not.toContain("Golden");
     expect(cleaned.plainExplanation).toBe(
-      "Group profit: ₹3,150.00 after fair wages & costs"
+      "Group profit: ₹2,625.00 after fair wages & costs"
     );
     expect(cleaned.warnings[0]).toBe(
       "Buyer offer is ₹1,250.00 below target — still covers cost, but lowers group profit."
